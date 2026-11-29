@@ -1557,8 +1557,8 @@
          previous build exactly. */
       .rv-fitbtn{
         position:absolute;top:8px;left:8px;z-index:4;
-        display:flex;align-items:center;gap:6px;height:40px;
-        padding:0 14px;border-radius:999px;cursor:pointer;
+        display:flex;align-items:center;justify-content:center;height:40px;width:40px;
+        padding:0;border-radius:999px;cursor:pointer;
         border:1px solid rgba(255,255,255,.35);
         background:rgba(0,0,0,.62);color:#fff;
         font-size:13px;font-weight:700;font-family:inherit;
@@ -4399,7 +4399,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         b.className = "rv-fitbtn";
         b.hidden = true;
         b.setAttribute("aria-label", "Video size — Best fit, Fit screen, 16:9, 4:3");
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>Fit</span>';
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
         b.addEventListener("click", function(e){
           e.stopPropagation();
           rvFitCycle();
