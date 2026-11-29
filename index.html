@@ -4354,8 +4354,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          no pinch zoom, and no page script can reach in there.
          His own player steps sizes with a button instead, so
          this block gives the big frame that button: ONE chip
-         ("Fit") beside the Rotate chip, shown while the big
-         frame holds a player. Each tap steps to the next mode
+         ("Fit") beside the Rotate chip, shown ONLY while the
+         big-frame video is WIDE (16:9) AND the Rotate view is
+         on — the owner's two corrections on the first version,
+         which showed it on every video at all times: "sirf
+         16:9 mein hi hona chahiye, reel mein nahin" (tall reels
+         get no Fit chip) and "Rotate ko dabane ke baad hi vah
+         item dekhna chahiye, isase pahle nahin" (before Rotate
+         is tapped the chip must not be seen at all; leaving
+         the Rotate view hides it again and undoes the fit). Each tap steps to the next mode
          and shows its name big in the middle of the picture
          for a moment, like his player's popup:
            Best fit   — the frame as it always was (default).
@@ -4469,7 +4476,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       function rvFitCycle(){
         var card = rvBigCard();
-        if (!card || !card.querySelector("iframe")) return;
+        if (!card || card._rvFit !== "wide" || !card.querySelector("iframe")) return;
         rvFitCard = card;
         rvFitIdx = (rvFitIdx + 1) % RV_FIT_MODES.length;
         rvFitApply();
@@ -4494,21 +4501,30 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvFitCard = big;
         var btn = rvFitButton();
         var toast = rvFitToast();
-        if (big && big.querySelector("iframe")){
+        /* when the Rotate chip is tapped, the turned view
+           arrives (or leaves) a moment later — re-run this
+           sync then, because the Fit chip follows the turn */
+        var rot = (typeof rvRotateBtnEl !== "undefined") ? rvRotateBtnEl : null;
+        if (rot && !rot._rvFitHooked){
+          rot._rvFitHooked = true;
+          rot.addEventListener("click", function(){
+            setTimeout(rvFitSync, 220);
+          });
+        }
+        var turned = big && (typeof rvRotCard !== "undefined") && rvRotCard === big;
+        if (big && big._rvFit === "wide" && turned && big.querySelector("iframe")){
           if (btn.parentNode !== big) big.appendChild(btn);
           btn.hidden = false;
-          var rot = (typeof rvRotateBtnEl !== "undefined") ? rvRotateBtnEl : null;
-          btn.style.left = (rot && !rot.hidden && rot.parentNode === big) ? "128px" : "8px";
-          /* when the Rotate chip is tapped, the frame's shape
-             changes a moment later — re-apply the fit then */
-          if (rot && !rot._rvFitHooked){
-            rot._rvFitHooked = true;
-            rot.addEventListener("click", function(){
-              setTimeout(rvFitApply, 200);
-            });
-          }
+          btn.style.left = "128px";
           rvFitApply();
         } else {
+          /* not turned (or not wide): no chip at all, and a
+             fit the turned view had is undone — outside the
+             Rotate view the picture is always Best fit */
+          if (big && rvFitIdx !== 0){
+            rvFitIdx = 0;
+            rvFitClear(big);
+          }
           btn.hidden = true;
           if (btn.parentNode) btn.parentNode.removeChild(btn);
           if (toast.parentNode) toast.parentNode.removeChild(toast);
@@ -4517,13 +4533,13 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       /* the frame's shape also changes with the window and
          with fullscreen coming and going — re-apply the fit */
       window.addEventListener("resize", function(){
-        if (rvFitIdx !== 0) rvFitApply();
+        rvFitSync();
       });
       document.addEventListener("fullscreenchange", function(){
-        setTimeout(rvFitApply, 120);
+        setTimeout(rvFitSync, 120);
       });
       document.addEventListener("webkitfullscreenchange", function(){
-        setTimeout(rvFitApply, 120);
+        setTimeout(rvFitSync, 120);
       });
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
