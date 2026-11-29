@@ -4445,6 +4445,29 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvFitClear(card);
         if (mode === "best") return;
         if (mode === "169" || mode === "43"){
+          var ar = mode === "169" ? 16 / 9 : 4 / 3;
+          /* In the Rotate view the frame is fixed (the screen),
+             so the box is sized to fit INSIDE it at the picked
+             shape and centred, exactly like Fit screen but the
+             other way round. The first version merely set an
+             aspect-ratio and left the box in flow: it stayed
+             glued to the top of the turned frame (and in the
+             CSS turn it overflowed the bottom) — the owner's
+             "dusri baar dabane ke baad tedha-medha hota hai". */
+          var turnedIn = card.classList.contains("rv-rotated") ||
+            (typeof rvFsElement === "function" && rvFsElement() === card);
+          var W2 = card.clientWidth, H2 = card.clientHeight;
+          if (turnedIn && W2 && H2){
+            var w2, h2;
+            if (W2 / H2 > ar){ h2 = H2; w2 = H2 * ar; }
+            else { w2 = W2; h2 = W2 / ar; }
+            f.style.position = "absolute";
+            f.style.width = w2 + "px";
+            f.style.height = h2 + "px";
+            f.style.left = ((W2 - w2) / 2) + "px";
+            f.style.top = ((H2 - h2) / 2) + "px";
+            return;
+          }
           f.style.aspectRatio = mode === "169" ? "16 / 9" : "4 / 3";
           f.style.width = "100%";
           f.style.height = "auto";
