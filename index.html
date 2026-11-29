@@ -1542,6 +1542,39 @@
       .rv-rotate svg{width:18px;height:18px;display:block;flex:none}
       .rv-rotate:active{background:rgba(0,0,0,.88)}
       .rv-rotate[hidden]{display:none}
+      /* ---------- fit chip + mode toast on the BIG top frame ----------
+         The owner's video player (the one he sent a clip of)
+         has a size button that steps the picture through
+         Best fit / Fit screen / 16:9 / 4:3; the YouTube embed
+         inside this frame offers nothing of the sort (its
+         pinch zoom exists only in the YouTube app), so the
+         frame itself does the stepping: a second small pill
+         beside Rotate, same dress, and the mode's name shown
+         big in the middle of the picture for a moment, like
+         his player's popup. The script block is further down,
+         right after ROTATE; removing this CSS, that block and
+         the one hook line in rvSyncPlayers restores the
+         previous build exactly. */
+      .rv-fitbtn{
+        position:absolute;top:8px;left:8px;z-index:4;
+        display:flex;align-items:center;gap:6px;height:40px;
+        padding:0 14px;border-radius:999px;cursor:pointer;
+        border:1px solid rgba(255,255,255,.35);
+        background:rgba(0,0,0,.62);color:#fff;
+        font-size:13px;font-weight:700;font-family:inherit;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .rv-fitbtn svg{width:18px;height:18px;display:block;flex:none}
+      .rv-fitbtn:active{background:rgba(0,0,0,.88)}
+      .rv-fitbtn[hidden]{display:none}
+      .rv-fittoast{
+        position:absolute;left:50%;top:50%;z-index:5;pointer-events:none;
+        transform:translate(-50%,-50%);
+        background:rgba(18,18,18,.85);color:#fff;border-radius:12px;
+        padding:13px 26px;font-size:25px;font-weight:700;letter-spacing:.3px;
+        opacity:0;transition:opacity .18s ease;white-space:nowrap;
+      }
+      .rv-fittoast.on{opacity:1}
       /* CSS landscape mode — the fallback when real
          fullscreen or the orientation lock is unavailable
          or refused (iOS Safari has neither for a page
@@ -4165,6 +4198,9 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            loses it, and a rotation left on by the previous
            holder is undone */
         if (typeof rvRotateSync === "function") rvRotateSync();
+        /* the fit chip follows the big frame on this same
+           funnel, for the same reason */
+        if (typeof rvFitSync === "function") rvFitSync();
       }
 
       /* ================= ROTATE — landscape for wide videos =================
@@ -4309,6 +4345,186 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       document.addEventListener("fullscreenchange", rvFsRestoreCheck);
       document.addEventListener("webkitfullscreenchange", rvFsRestoreCheck);
+
+      /* ================= FIT — video size modes =================
+         The owner played a 16:9 video, tapped Rotate, and then
+         tried to zoom with two fingers the way his video player
+         (and the YouTube app) allows — nothing happened: touches
+         inside the embed belong to YouTube's player, which has
+         no pinch zoom, and no page script can reach in there.
+         His own player steps sizes with a button instead, so
+         this block gives the big frame that button: ONE chip
+         ("Fit") beside the Rotate chip, shown while the big
+         frame holds a player. Each tap steps to the next mode
+         and shows its name big in the middle of the picture
+         for a moment, like his player's popup:
+           Best fit   — the frame as it always was (default).
+           Fit screen — the picture grows to FILL the frame,
+             cropping the sides (inline, the frame first grows
+             to a 4:3 height, a ~1.33x zoom on a 16:9 video;
+             turned/fullscreen, the frame is the screen and is
+             filled exactly). This is the zoom he asked for.
+           16:9 / 4:3 — the player box itself takes that shape
+             and the embed fits the picture inside it.
+         Only the iframe's own box is ever resized — the embed
+         is never reloaded — and exactly one live player exists,
+         as always. The mode belongs to the card holding the
+         frame: rvFitSync (hooked into rvSyncPlayers above)
+         resets to Best fit whenever the frame changes hands
+         and re-applies the mode to a freshly mounted player.
+         Removing this block, its CSS and the one hook line in
+         rvSyncPlayers restores the previous build exactly. */
+      var RV_FIT_MODES = [
+        { id: "best",  label: "Best fit" },
+        { id: "cover", label: "Fit screen" },
+        { id: "169",   label: "16:9" },
+        { id: "43",    label: "4:3" }
+      ];
+      var rvFitIdx = 0;          /* index into RV_FIT_MODES */
+      var rvFitCard = null;      /* the card the mode belongs to */
+      var rvFitBtnEl = null;     /* the one chip element, made on first use */
+      var rvFitToastEl = null;   /* the one centre popup element */
+      var rvFitToastTimer = 0;
+      function rvFitButton(){
+        if (rvFitBtnEl) return rvFitBtnEl;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "rv-fitbtn";
+        b.hidden = true;
+        b.setAttribute("aria-label", "Video size — Best fit, Fit screen, 16:9, 4:3");
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>Fit</span>';
+        b.addEventListener("click", function(e){
+          e.stopPropagation();
+          rvFitCycle();
+        });
+        rvFitBtnEl = b;
+        return b;
+      }
+      function rvFitToast(){
+        if (rvFitToastEl) return rvFitToastEl;
+        var t = document.createElement("div");
+        t.className = "rv-fittoast";
+        rvFitToastEl = t;
+        return t;
+      }
+      /* the video's own width/height shape, from the card's
+         saved size class — the cover maths fills the frame at
+         THIS shape, so the picture is cropped, never stretched */
+      function rvFitVideoAspect(card){
+        switch (card && card._rvFit){
+          case "tall": return 9 / 16;
+          case "portrait": return 4 / 5;
+          case "square": return 1;
+          default: return 16 / 9;
+        }
+      }
+      /* undo every inline change a mode made to this card */
+      function rvFitClear(card){
+        if (!card) return;
+        card.style.height = "";
+        var f = card.querySelector("iframe");
+        if (f){
+          f.style.width = ""; f.style.height = "";
+          f.style.position = ""; f.style.left = ""; f.style.top = "";
+          f.style.aspectRatio = "";
+        }
+      }
+      function rvFitApply(){
+        var card = rvBigCard();
+        if (!card) return;
+        var f = card.querySelector("iframe");
+        if (!f) return;
+        var mode = RV_FIT_MODES[rvFitIdx].id;
+        rvFitClear(card);
+        if (mode === "best") return;
+        if (mode === "169" || mode === "43"){
+          f.style.aspectRatio = mode === "169" ? "16 / 9" : "4 / 3";
+          f.style.width = "100%";
+          f.style.height = "auto";
+          return;
+        }
+        /* Fit screen: pin the frame, then size the player to
+           COVER it at the video's own shape, centred — the
+           overflow is cropped by the card's own hidden edges.
+           Turned or fullscreen, the frame already IS the
+           screen, so it is pinned at its own height; inline,
+           the frame grows to a 4:3 height first, which is the
+           ~1.33x zoom on a 16:9 picture. */
+        var W = card.clientWidth;
+        if (!W) return;
+        var turned = card.classList.contains("rv-rotated") ||
+          (typeof rvFsElement === "function" && rvFsElement() === card);
+        var H = turned ? card.clientHeight : Math.round(W * 3 / 4);
+        if (!H) return;
+        var va = rvFitVideoAspect(card);
+        var iw, ih;
+        if (W / H > va){ iw = W; ih = W / va; }
+        else { ih = H; iw = H * va; }
+        card.style.height = H + "px";
+        f.style.position = "absolute";
+        f.style.width = iw + "px";
+        f.style.height = ih + "px";
+        f.style.left = ((W - iw) / 2) + "px";
+        f.style.top = ((H - ih) / 2) + "px";
+      }
+      function rvFitCycle(){
+        var card = rvBigCard();
+        if (!card || !card.querySelector("iframe")) return;
+        rvFitCard = card;
+        rvFitIdx = (rvFitIdx + 1) % RV_FIT_MODES.length;
+        rvFitApply();
+        var t = rvFitToast();
+        if (t.parentNode !== card) card.appendChild(t);
+        t.textContent = RV_FIT_MODES[rvFitIdx].label;
+        t.classList.add("on");
+        clearTimeout(rvFitToastTimer);
+        rvFitToastTimer = setTimeout(function(){ t.classList.remove("on"); }, 900);
+      }
+      /* keep the chip where it belongs: inside the big-frame
+         card while it holds a player, beside the Rotate chip
+         when that one is showing; a new holder starts at
+         Best fit, and a mode left on by the previous holder
+         is undone */
+      function rvFitSync(){
+        var big = rvBigCard();
+        if (rvFitCard && rvFitCard !== big){
+          rvFitClear(rvFitCard);
+          rvFitIdx = 0;
+        }
+        rvFitCard = big;
+        var btn = rvFitButton();
+        var toast = rvFitToast();
+        if (big && big.querySelector("iframe")){
+          if (btn.parentNode !== big) big.appendChild(btn);
+          btn.hidden = false;
+          var rot = (typeof rvRotateBtnEl !== "undefined") ? rvRotateBtnEl : null;
+          btn.style.left = (rot && !rot.hidden && rot.parentNode === big) ? "128px" : "8px";
+          /* when the Rotate chip is tapped, the frame's shape
+             changes a moment later — re-apply the fit then */
+          if (rot && !rot._rvFitHooked){
+            rot._rvFitHooked = true;
+            rot.addEventListener("click", function(){
+              setTimeout(rvFitApply, 200);
+            });
+          }
+          rvFitApply();
+        } else {
+          btn.hidden = true;
+          if (btn.parentNode) btn.parentNode.removeChild(btn);
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }
+      }
+      /* the frame's shape also changes with the window and
+         with fullscreen coming and going — re-apply the fit */
+      window.addEventListener("resize", function(){
+        if (rvFitIdx !== 0) rvFitApply();
+      });
+      document.addEventListener("fullscreenchange", function(){
+        setTimeout(rvFitApply, 120);
+      });
+      document.addEventListener("webkitfullscreenchange", function(){
+        setTimeout(rvFitApply, 120);
+      });
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
