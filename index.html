@@ -1073,6 +1073,16 @@
       .rv-sr-title{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;min-width:0}
       .rv-sr-none{color:#999;text-align:center;font-size:14px;line-height:1.6;padding:36px 18px;margin:0}
       .rv-sr-none[hidden]{display:none}
+      /* the auto YouTube results block: what stands under
+         the box when the website itself holds nothing for
+         the typed name (owner's order, 2026-11-30) */
+      .rv-ytwrap[hidden]{display:none}
+      .rv-yt-head{
+        width:100%;max-width:1120px;margin:0 auto;padding:14px 14px 2px;
+        color:#999;font-size:12px;font-weight:700;letter-spacing:.08em;
+        text-transform:uppercase;
+      }
+      .rv-yt-head[hidden]{display:none}
       /* the search page's OWN category chips: the same
          deep-black pills as the feed's category row, in a
          strip under the search box — All / Dance / Movies /
@@ -2115,6 +2125,11 @@
         </div>
         <div class="rv-sresults" id="rvSearchResults"></div>
         <p class="rv-sr-none" id="rvSearchNone" hidden>Is naam ka koi video nahi mila।</p>
+        <div class="rv-ytwrap" id="rvYtWrap" hidden>
+          <p class="rv-yt-head" id="rvYtHead" hidden>🌐 YouTube se mile results</p>
+          <p class="rv-sr-none" id="rvYtStatus" hidden></p>
+          <div class="rv-sresults" id="rvYtResults"></div>
+        </div>
       </div>
 
       <div class="rv-modal" id="rvUploadModal">
@@ -13546,6 +13561,104 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvSuggestEl = document.getElementById("rvSuggest");
       var rvSearchHomeEl = document.getElementById("rvSearchHome");
       var rvSearchCatState = "all";   /* all | dance | movies | cartoon | trailers | gym */
+      /* ============ AUTO YOUTUBE SEARCH ============
+         Owner's order (2026-11-30): when the website
+         itself holds NOTHING for the typed name, search
+         YouTube on its own (POST /api/freeai?fn=youtube —
+         the same route Free AI Chat's YouTube search
+         uses) and stand the hits under a "YouTube se
+         mile results" head; a tap plays the video on
+         the Trailers stage. A name once found is kept
+         on this phone (localStorage), so a repeat search
+         costs no fresh YouTube quota. The call is
+         debounced: it fires only once the typing has
+         settled, and a newer local result or a newer
+         keystroke cancels whatever is still in flight. */
+      var rvYtWrapEl = document.getElementById("rvYtWrap");
+      var rvYtHeadEl = document.getElementById("rvYtHead");
+      var rvYtStatusEl = document.getElementById("rvYtStatus");
+      var rvYtResultsEl = document.getElementById("rvYtResults");
+      var rvYtTimer = null, rvYtSeq = 0;
+      var RV_YT_CACHE_KEY = "fgYtCacheV1";
+      function rvYtCacheGet(q){
+        try {
+          var c = JSON.parse(localStorage.getItem(RV_YT_CACHE_KEY) || "{}");
+          return c[q] || null;
+        } catch (e) { return null; }
+      }
+      function rvYtCacheSet(q, results){
+        try {
+          var c = JSON.parse(localStorage.getItem(RV_YT_CACHE_KEY) || "{}");
+          c[q] = results;
+          var keys = Object.keys(c);
+          while (keys.length > 30){ delete c[keys[0]]; keys = Object.keys(c); }
+          localStorage.setItem(RV_YT_CACHE_KEY, JSON.stringify(c));
+        } catch (e) {}
+      }
+      function rvYtReset(){
+        if (rvYtTimer){ clearTimeout(rvYtTimer); rvYtTimer = null; }
+        rvYtSeq++;
+        if (!rvYtWrapEl) return;
+        rvYtWrapEl.hidden = true;
+        rvYtResultsEl.innerHTML = "";
+        rvYtHeadEl.hidden = true;
+        rvYtStatusEl.hidden = true;
+      }
+      function rvYtRender(results){
+        rvYtResultsEl.innerHTML = "";
+        if (!results || !results.length){
+          rvYtHeadEl.hidden = true;
+          rvYtStatusEl.hidden = false;
+          rvYtStatusEl.textContent = "YouTube par bhi is naam ka video nahi mila।";
+          return;
+        }
+        rvYtStatusEl.hidden = true;
+        rvYtHeadEl.hidden = false;
+        results.forEach(function(r){
+          if (!r || !r.videoId) return;
+          var label = r.title + (r.channel ? " · " + r.channel : "");
+          rvYtResultsEl.appendChild(rvSearchRow(r.videoId, label, function(){
+            rvRecentSave(r.title);
+            rvYtPlay(r.videoId, r.title);
+          }));
+        });
+      }
+      function rvYtPlay(videoId, title){
+        rvCloseSearch();
+        if (rvCatState !== "trailers") rvSetCat("trailers");
+        rvStageSet(rvTrailerStageState,
+          { id: videoId, fit: "wide", title: title }, true);
+      }
+      function rvYtAutoSearch(q){
+        rvYtReset();
+        var mySeq = rvYtSeq;
+        rvYtWrapEl.hidden = false;
+        rvYtStatusEl.hidden = false;
+        rvYtStatusEl.textContent = "Website mein nahi mila — YouTube par dhundh rahe hain…";
+        var cached = rvYtCacheGet(q);
+        if (cached){ rvYtRender(cached); return; }
+        rvYtTimer = setTimeout(function(){
+          rvYtTimer = null;
+          fetch("/api/freeai?fn=youtube", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ q: q })
+          }).then(function(r){ return r.json(); })
+          .then(function(d){
+            if (mySeq !== rvYtSeq) return;
+            if (!rvSearchViewEl.classList.contains("open")) return;
+            var results = (d && d.ok && d.results) ? d.results : [];
+            if (results.length) rvYtCacheSet(q, results);
+            rvYtRender(results);
+          })
+          .catch(function(){
+            if (mySeq !== rvYtSeq) return;
+            rvYtHeadEl.hidden = true;
+            rvYtStatusEl.hidden = false;
+            rvYtStatusEl.textContent = "YouTube se jod nahi paya — net check karke dobara khojo।";
+          });
+        }, 700);
+      }
       function rvSearchTitleOf(card){
         if (card._rvTitle) return card._rvTitle;
         if (card === rvDilCardEl) return "Dil De Mohalle";
@@ -13621,6 +13734,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           /* empty box: the home — recents + trending */
           rvSuggestEl.hidden = true;
           rvSearchNoneEl.hidden = true;
+          rvYtReset();
           rvSearchHomeEl.hidden = false;
           rvSearchHomeRender();
           return;
@@ -13846,6 +13960,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           }
         }
         rvSearchNoneEl.hidden = shown > 0;
+        /* the website holds nothing for this name: the
+           none-line steps aside and YouTube is searched
+           on its own (see AUTO YOUTUBE SEARCH above);
+           local hits cancel any YouTube call in flight */
+        if (shown > 0) rvYtReset();
+        else { rvSearchNoneEl.hidden = true; rvYtAutoSearch(q); }
       }
       /* play one title-index hit: a dance / movie / cartoon
          hit is a feed card (found by its id) and plays through the
@@ -13936,6 +14056,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvSuggestEl.innerHTML = "";
         rvSuggestEl.hidden = true;
         rvSearchNoneEl.hidden = true;
+        rvYtReset();
         rvSearchCatState = "all";
         rvPaintSearchCats();
         rvSearchHomeEl.hidden = false;
