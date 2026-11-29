@@ -1542,38 +1542,6 @@
       .rv-rotate svg{width:18px;height:18px;display:block;flex:none}
       .rv-rotate:active{background:rgba(0,0,0,.88)}
       .rv-rotate[hidden]{display:none}
-      /* ---------- black pill on the BIG top frame ----------
-         A small horizontal pill (fully rounded ends), solid
-         PURE BLACK, no border, no text, no icon — an empty
-         reserved notch the owner will fill later, shaped
-         like an iPhone's Dynamic Island. It straddles the
-         big frame's TOP edge, centred on it: about HALF
-         of its height dips inside the frame, over the top
-         of the video picture, and about HALF sits
-         above the frame, over the Reels view's black
-         background. It is shown ONLY while the big-frame
-         video is TALL (9:16) — the script keeps this single
-         element as a child of the feed (the card itself
-         clips its children, so the pill cannot live inside
-         it) and re-evaluates it on every change of hands,
-         exactly like the action bar and the rotate chip.
-         Its width is a long 85% of the frame's width
-         and its height is a slim 38px, so the top offsets
-         below place 19px of it above the card's top edge
-         and 19px of it inside (the feed's top padding is
-         8px, 15px from 600px up, 16px from 900px up).
-         Purely decorative: pointer
-         events pass straight through to the player beneath,
-         and z-index 5 keeps it above the card yet far below
-         the popups (90) and the toast (95). */
-      .rv-pill{
-        position:absolute;top:-11px;left:50%;transform:translateX(-50%);
-        width:85%;height:38px;border-radius:999px;
-        background:#000;border:0;pointer-events:none;z-index:5;
-      }
-      .rv-pill[hidden]{display:none}
-      @media(min-width:600px){.rv-pill{top:-4px}}
-      @media(min-width:900px){.rv-pill{top:-3px}}
       /* CSS landscape mode — the fallback when real
          fullscreen or the orientation lock is unavailable
          or refused (iOS Safari has neither for a page
@@ -4197,10 +4165,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            loses it, and a rotation left on by the previous
            holder is undone */
         if (typeof rvRotateSync === "function") rvRotateSync();
-        /* the black pill follows the big frame on the same
-           funnel: a tall video taking the frame gains the
-           pill, anything else loses it */
-        if (typeof rvPillSync === "function") rvPillSync();
       }
 
       /* ================= ROTATE — landscape for wide videos =================
@@ -4345,53 +4309,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       document.addEventListener("fullscreenchange", rvFsRestoreCheck);
       document.addEventListener("webkitfullscreenchange", rvFsRestoreCheck);
-
-      /* ================= BLACK PILL — reserved notch on the big frame =================
-         The owner sketched a small black pill straddling the
-         big frame's top edge, iPhone Dynamic Island style,
-         and approved it exactly so: solid pure black, fully
-         rounded ends, completely EMPTY — a reserved space he
-         will put something in later. It shows ONLY while the
-         big-frame video is TALL (9:16); wide, portrait and
-         square holders never get it. Like the action bar and
-         the rotate chip it is ONE element the script keeps in
-         place and re-evaluates from rvSyncPlayers on every
-         change of hands (add, tap-to-promote, delete,
-         rotation). It cannot live inside the big card — the
-         card clips its children to its rounded box, which
-         would cut off the half of the pill that sits
-         ABOVE the frame — so it is kept as a child of the
-         feed instead, absolutely positioned over the feed's
-         top edge, which is exactly where the big card always
-         sits (see .rv-pill above). It is not interactive:
-         pointer-events none in CSS lets every tap fall
-         through to the player beneath. Removing this block,
-         its CSS and the one hook line in rvSyncPlayers
-         restores the previous build exactly. */
-      var rvPillEl = null;    /* the one pill element, made on first use */
-      function rvPillElement(){
-        if (rvPillEl) return rvPillEl;
-        var d = document.createElement("div");
-        d.className = "rv-pill";
-        d.hidden = true;
-        d.setAttribute("aria-hidden", "true");
-        rvPillEl = d;
-        return d;
-      }
-      /* keep the pill where it belongs: in the feed, over
-         the big frame's top edge, while that video is tall —
-         gone otherwise */
-      function rvPillSync(){
-        var big = rvBigCard();
-        var pill = rvPillElement();
-        if (big && big._rvFit === "tall"){
-          if (pill.parentNode !== rvFeed) rvFeed.appendChild(pill);
-          pill.hidden = false;
-        } else {
-          pill.hidden = true;
-          if (pill.parentNode) pill.parentNode.removeChild(pill);
-        }
-      }
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
