@@ -5669,6 +5669,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       function rvNewRender(force){
         var row = document.getElementById("rvNewRow");
         if (!row) return;
+        row.hidden = true; return; /* sync 219: Naya Aaya Hai hataya (Shiva ka order) — code dormant hai */
         var picks = rvNewBuild();
         if (!picks) return;
         var sig = picks.map(function(p){ return p.kind + ":" + p.id; }).join(",");
