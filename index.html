@@ -4834,6 +4834,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (typeof rvDailyRender === "function") rvDailyRender();
         if (typeof rvSavedRender === "function") rvSavedRender(false);
         if (typeof rvForYouRender === "function") rvForYouRender(false);
+        if (typeof rvUpNextTick === "function") rvUpNextTick();
         var p = rvTvPlayer, card = rvTvCard;
         if (!p || !card || !card._rvYtId) return;
         var t, d, s;
@@ -5258,6 +5259,148 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         }, 350);
       }
       try { rvForYouRender(true); } catch(e){}
+
+      /* ----- UP NEXT (sync 210): an "Up Next" button in
+         the action bar (next to TV mode) opens a small
+         panel listing the next videos in line — the exact
+         queue TV mode will auto-play (same order logic as
+         rvTvAdvance). Tapping any row plays that video
+         right away, so the visitor can change what comes
+         next. ----- */
+      var rvUpNextBtnEl = null;
+      var rvUpNextPanelEl = null;
+      var rvUpNextItems = [];
+      function rvUpNextEnsure(){
+        if (!rvUpNextBtnEl && rvActionBarEl){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "rv-act";
+          b.id = "rvActUpNext";
+          b.setAttribute("aria-label", "Up Next: aage kya chalega");
+          b.innerHTML = "<span style=\"font-size:22px;line-height:1.1\">\u23ED\uFE0F</span>" +
+            "<span class=\"rv-act-label\">Up Next</span>" +
+            "<span class=\"rv-act-count\"></span>";
+          b.addEventListener("click", function(){
+            if (rvUpNextPanelEl && !rvUpNextPanelEl.hidden) rvUpNextClose();
+            else rvUpNextOpen();
+          });
+          rvActionBarEl.appendChild(b);
+          rvUpNextBtnEl = b;
+        }
+        if (!rvUpNextPanelEl){
+          var view = document.getElementById("reelsView");
+          if (view){
+            var st = document.createElement("style");
+            st.textContent =
+              ".rv-upnext{position:fixed;left:10px;right:10px;bottom:96px;z-index:90;" +
+              "background:#101010;border:1px solid #2d2d2d;border-radius:14px;" +
+              "padding:10px 10px 6px;box-shadow:0 10px 34px rgba(0,0,0,.55)}" +
+              ".rv-upnext-head{display:flex;align-items:center;gap:8px;color:#fff;" +
+              "font-size:14px;font-weight:800;padding:2px 4px 8px}" +
+              ".rv-upnext-head span{color:#9a9a9a;font-size:11.5px;font-weight:600}" +
+              ".rv-upnext-head button{margin-left:auto;background:#1d1d1d;color:#fff;" +
+              "border:1px solid #333;border-radius:50%;width:26px;height:26px;cursor:pointer}" +
+              ".rv-upnext-item{display:flex;align-items:center;gap:10px;padding:6px 4px;" +
+              "border-radius:10px;cursor:pointer}" +
+              ".rv-upnext-item:active{background:#1d1d1d}" +
+              ".rv-upnext-item img{width:92px;height:52px;object-fit:cover;border-radius:8px;flex:none}" +
+              ".rv-upnext-item .t{color:#eee;font-size:13px;font-weight:600;line-height:1.3;" +
+              "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+              ".rv-upnext-item .n{color:#E7000C;font-weight:900;font-size:13px;flex:none;width:16px;text-align:center}";
+            document.head.appendChild(st);
+            var p = document.createElement("div");
+            p.className = "rv-upnext";
+            p.id = "rvUpNextPanel";
+            p.hidden = true;
+            view.appendChild(p);
+            rvUpNextPanelEl = p;
+          }
+        }
+      }
+      function rvUpNextQueue(){
+        var out = [];
+        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        if (st && st.card && st.item){
+          var arr = st.kind === "trailer" ? RV_TRAILER_WOVEN :
+                    st.kind === "gym" ? RV_GYM_WOVEN : RV_MUSIC_WOVEN;
+          if (arr && arr.length > 1){
+            var idx = -1;
+            for (var i = 0; i < arr.length; i++) if (arr[i].id === st.item.id){ idx = i; break; }
+            for (var k = 1; k < arr.length && out.length < 5; k++){
+              var it = arr[(idx + k) % arr.length];
+              if (it.id === st.item.id) break;
+              out.push({ stage: true, item: it, id: it.id, t: it.title || "" });
+            }
+          }
+          return out;
+        }
+        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        if (!frame || !rvFeed) return out;
+        var seenBig = false;
+        var cards = rvFeed.children;
+        for (var j = 0; j < cards.length && out.length < 5; j++){
+          var c = cards[j];
+          if (!c.classList || !c.classList.contains("rv-card")) continue;
+          if (!seenBig){ if (c === frame) seenBig = true; continue; }
+          if (!rvCardInCat(c)) continue;
+          if (c.getClientRects().length === 0) continue;
+          var t = (typeof rvIndexTitle === "function" && c._rvYtId) ? (rvIndexTitle(c._rvYtId) || "") : "";
+          if (!t) t = c._rvTitle || "Video";
+          var img = "";
+          var im = c.querySelector("img");
+          if (im) img = im.getAttribute("src") || "";
+          out.push({ stage: false, card: c, id: c._rvYtId || "", t: t, img: img });
+        }
+        return out;
+      }
+      var rvUpNextSig = "";
+      function rvUpNextOpen(){
+        rvUpNextEnsure();
+        if (!rvUpNextPanelEl) return;
+        rvUpNextItems = rvUpNextQueue();
+        rvUpNextSig = rvUpNextItems.map(function(x){ return x.id; }).join(",");
+        var h = "<div class=\"rv-upnext-head\">\u23ED\uFE0F Up Next <span>" +
+          (rvTvOn ? "TV mode ON \u2014 ye apne aap chalenge, ya tap karke abhi chalao" : "tap karke abhi chalao") +
+          "</span><button type=\"button\" id=\"rvUpNextClose\" aria-label=\"Band karo\">\u2715</button></div>";
+        if (!rvUpNextItems.length) h += "<div class=\"rv-upnext-item\"><div class=\"t\">Aage koi video line me nahi hai</div></div>";
+        rvUpNextItems.forEach(function(q, ix){
+          var img = q.img || (q.id ? "https://i.ytimg.com/vi/" + q.id + "/hqdefault.jpg" : "");
+          h += "<div class=\"rv-upnext-item\" data-ix=\"" + ix + "\"><span class=\"n\">" + (ix + 1) + "</span>" +
+            (img ? "<img src=\"" + rvEsc(img) + "\" alt=\"\" loading=\"lazy\">" : "") +
+            "<div class=\"t\">" + rvEsc(q.t || "Video") + "</div></div>";
+        });
+        rvUpNextPanelEl.innerHTML = h;
+        rvUpNextPanelEl.hidden = false;
+        var cb = document.getElementById("rvUpNextClose");
+        if (cb) cb.addEventListener("click", rvUpNextClose);
+        rvUpNextPanelEl.querySelectorAll(".rv-upnext-item[data-ix]").forEach(function(el){
+          el.addEventListener("click", function(){
+            var q = rvUpNextItems[parseInt(el.getAttribute("data-ix"), 10)];
+            if (q) rvUpNextPlay(q);
+          });
+        });
+      }
+      function rvUpNextClose(){
+        if (rvUpNextPanelEl) rvUpNextPanelEl.hidden = true;
+      }
+      function rvUpNextPlay(q){
+        rvUpNextClose();
+        if (q.stage){
+          var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+          if (st) rvStageSet(st, q.item, true);
+          return;
+        }
+        if (q.card && q.card.isConnected) rvTapPromote(q.card);
+      }
+      function rvUpNextTick(){
+        rvUpNextEnsure();
+        if (rvUpNextPanelEl && !rvUpNextPanelEl.hidden){
+          var q = rvUpNextQueue();
+          var sig = q.map(function(x){ return x.id; }).join(",");
+          if (sig !== rvUpNextSig) rvUpNextOpen();
+        }
+      }
+      try { rvUpNextEnsure(); } catch(e){}
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
