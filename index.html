@@ -4660,7 +4660,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          wrapped so its ENDED state can advance. Instagram
          players expose no such signal and are not wrapped. */
       var RV_TV_KEY = "fgTvModeV1";
-      var rvTvOn = rvLsGet(RV_TV_KEY) !== false;
+      var rvTvOn = true; /* sync 217: TV button hata diya — TV mode hamesha ON (Shiva ka order) */
       var rvTvPlayer = null;
       var rvTvCard = null;
       var rvTvApiState = 0;
@@ -4669,6 +4669,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvTvToastTimer = null;
 
       function rvTvButton(){
+        return null; /* sync 217: button hata diya gaya, feature ON rahega */
         if (rvTvBtnEl) return rvTvBtnEl;
         if (!rvActionBarEl) return null;
         var b = document.createElement("button");
@@ -5364,7 +5365,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvUpNextPanelEl = null;
       var rvUpNextItems = [];
       function rvUpNextEnsure(){
-        if (!rvUpNextBtnEl && rvActionBarEl){
+        if (false && !rvUpNextBtnEl && rvActionBarEl){ /* sync 217: button hata diya */
           var b = document.createElement("button");
           b.type = "button";
           b.className = "rv-act";
@@ -5550,7 +5551,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvSleepPanelEl = null;
       var rvSleepDeadline = 0;
       function rvSleepEnsure(){
-        if (!rvSleepBtnEl && rvActionBarEl){
+        if (false && !rvSleepBtnEl && rvActionBarEl){ /* sync 217: button hata diya */
           var b = document.createElement("button");
           b.type = "button";
           b.className = "rv-act";
