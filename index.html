@@ -4203,6 +4203,20 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (typeof rvFitSync === "function") rvFitSync();
       }
 
+      /* the card that owns the big frame RIGHT NOW: while a
+         stage category (Trailers / Gym / Music) is on screen,
+         that is the stage's card; otherwise it is the feed's
+         big card. The Rotate and Fit chips below follow THIS
+         card, so a wide video gets its chips in every category
+         — the owner's report: "Music aur Gym wale 16:9 mein
+         Rotate wala option nahi hai", because the stage cards
+         were never part of the feed the chips followed. */
+      function rvFrameCard(){
+        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        if (st && st.card) return st.card;
+        return rvBigCard();
+      }
+
       /* ================= ROTATE — landscape for wide videos =================
          The owner watched a 16:9 song in the big frame on his
          portrait phone — picture small in the middle, big
@@ -4291,7 +4305,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       function rvRotateToggle(){
         if (rvRotCard){ rvRotateExit(); return; }
-        var card = rvBigCard();
+        var card = rvFrameCard();
         if (!card || card._rvFit !== "wide") return;
         rvRotCard = card;
         var req = card.requestFullscreen || card.webkitRequestFullscreen;
@@ -4321,7 +4335,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          card while that video is wide, gone otherwise — and
          undo a turn whose card just lost the frame */
       function rvRotateSync(){
-        var big = rvBigCard();
+        var big = rvFrameCard();
         if (rvRotCard && rvRotCard !== big) rvRotateExit();
         var btn = rvRotateButton();
         if (big && big._rvFit === "wide"){
@@ -4437,7 +4451,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         }
       }
       function rvFitApply(){
-        var card = rvBigCard();
+        var card = rvFrameCard();
         if (!card) return;
         var f = card.querySelector("iframe");
         if (!f) return;
@@ -4498,7 +4512,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         f.style.top = ((H - ih) / 2) + "px";
       }
       function rvFitCycle(){
-        var card = rvBigCard();
+        var card = rvFrameCard();
         if (!card || card._rvFit !== "wide" || !card.querySelector("iframe")) return;
         rvFitCard = card;
         rvFitIdx = (rvFitIdx + 1) % RV_FIT_MODES.length;
@@ -4516,7 +4530,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          Best fit, and a mode left on by the previous holder
          is undone */
       function rvFitSync(){
-        var big = rvBigCard();
+        var big = rvFrameCard();
         if (rvFitCard && rvFitCard !== big){
           rvFitClear(rvFitCard);
           rvFitIdx = 0;
@@ -14440,6 +14454,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         }
         if (changed && rvIsGlobalKey(key) && !rvActionStatsLoaded) rvFetchActionStats();
         rvRenderActionBar();
+        /* the Rotate and Fit chips follow the stage card on
+           this same funnel (category switches and grid taps
+           both land here), exactly like the feed's sync */
+        if (typeof rvRotateSync === "function") rvRotateSync();
+        if (typeof rvFitSync === "function") rvFitSync();
       }
       /* build the Trailers stage the first time the
          category is tapped: the first trailer in the grid's
