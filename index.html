@@ -1610,7 +1610,8 @@
       .rv-cw-bar i{display:block;height:100%;background:#E7000C;border-radius:99px}
       .rv-daily{padding:10px 12px 2px}
       .rv-daily[hidden]{display:none}
-      .rv-daily-head{color:#fff;font-size:16px;font-weight:700;margin-bottom:9px}
+      .rv-daily-head{color:#fff;font-size:16px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.rv-daily-x{margin-left:auto;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;padding:0}
       .rv-daily-head span{color:#aaa;font-size:12.5px;font-weight:500;margin-left:6px}
       .rv-daily-card{cursor:pointer}
       .rv-daily-thumb{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#1f1f1f}
@@ -4965,6 +4966,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       function rvDailyRender(){
         var row = document.getElementById("rvDailyRow");
         if (!row) return;
+        if (rvLsGet("fgDailyHideV1") === true){ row.hidden = true; return; } /* sync 220: X se band — dobara nahi aayegi */
         var seed = rvDailySeed();
         if (rvDailySeedDone === seed && rvDailyCard) return;
         if (typeof rvOrder === "undefined" || !rvOrder || !rvOrder.length) return;
@@ -4991,7 +4993,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvDailyCard = card;
         var dstr = "";
         try{ dstr = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }catch(e){}
-        row.innerHTML = "<div class=\"rv-daily-head\">\uD83C\uDFAC Aaj ki film <span>" + dstr + " \u2022 roz ek nayi film</span></div>" +
+        row.innerHTML = "<div class=\"rv-daily-head\">\uD83C\uDFAC Aaj ki film <span>" + dstr + " \u2022 roz ek nayi film</span><button type=\"button\" class=\"rv-daily-x\" aria-label=\"Aaj ki film hatao\">✕</button></div>" +
           "<div class=\"rv-daily-card\">" +
           "<div class=\"rv-daily-thumb\"><img src=\"https://i.ytimg.com/vi/" + card._rvYtId + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
           "<span class=\"rv-daily-play\">\u25B6 Abhi dekho</span></div>" +
@@ -5001,6 +5003,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           if (!rvDailyCard) return;
           if (rvCatState !== "all" && rvCatState !== "movies") rvSetCat("movies");
           rvTapPromote(rvDailyCard);
+        });
+        var rvDailyX = row.querySelector(".rv-daily-x");
+        if (rvDailyX) rvDailyX.addEventListener("click", function(ev){
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          rvLsSet("fgDailyHideV1", true);
+          row.hidden = true;
         });
       }
       rvDailyRender();
