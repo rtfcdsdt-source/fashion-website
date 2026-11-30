@@ -5621,6 +5621,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           if (card) rvTapPromote(card);
         }, 350);
       }
+      (function(){
+        var st = document.createElement("style");
+        st.textContent = "#rvNewRow .rv-cw-left{background:#E7000C;color:#fff}";
+        document.head.appendChild(st);
+      })();
       try { rvNewRender(true); } catch(e){}
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
