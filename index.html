@@ -1942,6 +1942,7 @@
       <div class="rv-cw" id="rvCwRow" hidden></div>
         <div class="rv-daily" id="rvDailyRow" hidden></div>
         <div class="rv-cw" id="rvSavedRow" hidden></div>
+        <div class="rv-cw" id="rvForYouRow" hidden></div>
         <main class="rv-feed" id="rvFeed">
         <p class="rv-empty" id="rvEmpty" hidden>Abhi koi video nahi hai — logo wala button dabakar apna pehla video jodein।</p>
         <!-- the one card the user chose to keep: the "Dil De
@@ -4832,6 +4833,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (!rvView || !rvView.classList.contains("open")) return;
         if (typeof rvDailyRender === "function") rvDailyRender();
         if (typeof rvSavedRender === "function") rvSavedRender(false);
+        if (typeof rvForYouRender === "function") rvForYouRender(false);
         var p = rvTvPlayer, card = rvTvCard;
         if (!p || !card || !card._rvYtId) return;
         var t, d, s;
@@ -5135,6 +5137,127 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         }, 350);
       }
       try { rvSavedRender(true); } catch(e){}
+
+      /* ----- TUMHARE LIYE (sync 209): a "For You" row
+         under Meri List. It reads what this phone already
+         leans towards — Continue Watching entries, saved
+         videos and liked videos, counted by kind — and
+         suggests more of the same kinds, rotating daily.
+         A brand-new visitor has no signals yet, so the
+         row simply stays hidden until they watch, save or
+         like something. Everything is worked out on the
+         phone; nothing is sent anywhere. ----- */
+      var rvForYouRenderedSig = "__none__";
+      var rvForYouItems = [];
+      function rvForYouKindOf(key){
+        if (!key) return null;
+        if (key.indexOf("music-") === 0) return "music";
+        if (key.indexOf("trailer-") === 0) return "trailer";
+        if (key.indexOf("gym-") === 0) return "gym";
+        if (key.indexOf("movie-") === 0) return "movie";
+        return "feed";
+      }
+      function rvForYouSignals(){
+        var w = {};
+        function add(kind, pts){ if (kind) w[kind] = (w[kind] || 0) + pts; }
+        try {
+          rvCwList().forEach(function(e2){
+            if (e2.w === "music" || e2.w === "trailer" || e2.w === "gym") add(e2.w, 2);
+            else if (e2.c === "movies") add("movie", 2);
+            else if (e2.c === "cartoon") add("cartoon", 2);
+            else add("feed", 1);
+          });
+        } catch(e){}
+        rvSavedList().forEach(function(k){ add(rvForYouKindOf(k), 3); });
+        var liked = rvLsGet(RV_LIKED_KEY);
+        if (Array.isArray(liked)) liked.forEach(function(k){ add(rvForYouKindOf(k), 2); });
+        return w;
+      }
+      function rvForYouPool(kind){
+        if (kind === "music") return RV_MUSIC_WOVEN.map(function(x){ return { id: x.id, t: x.title || "", f: x.fit }; });
+        if (kind === "trailer") return RV_TRAILER_WOVEN.map(function(x){ return { id: x.id, t: x.title || "", f: x.fit }; });
+        if (kind === "gym") return RV_GYM_WOVEN.map(function(x){ return { id: x.id, t: x.title || "", f: x.fit }; });
+        if (typeof RV_TITLE_INDEX === "undefined") return [];
+        var sh = kind === "movie" ? "m" : (kind === "cartoon" ? "c" : "d");
+        return (RV_TITLE_INDEX[sh] || []).map(function(p){ return { id: p[0], t: p[1] || "" }; });
+      }
+      function rvForYouRender(force){
+        var row = document.getElementById("rvForYouRow");
+        if (!row) return;
+        var w = rvForYouSignals();
+        var kinds = Object.keys(w).sort(function(a, b){ return w[b] - w[a]; });
+        if (!kinds.length){ row.hidden = true; row.innerHTML = ""; rvForYouRenderedSig = "__none__"; return; }
+        var day = Math.floor((Date.now() + 19800000) / 86400000);
+        var sig = kinds.map(function(k){ return k + ":" + w[k]; }).join(",") + "|" + day;
+        if (!force && sig === rvForYouRenderedSig) return;
+        if (typeof RV_TITLE_INDEX === "undefined" && typeof rvLoadSearchIndex === "function"){
+          var needIdx = kinds.some(function(k){ return k === "movie" || k === "cartoon" || k === "feed"; });
+          if (needIdx){ rvLoadSearchIndex(); return; }
+        }
+        rvForYouRenderedSig = sig;
+        var seen = {};
+        try { rvCwList().forEach(function(e2){ if (e2.id) seen[e2.id] = 1; }); } catch(e){}
+        rvSavedList().forEach(function(k){
+          var mm = /^(?:music|trailer|gym|movie|builtin|local)-(.+)$/.exec(k);
+          if (mm) seen[mm[1]] = 1;
+        });
+        var cursors = {};
+        kinds.forEach(function(k){
+          var pool = rvForYouPool(k);
+          cursors[k] = { pool: pool, i: pool.length ? (day * 7 + w[k]) % pool.length : 0, left: pool.length };
+        });
+        var picks = [];
+        var guard = 0;
+        while (picks.length < 10 && guard++ < 400){
+          var moved = false;
+          for (var ki = 0; ki < kinds.length && picks.length < 10; ki++){
+            var kind = kinds[ki], cur = cursors[kind];
+            var perKind = picks.filter(function(p){ return p.kind === kind; }).length;
+            if (!cur.pool.length || cur.left <= 0 || perKind >= 5) continue;
+            var item = cur.pool[cur.i % cur.pool.length];
+            cur.i += 37; cur.left--; moved = true;
+            if (seen[item.id]) continue;
+            seen[item.id] = 1;
+            picks.push({ kind: kind, id: item.id, t: item.t, f: item.f });
+          }
+          if (!moved) break;
+        }
+        if (!picks.length){ row.hidden = true; row.innerHTML = ""; return; }
+        rvForYouItems = picks;
+        var labels = { music: "Gaana", trailer: "Trailer", gym: "Gym", movie: "Movie", cartoon: "Cartoon", feed: "Reel" };
+        var h = "<div class=\"rv-cw-head\">\u2728 Tumhare Liye <span>tum jo dekhte ho, usi hisab se</span></div><div class=\"rv-cw-strip\">";
+        picks.forEach(function(p, ix){
+          h += "<div class=\"rv-cw-card\" data-ix=\"" + ix + "\">" +
+            "<div class=\"rv-cw-thumb\"><img src=\"https://i.ytimg.com/vi/" + p.id + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
+            "<span class=\"rv-cw-left\">" + (labels[p.kind] || "") + "</span></div>" +
+            "<div class=\"rv-cw-title\">" + rvEsc(p.t || "Video") + "</div></div>";
+        });
+        h += "</div>";
+        row.innerHTML = h;
+        row.hidden = false;
+        row.querySelectorAll(".rv-cw-card").forEach(function(el){
+          el.addEventListener("click", function(){
+            var p = rvForYouItems[parseInt(el.getAttribute("data-ix"), 10)];
+            if (p) rvForYouPlay(p);
+          });
+        });
+      }
+      function rvForYouPlay(p){
+        if (p.kind === "music" || p.kind === "trailer" || p.kind === "gym"){
+          var cat = p.kind === "trailer" ? "trailers" : p.kind;
+          if (rvCatState !== cat) rvSetCat(cat);
+          var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+          if (st) rvStageSet(st, { id: p.id, fit: p.f, title: p.t }, true);
+          return;
+        }
+        var cat2 = p.kind === "movie" ? "movies" : (p.kind === "cartoon" ? "cartoon" : "all");
+        if (rvCatState !== cat2) rvSetCat(cat2);
+        setTimeout(function(){
+          var card = (typeof rvCardById === "function") ? rvCardById(p.id) : null;
+          if (card) rvTapPromote(card);
+        }, 350);
+      }
+      try { rvForYouRender(true); } catch(e){}
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
