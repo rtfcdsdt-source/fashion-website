@@ -1942,7 +1942,8 @@
       <div class="rv-streak" id="rvStreakRow" hidden></div>
       <div class="rv-cw" id="rvCwRow" hidden></div>
         <div class="rv-daily" id="rvDailyRow" hidden></div>
-        <div class="rv-cw" id="rvSavedRow" hidden></div>
+        <div class="rv-cw" id="rvNewRow" hidden></div>
+      <div class="rv-cw" id="rvSavedRow" hidden></div>
         <div class="rv-cw" id="rvForYouRow" hidden></div>
         <main class="rv-feed" id="rvFeed">
         <p class="rv-empty" id="rvEmpty" hidden>Abhi koi video nahi hai — logo wala button dabakar apna pehla video jodein।</p>
@@ -4837,6 +4838,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (typeof rvForYouRender === "function") rvForYouRender(false);
         if (typeof rvUpNextTick === "function") rvUpNextTick();
         if (typeof rvSleepTick === "function") rvSleepTick();
+        if (typeof rvNewRender === "function") rvNewRender(false);
         var p = rvTvPlayer, card = rvTvCard;
         if (!p || !card || !card._rvYtId) return;
         var t, d, s;
@@ -5547,6 +5549,79 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       setInterval(function(){ if (rvSleepDeadline) rvSleepTick(); }, 1000);
       try { rvSleepEnsure(); } catch(e){}
+
+      /* ----- NAYA AAYA HAI (sync 213): a row of the
+         newest additions to the site, each card carrying
+         a red NEW badge: the last-added Hindi movies (the
+         tail of the movie shelf), the last cartoon
+         episodes (the cartoon shelf was the newest big
+         addition) and the newest songs (the head of the
+         music list). Tapping a card plays it. ----- */
+      var rvNewSig = "";
+      var rvNewItems = [];
+      function rvNewBuild(){
+        if (typeof RV_TITLE_INDEX === "undefined"){
+          if (typeof rvLoadSearchIndex === "function") rvLoadSearchIndex();
+          return null;
+        }
+        var picks = [];
+        var m = (RV_TITLE_INDEX["m"] || []).slice(-4).reverse();
+        var c = (RV_TITLE_INDEX["c"] || []).slice(-4).reverse();
+        var mu = (typeof RV_MUSIC_WOVEN !== "undefined" ? RV_MUSIC_WOVEN : []).slice(0, 4);
+        for (var i = 0; i < 4; i++){
+          if (m[i]) picks.push({ kind: "movie", id: m[i][0], t: m[i][1] || "" });
+          if (c[i]) picks.push({ kind: "cartoon", id: c[i][0], t: c[i][1] || "" });
+          if (mu[i]) picks.push({ kind: "music", id: mu[i].id, t: mu[i].title || "" });
+        }
+        return picks;
+      }
+      function rvNewRender(force){
+        var row = document.getElementById("rvNewRow");
+        if (!row) return;
+        var picks = rvNewBuild();
+        if (!picks) return;
+        var sig = picks.map(function(p){ return p.kind + ":" + p.id; }).join(",");
+        if (!force && sig === rvNewSig) return;
+        rvNewSig = sig;
+        rvNewItems = picks;
+        if (!picks.length){ row.hidden = true; row.innerHTML = ""; return; }
+        var h = "<div class=\"rv-cw-head\">\uD83C\uDD95 Naya Aaya Hai <span>\u2014 sabse naye film, cartoon aur gaane</span></div><div class=\"rv-cw-strip\">";
+        picks.forEach(function(p, ix){
+          h += "<div class=\"rv-cw-card\" data-ix=\"" + ix + "\">" +
+            "<span class=\"rv-cw-thumb\"><img src=\"https://i.ytimg.com/vi/" + p.id + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
+            "<span class=\"rv-cw-left\">NEW</span></span>" +
+            "<span class=\"rv-cw-title\">" + rvEsc(p.t || "Video") + "</span></div>";
+        });
+        h += "</div>";
+        row.innerHTML = h;
+        row.hidden = false;
+        row.querySelectorAll(".rv-cw-card").forEach(function(el){
+          el.addEventListener("click", function(){
+            var p = rvNewItems[parseInt(el.getAttribute("data-ix"), 10)];
+            if (p) rvNewPlay(p);
+          });
+        });
+      }
+      function rvNewPlay(p){
+        if (p.kind === "music"){
+          rvSetCat("music");
+          setTimeout(function(){
+            var st = rvMusicStageState;
+            var arr = RV_MUSIC_WOVEN;
+            for (var i = 0; i < arr.length; i++){
+              if (arr[i].id === p.id){ rvStageSet(st, arr[i], true); break; }
+            }
+          }, 60);
+          return;
+        }
+        var cat = p.kind === "movie" ? "movies" : "cartoon";
+        rvSetCat(cat);
+        setTimeout(function(){
+          var card = rvCardById(p.id);
+          if (card) rvTapPromote(card);
+        }, 350);
+      }
+      try { rvNewRender(true); } catch(e){}
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
