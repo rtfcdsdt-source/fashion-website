@@ -4836,6 +4836,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (typeof rvSavedRender === "function") rvSavedRender(false);
         if (typeof rvForYouRender === "function") rvForYouRender(false);
         if (typeof rvUpNextTick === "function") rvUpNextTick();
+        if (typeof rvSleepTick === "function") rvSleepTick();
         var p = rvTvPlayer, card = rvTvCard;
         if (!p || !card || !card._rvYtId) return;
         var t, d, s;
@@ -5446,6 +5447,106 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         document.head.appendChild(st);
       })();
       try { rvStreakBump(); rvStreakRender(); } catch(e){}
+
+      /* ----- SLEEP TIMER (sync 212): a Sleep button in
+         the action bar. The visitor picks 15 / 30 / 45 /
+         60 minutes; when the time runs out the playing
+         video is stopped and a toast says so — for anyone
+         who falls asleep with TV mode running. The button
+         shows the minutes left. The timer lives in this
+         page only; closing the page ends it. ----- */
+      var rvSleepBtnEl = null;
+      var rvSleepPanelEl = null;
+      var rvSleepDeadline = 0;
+      function rvSleepEnsure(){
+        if (!rvSleepBtnEl && rvActionBarEl){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "rv-act";
+          b.id = "rvActSleep";
+          b.setAttribute("aria-label", "Sleep timer: tay samay par video band");
+          b.innerHTML = "<span style=\"font-size:22px;line-height:1.1\">\uD83C\uDF19</span>" +
+            "<span class=\"rv-act-label\">Sleep</span>" +
+            "<span class=\"rv-act-count\" id=\"rvSleepLeft\"></span>";
+          b.addEventListener("click", function(){
+            if (rvSleepPanelEl && !rvSleepPanelEl.hidden) rvSleepClose();
+            else rvSleepOpen();
+          });
+          rvActionBarEl.appendChild(b);
+          rvSleepBtnEl = b;
+        }
+        if (!rvSleepPanelEl){
+          var view = document.getElementById("reelsView");
+          if (view){
+            var p = document.createElement("div");
+            p.className = "rv-upnext";
+            p.id = "rvSleepPanel";
+            p.hidden = true;
+            view.appendChild(p);
+            rvSleepPanelEl = p;
+          }
+        }
+      }
+      function rvSleepOpen(){
+        rvSleepEnsure();
+        if (!rvSleepPanelEl) return;
+        var left = rvSleepDeadline ? Math.max(1, Math.ceil((rvSleepDeadline - Date.now()) / 60000)) : 0;
+        var h = "<div class=\"rv-upnext-head\">\uD83C\uDF19 Sleep Timer <span>" +
+          (left ? "abhi " + left + " min baki hai" : "kitni der baad video band ho?") +
+          "</span><button type=\"button\" id=\"rvSleepClose\" aria-label=\"Band karo\">\u2715</button></div>";
+        [15, 30, 45, 60].forEach(function(m){
+          h += "<div class=\"rv-upnext-item\" data-m=\"" + m + "\"><div class=\"t\">" +
+            (m === 60 ? "1 ghanta" : m + " minute") + " baad band</div></div>";
+        });
+        if (left) h += "<div class=\"rv-upnext-item\" data-m=\"0\"><div class=\"t\">\u274C Timer band karo</div></div>";
+        rvSleepPanelEl.innerHTML = h;
+        rvSleepPanelEl.hidden = false;
+        var cb = document.getElementById("rvSleepClose");
+        if (cb) cb.addEventListener("click", rvSleepClose);
+        rvSleepPanelEl.querySelectorAll(".rv-upnext-item[data-m]").forEach(function(el){
+          el.addEventListener("click", function(){
+            var m = parseInt(el.getAttribute("data-m"), 10);
+            rvSleepSet(m);
+          });
+        });
+      }
+      function rvSleepClose(){
+        if (rvSleepPanelEl) rvSleepPanelEl.hidden = true;
+      }
+      function rvSleepSet(m){
+        rvSleepClose();
+        if (!m){
+          rvSleepDeadline = 0;
+          rvSleepRenderBtn();
+          if (typeof rvShowSaved === "function") rvShowSaved("Sleep timer band ho gaya");
+          return;
+        }
+        rvSleepDeadline = Date.now() + m * 60000;
+        rvSleepRenderBtn();
+        if (typeof rvShowSaved === "function") rvShowSaved("\uD83C\uDF19 " + (m === 60 ? "1 ghante" : m + " minute") + " baad video band ho jayega");
+      }
+      function rvSleepRenderBtn(){
+        var el = document.getElementById("rvSleepLeft");
+        if (!el) return;
+        if (!rvSleepDeadline){ el.textContent = ""; return; }
+        var left = Math.ceil((rvSleepDeadline - Date.now()) / 60000);
+        el.textContent = left > 0 ? (left + "m") : "";
+      }
+      function rvSleepFire(){
+        rvSleepDeadline = 0;
+        rvSleepRenderBtn();
+        try { if (rvTvPlayer && rvTvPlayer.pauseVideo) rvTvPlayer.pauseVideo(); } catch(e){}
+        try { if (typeof rvStopAllPlayers === "function") rvStopAllPlayers(); } catch(e){}
+        if (typeof rvShowSaved === "function") rvShowSaved("\uD83C\uDF19 Sleep timer khatm \u2014 video band ho gaya");
+      }
+      function rvSleepTick(){
+        rvSleepEnsure();
+        if (!rvSleepDeadline) return;
+        if (Date.now() >= rvSleepDeadline){ rvSleepFire(); return; }
+        rvSleepRenderBtn();
+      }
+      setInterval(function(){ if (rvSleepDeadline) rvSleepTick(); }, 1000);
+      try { rvSleepEnsure(); } catch(e){}
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
