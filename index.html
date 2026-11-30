@@ -3915,6 +3915,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       });
 
       function rvOpenReels(){
+        rvViewLatchKey = null;
         rvView.classList.add("open");
         rvView.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
@@ -4726,6 +4727,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
               },
               onStateChange: function(e){
                 if (e.data === 0){
+                  rvViewLatchKey = null;
                   if (typeof rvCwFinish === "function") rvCwFinish();
                   rvTvAdvance();
                 }
@@ -5013,6 +5015,25 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         });
       })();
       rvHistApply();
+
+      /* ----- EVERY PLAY COUNTS (sync 207): the owner's
+         rule — a view counts every time a video takes the
+         big frame, even a one-second watch, and watching
+         the same video again counts again. The old
+         one-view-per-phone-per-video set (RV_VIEWED_KEY)
+         no longer gates anything. The latch only stops
+         the sync funnel's own repeat calls (re-renders,
+         rotate, scroll syncs) from counting one unbroken
+         play many times; it resets when a stage video is
+         set again, when a video ends, and when the reels
+         view reopens. ----- */
+      var rvViewLatchKey = null;
+      function rvCountView(key){
+        if (!key || key === rvViewLatchKey) return;
+        rvViewLatchKey = key;
+        rvAdjustCounts(key, "views", 1);
+        rvSendEvent(key, "view");
+      }
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
@@ -14845,6 +14866,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          or a promotion does there */
       function rvStageSet(st, item, autoplay){
         if (!st || !st.stageEl || !item) return;
+        rvViewLatchKey = null;
         st.item = item;
         if (st.card) st.card.remove();
         st.card = rvStageCard(st, item);
@@ -14881,13 +14903,9 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var changed = key !== rvActionKey;
         rvActionKey = key;
         rvActionCard = st.card;
-        /* one view per phone per video — the same rule the
-           feed's bar applies */
-        if (key && rvView.classList.contains("open") && !rvSetHas(RV_VIEWED_KEY, key)){
-          rvSetToggle(RV_VIEWED_KEY, key, true);
-          rvAdjustCounts(key, "views", 1);
-          rvSendEvent(key, "view");
-        }
+        /* every play counts — the same rule the feed's bar
+           applies (see rvCountView, sync 207) */
+        if (key && rvView.classList.contains("open")) rvCountView(key);
         if (changed && rvIsGlobalKey(key) && !rvActionStatsLoaded) rvFetchActionStats();
         rvRenderActionBar();
         /* the Rotate and Fit chips follow the stage card on
@@ -15859,14 +15877,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var changed = key !== rvActionKey;
         rvActionKey = key;
         rvActionCard = big;
-        /* one view per phone per video: a key already in the
-           viewed set never counts again, however often the
-           frames re-render or rotate */
-        if (key && rvView.classList.contains("open") && !rvSetHas(RV_VIEWED_KEY, key)){
-          rvSetToggle(RV_VIEWED_KEY, key, true);
-          rvAdjustCounts(key, "views", 1);
-          rvSendEvent(key, "view");
-        }
+        /* every play counts (owner's order, sync 207): each
+           time a video takes the big frame it adds one view,
+           even a one-second watch, and a re-watch counts
+           again — rvCountView's latch keeps this funnel's
+           own repeat calls from inflating the same play */
+        if (key && rvView.classList.contains("open")) rvCountView(key);
         if (changed && rvIsGlobalKey(key) && !rvActionStatsLoaded) rvFetchActionStats();
         rvRenderActionBar();
       }
