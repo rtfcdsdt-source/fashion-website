@@ -1188,6 +1188,14 @@
       .rv-cat:active{background:#262626}
       .rv-cat.is-active{background:#000;border-color:#fff}
       .rv-cat.is-active:active{background:#000}
+      .rv-histbtn{
+        flex:none;border:1px solid #333;background:#171717;color:#fff;
+        border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;
+        font-family:inherit;cursor:pointer;white-space:nowrap;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .rv-histbtn:active{background:#262626}
+      .rv-histbtn.is-off{opacity:.45}
       /* the Movies sub-genre row: a row of the same black
          pills, shown BELOW the top bar only while the Movies
          category is on screen. It is NOT pinned — it scrolls
@@ -1880,6 +1888,7 @@
           <button class="rv-cat" type="button" data-cat="music">Music</button>
           <button class="rv-cat" type="button" data-cat="games">Games</button>
           <button class="rv-cat" type="button" data-cat="cartoon">Cartoon</button>
+          <button class="rv-histbtn" id="rvHistBtn" type="button" aria-pressed="true">History</button>
         </nav>
         <button class="rv-searchbtn" id="rvSearchBtn" type="button" aria-label="Search videos">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.6 16.6"/></svg>
@@ -4855,7 +4864,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (!force && sig === rvCwRenderedSig) return;
         rvCwRenderedSig = sig;
         if (!l.length){ row.hidden = true; row.innerHTML = ""; return; }
-        row.hidden = false;
+        row.hidden = (typeof rvHistHidden === "function") ? rvHistHidden() : false;
         var h = "<div class=\"rv-cw-head\">\u25B6 Continue Watching <span>jahan chhoda, wahan se aage</span></div><div class=\"rv-cw-strip\">";
         l.forEach(function(e2){
           var pct = Math.min(100, Math.round(e2.s / e2.d * 100));
@@ -4975,6 +4984,35 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         });
       }
       rvDailyRender();
+
+      /* ----- HISTORY TOGGLE (sync 206): the History chip
+         at the end of the category bar shows / hides the
+         whole Continue Watching row — one tap hides it,
+         the next tap brings it back. The choice is
+         remembered on this phone. The chip is deliberately
+         NOT a .rv-cat, so the category wiring never treats
+         it as a category. ----- */
+      var RV_HIST_KEY = "fgHistV1";
+      function rvHistHidden(){
+        return rvLsGet(RV_HIST_KEY) === true;
+      }
+      function rvHistApply(){
+        var btn = document.getElementById("rvHistBtn");
+        var hid = rvHistHidden();
+        if (btn){
+          btn.classList.toggle("is-off", hid);
+          btn.setAttribute("aria-pressed", String(!hid));
+        }
+        if (typeof rvCwRender === "function") rvCwRender(true);
+      }
+      (function(){
+        var btn = document.getElementById("rvHistBtn");
+        if (btn) btn.addEventListener("click", function(){
+          rvLsSet(RV_HIST_KEY, !rvHistHidden());
+          rvHistApply();
+        });
+      })();
+      rvHistApply();
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
