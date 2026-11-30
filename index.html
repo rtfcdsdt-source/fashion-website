@@ -1575,6 +1575,17 @@
         opacity:0;transition:opacity .18s ease;white-space:nowrap;
       }
       .rv-fittoast.on{opacity:1}
+      .rv-act.is-tv{color:#ff5c5c}
+      .rv-act.is-tv .rv-act-count{color:#ff8f8f}
+      .rv-tvtoast{
+        position:absolute;left:50%;bottom:14px;z-index:6;pointer-events:none;
+        transform:translateX(-50%);
+        background:rgba(18,18,18,.88);color:#fff;border-radius:999px;
+        padding:9px 18px;font-size:15px;font-weight:600;letter-spacing:.2px;
+        opacity:0;transition:opacity .18s ease;white-space:nowrap;
+        max-width:92%;overflow:hidden;text-overflow:ellipsis;
+      }
+      .rv-tvtoast.on{opacity:1}
       /* CSS landscape mode — the fallback when real
          fullscreen or the orientation lock is unavailable
          or refused (iOS Safari has neither for a page
@@ -4164,7 +4175,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         } else {
           frame = document.createElement("iframe");
           frame.className = "rv-player rv-fit-" + (card._rvFit || "wide");
-          frame.src = card._rvSrc;
+          var msrc = card._rvSrc;
+          if (msrc && msrc.indexOf("youtube.com/embed") !== -1 && msrc.indexOf("enablejsapi") === -1){
+            msrc += (msrc.indexOf("?") === -1 ? "?" : "&") + "enablejsapi=1";
+          }
+          frame.src = msrc;
           frame.title = card._rvTitle || "YouTube video";
           frame.setAttribute("allowfullscreen", "");
           frame.setAttribute("allow",
@@ -4201,6 +4216,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         /* the fit chip follows the big frame on this same
            funnel, for the same reason */
         if (typeof rvFitSync === "function") rvFitSync();
+        /* TV mode follows the big frame on this same funnel */
+        if (typeof rvTvSync === "function") rvTvSync();
       }
 
       /* the card that owns the big frame RIGHT NOW: while a
@@ -4578,6 +4595,163 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       document.addEventListener("webkitfullscreenchange", function(){
         setTimeout(rvFitSync, 120);
       });
+
+      /* ----- TV MODE (sync 203): when the big-frame video
+         ENDS, the next one starts by itself — feed: the next
+         visible card of the category is promoted, exactly
+         like a tap; stage (Trailers/Gym/Music): the next item
+         of the same woven list takes the stage. A TV toggle
+         lives in the action bar (which already follows the
+         frame everywhere); the choice is remembered on this
+         phone. Default ON. Detection uses the YouTube IFrame
+         API: every mounted player now carries enablejsapi=1
+         (see rvMountPlayer), and the frame's player is
+         wrapped so its ENDED state can advance. Instagram
+         players expose no such signal and are not wrapped. */
+      var RV_TV_KEY = "fgTvModeV1";
+      var rvTvOn = rvLsGet(RV_TV_KEY) !== false;
+      var rvTvPlayer = null;
+      var rvTvCard = null;
+      var rvTvApiState = 0;
+      var rvTvBtnEl = null;
+      var rvTvToastEl = null;
+      var rvTvToastTimer = null;
+
+      function rvTvButton(){
+        if (rvTvBtnEl) return rvTvBtnEl;
+        if (!rvActionBarEl) return null;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "rv-act";
+        b.id = "rvActTv";
+        b.setAttribute("aria-label", "TV mode: video khatm hone par agla apne aap chale");
+        b.innerHTML = "<span style=\"font-size:22px;line-height:1.1\">\uD83D\uDCFA</span>" +
+          "<span class=\"rv-act-label\">TV mode</span>" +
+          "<span class=\"rv-act-count\" id=\"rvTvState\"></span>";
+        b.addEventListener("click", function(){
+          rvTvOn = !rvTvOn;
+          rvLsSet(RV_TV_KEY, rvTvOn);
+          rvTvRenderBtn();
+          if (rvTvOn) rvTvSync();
+          else {
+            if (rvTvPlayer){ try{ rvTvPlayer.destroy(); }catch(e){} rvTvPlayer = null; }
+            rvTvCard = null;
+          }
+        });
+        rvActionBarEl.appendChild(b);
+        rvTvBtnEl = b;
+        rvTvRenderBtn();
+        return b;
+      }
+      function rvTvRenderBtn(){
+        if (!rvTvBtnEl) return;
+        rvTvBtnEl.classList.toggle("is-tv", rvTvOn);
+        var s = document.getElementById("rvTvState");
+        if (s) s.textContent = rvTvOn ? "On" : "Off";
+        rvTvBtnEl.setAttribute("aria-pressed", String(rvTvOn));
+      }
+      function rvTvLoadApi(){
+        if (rvTvApiState !== 0) return;
+        rvTvApiState = 1;
+        var prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function(){
+          rvTvApiState = 2;
+          if (typeof prev === "function") prev();
+          rvTvSync();
+        };
+        var tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+      }
+      function rvTvSync(){
+        rvTvButton();
+        if (!rvTvOn) return;
+        if (!rvView || !rvView.classList.contains("open")){
+          rvTvPlayer = null; rvTvCard = null;
+          return;
+        }
+        var card = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        if (!card){ rvTvPlayer = null; rvTvCard = null; return; }
+        var f = card.querySelector("iframe.rv-player");
+        if (!f) return;
+        if (rvTvCard === card && rvTvPlayer){
+          var cur = null;
+          try{ cur = rvTvPlayer.getIframe(); }catch(e){}
+          if (cur && card.contains(cur)) return;
+          rvTvPlayer = null; rvTvCard = null;
+        }
+        if (rvTvApiState !== 2){ rvTvLoadApi(); return; }
+        try{
+          rvTvCard = card;
+          var cls = f.className;
+          rvTvPlayer = new YT.Player(f, {
+            events: {
+              onReady: function(e){
+                var nf = null;
+                try{ nf = e.target.getIframe(); }catch(err){}
+                if (nf && cls) nf.className = cls;
+              },
+              onStateChange: function(e){
+                if (e.data === 0) rvTvAdvance();
+              }
+            }
+          });
+        }catch(e){
+          rvTvCard = null; rvTvPlayer = null;
+        }
+      }
+      function rvTvToast(card, title){
+        if (!card) return;
+        if (!rvTvToastEl){
+          rvTvToastEl = document.createElement("div");
+          rvTvToastEl.className = "rv-tvtoast";
+        }
+        if (rvTvToastEl.parentNode !== card) card.appendChild(rvTvToastEl);
+        rvTvToastEl.textContent = "\u25B6 Agla video: " + (title || "");
+        rvTvToastEl.classList.add("on");
+        if (rvTvToastTimer) clearTimeout(rvTvToastTimer);
+        rvTvToastTimer = setTimeout(function(){
+          if (rvTvToastEl) rvTvToastEl.classList.remove("on");
+        }, 2200);
+      }
+      function rvTvAdvance(){
+        if (!rvTvOn) return;
+        if (!rvView.classList.contains("open")) return;
+        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        if (!frame || frame !== rvTvCard) return;
+        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        if (st && st.card && st.item){
+          var arr = st.kind === "trailer" ? RV_TRAILER_WOVEN :
+                    st.kind === "gym" ? RV_GYM_WOVEN : RV_MUSIC_WOVEN;
+          if (arr && arr.length > 1){
+            var idx = -1;
+            for (var i = 0; i < arr.length; i++){
+              if (arr[i].id === st.item.id){ idx = i; break; }
+            }
+            var nxt = arr[(idx + 1) % arr.length];
+            if (nxt && nxt.id !== st.item.id){
+              rvTvPlayer = null; rvTvCard = null;
+              rvStageSet(st, nxt, true);
+              rvTvToast(st.card, nxt.title);
+            }
+          }
+          return;
+        }
+        var cards = rvFeed.children;
+        var seenBig = false;
+        for (var j = 0; j < cards.length; j++){
+          var c = cards[j];
+          if (!c.classList || !c.classList.contains("rv-card")) continue;
+          if (!seenBig){ if (c === frame) seenBig = true; continue; }
+          if (!rvCardInCat(c)) continue;
+          if (c.getClientRects().length === 0) continue;
+          rvTvPlayer = null; rvTvCard = null;
+          rvTapPromote(c);
+          rvTvToast(c, c._rvTitle);
+          setTimeout(rvTvSync, 400);
+          return;
+        }
+      }
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
@@ -14459,6 +14633,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            both land here), exactly like the feed's sync */
         if (typeof rvRotateSync === "function") rvRotateSync();
         if (typeof rvFitSync === "function") rvFitSync();
+        /* TV mode follows the stage card on this same funnel */
+        if (typeof rvTvSync === "function") rvTvSync();
       }
       /* build the Trailers stage the first time the
          category is tapped: the first trailer in the grid's
