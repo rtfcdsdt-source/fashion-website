@@ -1941,6 +1941,7 @@
 
       <div class="rv-cw" id="rvCwRow" hidden></div>
         <div class="rv-daily" id="rvDailyRow" hidden></div>
+        <div class="rv-cw" id="rvSavedRow" hidden></div>
         <main class="rv-feed" id="rvFeed">
         <p class="rv-empty" id="rvEmpty" hidden>Abhi koi video nahi hai — logo wala button dabakar apna pehla video jodein।</p>
         <!-- the one card the user chose to keep: the "Dil De
@@ -4830,6 +4831,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       function rvCwTick(){
         if (!rvView || !rvView.classList.contains("open")) return;
         if (typeof rvDailyRender === "function") rvDailyRender();
+        if (typeof rvSavedRender === "function") rvSavedRender(false);
         var p = rvTvPlayer, card = rvTvCard;
         if (!p || !card || !card._rvYtId) return;
         var t, d, s;
@@ -5034,6 +5036,105 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvAdjustCounts(key, "views", 1);
         rvSendEvent(key, "view");
       }
+
+      /* ----- MERI LIST (sync 208): the videos saved with
+         the Save button, all in one row under Aaj ki film.
+         The Save button already keeps the list on this
+         phone (RV_SAVEDSET_KEY) — this row only shows it.
+         Tap a card to play that video; the x on a card is
+         the same unsave the Save button does. ----- */
+      var rvSavedRenderedSig = "__none__";
+      function rvSavedList(){
+        var v = rvLsGet(RV_SAVEDSET_KEY);
+        return Array.isArray(v) ? v.slice() : [];
+      }
+      function rvSavedResolve(key){
+        var m = /^(trailer|gym|music)-(.+)$/.exec(key);
+        if (m){
+          var list = m[1] === "trailer" ? RV_TRAILER_WOVEN : (m[1] === "gym" ? RV_GYM_WOVEN : RV_MUSIC_WOVEN);
+          var lb = m[1] === "trailer" ? "Trailer" : (m[1] === "gym" ? "Gym" : "Gaana");
+          for (var i = 0; i < list.length; i++)
+            if (list[i].id === m[2]) return { w: m[1], id: m[2], t: list[i].title || "", f: list[i].fit, lb: lb };
+          return { w: m[1], id: m[2], t: "", f: undefined, lb: lb };
+        }
+        if (typeof rvOrder !== "undefined" && rvOrder){
+          for (var j = 0; j < rvOrder.length; j++){
+            if (rvVideoKey(rvOrder[j]) === key){
+              var c = rvOrder[j], vid = c._rvYtId || "";
+              var t = vid && typeof rvIndexTitle === "function" ? (rvIndexTitle(vid) || "") : "";
+              if (!t) t = c._rvTitle || "";
+              var rec = c._rvRecord || {};
+              var cat = rec.movie ? "movies" : (rec.cartoon ? "cartoon" : "all");
+              var lb2 = rec.movie ? "Movie" : (rec.cartoon ? "Cartoon" : "Reel");
+              var img = "";
+              var im = c.querySelector("img");
+              if (im) img = im.getAttribute("src") || "";
+              return { w: "feed", id: vid, t: t, card: c, cat: cat, img: img, lb: lb2 };
+            }
+          }
+        }
+        var m2 = /^(movie|builtin|local)-(.+)$/.exec(key);
+        if (m2) return { w: "feed", id: m2[2], t: typeof rvIndexTitle === "function" ? (rvIndexTitle(m2[2]) || "") : "", card: null, cat: key.indexOf("movie-") === 0 ? "movies" : "all", img: "", lb: key.indexOf("movie-") === 0 ? "Movie" : "Reel" };
+        return null;
+      }
+      function rvSavedRender(force){
+        var row = document.getElementById("rvSavedRow");
+        if (!row) return;
+        var keys = rvSavedList();
+        var sig = keys.join(",");
+        if (!force && sig === rvSavedRenderedSig) return;
+        rvSavedRenderedSig = sig;
+        if (!keys.length){ row.hidden = true; row.innerHTML = ""; return; }
+        var h = "<div class=\"rv-cw-head\">\uD83D\uDD16 Meri List <span>save kiye hue video</span></div><div class=\"rv-cw-strip\">";
+        var shown = 0;
+        keys.forEach(function(key){
+          var r = rvSavedResolve(key);
+          if (!r) return;
+          shown++;
+          var img = r.img || (r.id ? "https://i.ytimg.com/vi/" + r.id + "/hqdefault.jpg" : "");
+          h += "<div class=\"rv-cw-card\" data-k=\"" + rvEsc(key) + "\">" +
+            "<div class=\"rv-cw-thumb\">" + (img ? "<img src=\"" + rvEsc(img) + "\" alt=\"\" loading=\"lazy\">" : "") +
+            "<button class=\"rv-cw-x\" data-k=\"" + rvEsc(key) + "\" aria-label=\"Meri List se hatao\">\u2715</button>" +
+            "<span class=\"rv-cw-left\">" + rvEsc(r.lb || "") + "</span></div>" +
+            "<div class=\"rv-cw-title\">" + rvEsc(r.t || "Video") + "</div></div>";
+        });
+        h += "</div>";
+        if (!shown){ row.hidden = true; row.innerHTML = ""; return; }
+        row.innerHTML = h;
+        row.hidden = false;
+        row.querySelectorAll(".rv-cw-card").forEach(function(el){
+          el.addEventListener("click", function(ev){
+            var k = el.getAttribute("data-k");
+            if (ev.target.classList.contains("rv-cw-x")){ rvSavedRemove(k); return; }
+            rvSavedPlay(k);
+          });
+        });
+      }
+      function rvSavedRemove(key){
+        if (!key) return;
+        rvSetToggle(RV_SAVEDSET_KEY, key, false);
+        rvAdjustCounts(key, "saves", -1);
+        rvSendEvent(key, "unsave");
+        if (key === rvActionKey) rvRenderActionBar();
+        rvSavedRender(true);
+      }
+      function rvSavedPlay(key){
+        var r = rvSavedResolve(key);
+        if (!r) return;
+        if (r.w === "trailer" || r.w === "gym" || r.w === "music"){
+          var cat = r.w === "trailer" ? "trailers" : r.w;
+          if (rvCatState !== cat) rvSetCat(cat);
+          var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+          if (st) rvStageSet(st, { id: r.id, fit: r.f, title: r.t }, true);
+          return;
+        }
+        if (r.cat && rvCatState !== r.cat) rvSetCat(r.cat);
+        setTimeout(function(){
+          var card = r.card || ((typeof rvCardById === "function" && r.id) ? rvCardById(r.id) : null);
+          if (card) rvTapPromote(card);
+        }, 350);
+      }
+      try { rvSavedRender(true); } catch(e){}
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
@@ -15908,6 +16009,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvSendEvent(rvActionKey, saved ? "unsave" : "save");
         rvRenderActionBar();
         rvShowSaved(saved ? "Save hata diya" : "Video save ho gaya ✓");
+        if (typeof rvSavedRender === "function") rvSavedRender(true);
       });
       /* Share — the phone's share sheet with the video's own
          URL; without one, the link is copied and the saved
