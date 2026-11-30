@@ -1888,6 +1888,7 @@
           <button class="rv-cat" type="button" data-cat="music">Music</button>
           <button class="rv-cat" type="button" data-cat="games">Games</button>
           <button class="rv-cat" type="button" data-cat="cartoon">Cartoon</button>
+          <button class="rv-histbtn rv-savedbtn is-off" id="rvSavedBtn" type="button" aria-pressed="false">🔖 Meri List</button>
           <button class="rv-histbtn" id="rvHistBtn" type="button" aria-pressed="true">History</button>
         </nav>
         <button class="rv-searchbtn" id="rvSearchBtn" type="button" aria-label="Search videos">
@@ -5084,9 +5085,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (m2) return { w: "feed", id: m2[2], t: typeof rvIndexTitle === "function" ? (rvIndexTitle(m2[2]) || "") : "", card: null, cat: key.indexOf("movie-") === 0 ? "movies" : "all", img: "", lb: key.indexOf("movie-") === 0 ? "Movie" : "Reel" };
         return null;
       }
+      var rvSavedViewOn = false;
       function rvSavedRender(force){
         var row = document.getElementById("rvSavedRow");
         if (!row) return;
+        if (!rvSavedViewOn){ row.hidden = true; return; }
         var keys = rvSavedList();
         var sig = keys.join(",");
         if (!force && sig === rvSavedRenderedSig) return;
@@ -5142,6 +5145,24 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         }, 350);
       }
       try { rvSavedRender(true); } catch(e){}
+      (function(){
+        var btn = document.getElementById("rvSavedBtn");
+        if (!btn) return;
+        btn.addEventListener("click", function(){
+          rvSavedViewOn = !rvSavedViewOn;
+          btn.classList.toggle("is-off", !rvSavedViewOn);
+          btn.setAttribute("aria-pressed", rvSavedViewOn ? "true" : "false");
+          rvSavedRender(true);
+          if (rvSavedViewOn){
+            var row = document.getElementById("rvSavedRow");
+            if (row && !row.hidden){
+              try { row.scrollIntoView({ behavior: "smooth", block: "start" }); } catch(e){}
+            } else if (typeof rvShowSaved === "function"){
+              rvShowSaved("Abhi koi video save nahi hai \u2014 pehle kisi video par \uD83D\uDD16 Save dabao");
+            }
+          }
+        });
+      })();
 
       /* ----- TUMHARE LIYE (sync 209): a "For You" row
          under Meri List. It reads what this phone already
