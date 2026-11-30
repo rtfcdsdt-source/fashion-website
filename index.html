@@ -1393,6 +1393,10 @@
         margin-top:8px;
       }
       .rv-wgrid>.rv-card{width:100%;min-width:0}
+      .rv-wgrid>.rv-flow-wide{grid-column:1/-1}
+      .rv-wgrid>.rv-ph{width:100%;min-width:0}
+      .rv-ph{position:relative;background:#111;border:1px solid #252525;border-radius:12px;overflow:hidden;cursor:pointer}
+      .rv-ph-badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;z-index:2;pointer-events:none}
       /* a WIDE video in the mixed flow: the card sits directly
          in the feed as its own full-width block at its exact
          order position — the feed's full width and its own
@@ -4789,12 +4793,20 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           }
           return;
         }
-        var cards = rvFeed.children;
-        var seenBig = false;
-        for (var j = 0; j < cards.length; j++){
-          var c = cards[j];
-          if (!c.classList || !c.classList.contains("rv-card")) continue;
-          if (!seenBig){ if (c === frame) seenBig = true; continue; }
+        /* sync 221: the next video is the one right after the
+           playing video's own place in the fixed grid (its
+           placeholder marks that place); at the last place it
+           wraps around to the first video */
+        var nodes = rvFeed.querySelectorAll(".rv-card, .rv-ph");
+        var fromIdx = -1;
+        for (var j = 0; j < nodes.length; j++){
+          if (nodes[j].classList.contains("rv-ph")) fromIdx = j;
+          else if (nodes[j] === frame && fromIdx === -1) fromIdx = j;
+        }
+        for (var step = 1; step <= nodes.length; step++){
+          var c = nodes[(fromIdx + step) % nodes.length];
+          if (!c.classList.contains("rv-card")) continue;
+          if (c === frame) continue;
           if (!rvCardInCat(c)) continue;
           if (c.getClientRects().length === 0) continue;
           rvTvPlayer = null; rvTvCard = null;
@@ -5439,12 +5451,16 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         }
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
         if (!frame || !rvFeed) return out;
-        var seenBig = false;
-        var cards = rvFeed.children;
-        for (var j = 0; j < cards.length && out.length < 5; j++){
-          var c = cards[j];
+        var nodes2 = rvFeed.querySelectorAll(".rv-card, .rv-ph");
+        var fromIdx2 = -1;
+        for (var q = 0; q < nodes2.length; q++){
+          if (nodes2[q].classList.contains("rv-ph")) fromIdx2 = q;
+          else if (nodes2[q] === frame && fromIdx2 === -1) fromIdx2 = q;
+        }
+        for (var j = fromIdx2 + 1; j < nodes2.length && out.length < 5; j++) {
+          var c = nodes2[j];
           if (!c.classList || !c.classList.contains("rv-card")) continue;
-          if (!seenBig){ if (c === frame) seenBig = true; continue; }
+          if (c === frame) continue;
           if (!rvCardInCat(c)) continue;
           if (c.getClientRects().length === 0) continue;
           var t = (typeof rvIndexTitle === "function" && c._rvYtId) ? (rvIndexTitle(c._rvYtId) || "") : "";
@@ -5854,6 +5870,34 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          tap-to-promote, a rebuild) funnels through here, so
          what is on screen is always exactly the saved
          order, woven. */
+      /* sync 221: the placeholder that holds the big-frame
+         card's own place in the fixed grid — its thumbnail and
+         title, with a small "upar chal raha hai" badge. It is
+         NOT an .rv-card, so counts, TV advance and the action
+         bar never mistake it for a real card; tapping it just
+         scrolls up to the playing video. */
+      function rvMakePlaceholder(card){
+        var ph = document.createElement("div");
+        ph.className = "rv-ph" + (card._rvFit === "wide" ? " rv-flow-wide" : "");
+        var fac = null;
+        if (card._rvFacadeEl) fac = card._rvFacadeEl.cloneNode(true);
+        else {
+          fac = document.createElement("div");
+          fac.className = "rv-facade rv-fit-" + (card._rvFit || "wide");
+          if (card._rvYtId) fac.innerHTML = "<img src=\"https://i.ytimg.com/vi/" + card._rvYtId + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">";
+        }
+        var badge = document.createElement("span");
+        badge.className = "rv-ph-badge";
+        badge.textContent = "▶ Upar chal raha hai";
+        fac.appendChild(badge);
+        ph.appendChild(fac);
+        var t = card.querySelector(".rv-card-title");
+        if (t) ph.appendChild(t.cloneNode(true));
+        ph.addEventListener("click", function(){
+          if (rvView) rvView.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        return ph;
+      }
       function rvRelayout(){
         if (rvFlowSuspend > 0 || !rvFeed) return;
         /* CATEGORIES: the big frame goes to the newest card
@@ -5865,8 +5909,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            feed, and it stays out until its category returns. */
         var effOrder = rvEffectiveOrder();
         var big = null;
-        for (var bi = effOrder.length - 1; bi >= 0; bi--){
-          if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
+        if (rvPinnedCard && rvOrder.indexOf(rvPinnedCard) !== -1 && rvCardInCat(rvPinnedCard)) big = rvPinnedCard;
+        if (!big){
+          for (var bi = effOrder.length - 1; bi >= 0; bi--){
+            if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
+          }
         }
         /* detach every card from wherever it sits now, and
            drop the flow blocks the last layout built (their
@@ -5876,6 +5923,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         });
         var stale = rvFeed.querySelectorAll(".rv-flow-block");
         for (var s = 0; s < stale.length; s++) stale[s].remove();
+        var stalePh = rvFeed.querySelectorAll(".rv-ph");
+        for (var sp = 0; sp < stalePh.length; sp++) stalePh[sp].remove();
         /* the big top frame first — ahead of the action bar,
            which rvActionSync keeps tucked directly under it */
         if (big){
@@ -5885,27 +5934,27 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           var bar = document.getElementById("rvActionBar");
           rvFeed.insertBefore(big, (bar && bar.parentNode === rvFeed) ? bar : null);
         }
-        /* the woven grid below, walked in list order */
+        /* the woven grid below, walked in list order — ONE
+           flat grid now (sync 221, Trailer grid jaisa): wide
+           cards span the full row inside the same grid, and
+           the big-frame card's own place is held by a
+           placeholder, so the order/counting never moves */
         var block = null;
         effOrder.forEach(function(card){
-          if (card === big) return;
           if (!rvCardInCat(card)) return;
-          if (card._rvFit === "wide"){
-            block = null;
-            card._rvCol = -1;
-            card._rvZone = "flow";
-            card.classList.add("rv-flow-wide");
-            rvFeed.appendChild(card);
-          } else {
-            if (!block){
-              block = rvNewColsBlock();
-              rvFeed.appendChild(block);
-            }
-            card._rvCol = -1;
-            card._rvZone = "flow";
-            card.classList.remove("rv-flow-wide");
-            block.appendChild(card);
+          if (!block){
+            block = rvNewColsBlock();
+            rvFeed.appendChild(block);
           }
+          if (card === big){
+            block.appendChild(rvMakePlaceholder(big));
+            return;
+          }
+          card._rvCol = -1;
+          card._rvZone = "flow";
+          if (card._rvFit === "wide") card.classList.add("rv-flow-wide");
+          else card.classList.remove("rv-flow-wide");
+          block.appendChild(card);
         });
       }
       /* detach a card from the feed entirely: out of the
@@ -5918,6 +5967,10 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (oi !== -1) rvOrder.splice(oi, 1);
         var mi = rvMovieShuffle.indexOf(card);
         if (mi !== -1) rvMovieShuffle.splice(mi, 1);
+        if (card === rvPinnedCard){
+          rvPinnedCard = null;
+          try{ window.localStorage.removeItem(RV_FRAME_KEY); }catch(e){}
+        }
         if (card.parentNode) card.remove();
         rvRelayout();
         /* TAP-TO-PROMOTE bookkeeping: if the baked-in Dil card
@@ -5951,6 +6004,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          no saved entry, a small flag is kept instead — either
          way, a reload restores the same big-frame video. */
       var RV_PROMOTED_KEY = "fgReelsPromotedV1";
+      /* sync 221: the card pinned to the big frame by a tap.
+         The feed order no longer rotates (see rvRearrange) —
+         this pointer, plus its saved key, is all a promotion
+         changes. */
+      var RV_FRAME_KEY = "fgReelsFrameV1";
+      var rvPinnedCard = null;
       var rvPromotedDil = false;
       function rvLoadPromoted(){
         try{ rvPromotedDil = window.localStorage.getItem(RV_PROMOTED_KEY) === "dil"; }
@@ -6026,18 +6085,13 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          nobody's order changed beyond the promotion itself */
       function rvRearrange(newest){
         if (!newest) return;
-        var seq = rvOrder.filter(function(c){ return c !== newest; });
-        seq.push(newest);
-        rvOrder = seq;
-        /* a promoted movie is the newest movie too: it takes
-           the tail of the Movies shuffle as well, so the
-           Movies big frame follows the promotion exactly
-           like the All big frame does */
-        var nrec = newest._rvRecord;
-        if (nrec && nrec.movie){
-          rvMovieShuffle = rvMovieShuffle.filter(function(c){ return c !== newest; });
-          rvMovieShuffle.push(newest);
-        }
+        /* sync 221: the tapped card is PINNED to the big frame
+           — the feed order itself no longer rotates. Every card
+           keeps its own place (Trailer section jaisa fixed);
+           a placeholder in rvRelayout holds the pinned card's
+           place in the grid, so episode counting never breaks. */
+        rvPinnedCard = newest;
+        try{ window.localStorage.setItem(RV_FRAME_KEY, rvVideoKey(newest)); }catch(e){}
         rvRelayout();
       }
       function rvTapPromote(card){
@@ -16139,6 +16193,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (rvPromotedDil){ rvPromotedDil = false; rvSavePromoted(); }
         rvLsSet(RV_PSHARED_KEY, null);
         rvLsSet(RV_PBUILTIN_KEY, null);
+        rvPinnedCard = null;
+        try{ window.localStorage.removeItem(RV_FRAME_KEY); }catch(e){}
       }
       /* ----- per-visit shuffle of the MOVIES view only
          (owner's order, 2026-11-25, revised the same day) -----
@@ -16282,6 +16338,16 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           else {
             var pc = rvPromotedSharedCard();
             if (pc && pc._rvZone !== "big") rvRearrange(pc);
+          }
+        }
+        /* sync 221: the last tapped card (any kind — cartoon
+           episodes included) is restored to the big frame by
+           its saved key; the feed order itself stays fixed */
+        var rvFrameKeySaved = null;
+        try{ rvFrameKeySaved = window.localStorage.getItem(RV_FRAME_KEY); }catch(e){}
+        if (rvFrameKeySaved){
+          for (var fk = 0; fk < rvOrder.length; fk++){
+            if (rvVideoKey(rvOrder[fk]) === rvFrameKeySaved){ rvRearrange(rvOrder[fk]); break; }
           }
         }
         /* the Movies-only per-visit shuffle (see
