@@ -5894,7 +5894,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var t = card.querySelector(".rv-card-title");
         if (t) ph.appendChild(t.cloneNode(true));
         ph.addEventListener("click", function(){
-          if (rvView) rvView.scrollTo({ top: 0, behavior: "instant" });
+          if (rvView) rvView.scrollTo({ top: 0, behavior: "smooth" });
         });
         return ph;
       }
@@ -6162,11 +6162,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvSyncPromoteLayers();
         rvAutoplayCard(card);
         /* the promoted video now sits in the big frame at the
-           very top — jump straight up to it in ONE instant hop
-           (sync 223, Shiva's order: pehle jaisa ek jhatke me
-           upar — no smooth travel, no black screen on the way),
-           like an add does */
-        rvView.scrollTo({ top: 0, behavior: "instant" });
+           very top — scroll up to it, like an add does */
+        rvView.scrollTo({ top: 0, behavior: "smooth" });
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
@@ -6375,7 +6372,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvPlatform.dispatchEvent(new Event("change"));
         /* the new card takes the BIG frame at the TOP of the
            feed — scroll up to it so the user sees it there */
-        rvView.scrollTo({ top: 0, behavior: "instant" });
+        rvView.scrollTo({ top: 0, behavior:"smooth" });
       }
       var rvSubmitting = false;
       rvForm.addEventListener("submit", function(event){
@@ -15427,7 +15424,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           rvSetCat("all");
         }
         if (card._rvZone === "big"){
-          rvView.scrollTo({ top: 0, behavior: "instant" });
+          rvView.scrollTo({ top: 0, behavior: "smooth" });
         } else {
           rvTapPromote(card);
         }
@@ -15639,7 +15636,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         st.stageEl.insertBefore(st.card, st.stageEl.firstChild);
         if (typeof rvStageActionSync === "function") rvStageActionSync();
         if (autoplay) rvAutoplayCard(st.card);
-        rvView.scrollTo({ top: 0, behavior: "instant" });
+        rvView.scrollTo({ top: 0, behavior: "smooth" });
       }
       /* the stage the current category owns, or null while
          a feed category (All / Dance / Movies) is on
