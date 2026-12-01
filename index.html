@@ -975,6 +975,9 @@
         overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
       }
       .reels-view.open{display:block}
+      /* sync 244: sirf tap-glide ke pal bhar ke liye anchor
+         band (see rvGlideGuard) — aam scrolling par asar nahi */
+      .reels-view.rv-gliding{overflow-anchor:none}
       .rv-topbar{
         position:sticky;top:0;z-index:6;height:62px;background:#000;
         display:flex;align-items:center;gap:12px;padding:0 14px;
@@ -6144,6 +6147,39 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         try{ window.localStorage.setItem(RV_FRAME_KEY, rvVideoKey(newest)); }catch(e){}
         rvRelayout();
       }
+      /* sync 244 — PURANA STYLE, Shiva ka order (1 Dec wale
+         12:03 backup jaisa): tap par screen BAS EK BAAR upar
+         jaye, beech me neeche dhakka na mare. Wajah mili:
+         promote ke apne async kadam (player mount par frame
+         ka pal-bhar chhota padna, upar ki rows ka der se
+         settle hona) browser ke scroll-anchor ko trigger
+         kar dete the, aur anchor beech-glide me scroll ko
+         300-550px NEECHE dhakel deta tha. Purane page par
+         swap hamesha taiyaar cards ke beech hota tha, isliye
+         wahan ye kabhi hua hi nahi. Fix yahi hai: sirf is
+         glide ke ~1 second ke liye anchor band, aur naye
+         big card ki height usi pal pin — glide khatam hote
+         hi sab pehle jaisa (aam scrolling bilkul achhoota). */
+      var rvGlideTimer = null;
+      function rvGlideGuard(card){
+        if (!rvView) return;
+        rvView.classList.add("rv-gliding");
+        clearTimeout(rvGlideTimer);
+        rvGlideTimer = setTimeout(function(){
+          rvView.classList.remove("rv-gliding");
+        }, 1100);
+        if (card && !card._rvGlidePinned){
+          var gh = card.offsetHeight;
+          if (gh > 40){
+            card._rvGlidePinned = true;
+            card.style.height = gh + "px";
+            setTimeout(function(){
+              card.style.height = "";
+              card._rvGlidePinned = false;
+            }, 1100);
+          }
+        }
+      }
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
         var rec = card._rvRecord || null;
@@ -6195,6 +6231,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvRearrange(card);
         rvSyncPromoteLayers();
         rvAutoplayCard(card);
+        /* sync 244: glide ko purane style jaisa saaf rakho */
+        rvGlideGuard(card);
         /* the promoted video now sits in the big frame at the
            very top — scroll up to it, like an add does */
         rvView.scrollTo({ top: 0, behavior: "smooth" });
@@ -15860,6 +15898,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         st.stageEl.insertBefore(st.card, st.stageEl.firstChild);
         if (typeof rvStageActionSync === "function") rvStageActionSync();
         if (autoplay) rvAutoplayCard(st.card);
+        /* sync 244: stage glide bhi purane style jaisi saaf */
+        if (typeof rvGlideGuard === "function") rvGlideGuard(st.card);
         rvView.scrollTo({ top: 0, behavior: "smooth" });
       }
       /* the stage the current category owns, or null while
