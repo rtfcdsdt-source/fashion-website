@@ -16249,15 +16249,26 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
              keeps its newest video, and only what flows
              below them changes places. */
       function rvBuildAllMix(){
-        var rest = rvOrder.filter(function(card){
+        var talls = [], wides = [];
+        rvOrder.forEach(function(card){
           var rec = card._rvRecord;
-          return !(rec && (rec.movie || rec.cartoon));
+          if (rec && (rec.movie || rec.cartoon)) return;
+          if (card._rvFit === "wide") wides.push(card); else talls.push(card);
         });
-        for (var i = rest.length - 1; i > 0; i--){
-          var j = Math.floor(Math.random() * (i + 1));
-          var t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+        var sh = function(a){
+          for (var i = a.length - 1; i > 0; i--){
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+        };
+        sh(talls); sh(wides);
+        var out = [], ti = 0, wi = 0;
+        while (ti < talls.length || wi < wides.length){
+          var take = 3 + Math.floor(Math.random() * 3);
+          while (take-- > 0 && ti < talls.length) out.push(talls[ti++]);
+          if (wi < wides.length) out.push(wides[wi++]);
         }
-        rvAllMix = rest;
+        rvAllMix = out;
       }
       /* the All view's own per-visit mix (sync 227, Shiva's
          order 2026-12-01): All shows ONLY the dance + NCS
@@ -16394,7 +16405,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         try{ rvFrameKeySaved = window.localStorage.getItem(RV_FRAME_KEY); }catch(e){}
         if (rvFrameKeySaved){
           for (var fk = 0; fk < rvOrder.length; fk++){
-            if (rvVideoKey(rvOrder[fk]) === rvFrameKeySaved){ rvRearrange(rvOrder[fk]); break; }
+            if (rvVideoKey(rvOrder[fk]) === rvFrameKeySaved){
+              var frec = rvOrder[fk]._rvRecord;
+              if (frec && (frec.movie || frec.cartoon)) rvRearrange(rvOrder[fk]);
+              break;
+            }
           }
         }
         /* the Movies-only per-visit shuffle (see
@@ -16974,6 +16989,19 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          loads while the shop is being browsed. */
       rvLoadSaved();
       rvLoadPromoted();
+      /* sync 228: the promoted dance/NCS card (Dil flag,
+         built-in, shared) is no longer restored across
+         visits — All must open on a fresh mix video every
+         visit. The three promotion memories are cleared
+         once here, before the first build; taps during
+         this visit save them again, so rebuilds within
+         the visit still keep the video being watched.
+         Movies and cartoons are untouched: they restore
+         through the frame key below. */
+      rvPromotedDil = false;
+      rvLsSet(RV_PSHARED_KEY, null);
+      rvLsSet(RV_PBUILTIN_KEY, null);
+      try{ window.localStorage.removeItem(RV_PROMOTED_KEY); }catch(e){}
       rvRebuildFeed();
 
       /* The kept "Dil De Mohalle" card can be removed with its
