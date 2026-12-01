@@ -5558,6 +5558,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         return s;
       }
       function rvStreakRender(){
+        /* REMOVED 2026-12-02 (sync 240 — Shiva ka order: "Streak do din wala
+           option hata do"). Banner hamesha band; neeche ka code dormant hai,
+           ek sync me wapas laaya ja sakta hai. */
+        var elx = document.getElementById("rvStreakRow");
+        if (elx) elx.hidden = true;
+        return;
         var el = document.getElementById("rvStreakRow");
         if (!el) return;
         var s = rvLsGet(RV_STREAK_KEY);
