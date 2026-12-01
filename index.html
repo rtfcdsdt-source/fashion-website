@@ -5934,28 +5934,44 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           var bar = document.getElementById("rvActionBar");
           rvFeed.insertBefore(big, (bar && bar.parentNode === rvFeed) ? bar : null);
         }
-        /* the woven grid below, walked in list order — ONE
-           flat grid now (sync 221, Trailer grid jaisa): wide
-           cards span the full row inside the same grid, and
-           the big-frame card's own place is held by a
-           placeholder, so the order/counting never moves */
-        var block = null;
+        /* the grid below: ONE flat grid (sync 221) whose
+           display order is arranged Trailer-style (sync 222,
+           Shiva's order): reel (tall) cards always complete a
+           full row of 3 before a 16:9 (wide) card takes its
+           own full row — a wide card steps aside and the next
+           tall cards step up to finish the row, so no black
+           hole is ever left beside a lone reel card. The big
+           card's own place is held by its placeholder, which
+           takes part with the big card's own fit. */
+        var entries = [];
         effOrder.forEach(function(card){
           if (!rvCardInCat(card)) return;
-          if (!block){
-            block = rvNewColsBlock();
-            rvFeed.appendChild(block);
-          }
           if (card === big){
-            block.appendChild(rvMakePlaceholder(big));
+            entries.push(rvMakePlaceholder(big));
             return;
           }
           card._rvCol = -1;
           card._rvZone = "flow";
           if (card._rvFit === "wide") card.classList.add("rv-flow-wide");
           else card.classList.remove("rv-flow-wide");
-          block.appendChild(card);
+          entries.push(card);
         });
+        if (entries.length){
+          var block = rvNewColsBlock();
+          rvFeed.appendChild(block);
+          var ordered = [], heldWides = [], trow = [];
+          entries.forEach(function(el){
+            if (el.classList.contains("rv-flow-wide")){ heldWides.push(el); return; }
+            trow.push(el);
+            if (trow.length === 3){
+              while (trow.length) ordered.push(trow.shift());
+              if (heldWides.length) ordered.push(heldWides.shift());
+            }
+          });
+          while (trow.length) ordered.push(trow.shift());
+          while (heldWides.length) ordered.push(heldWides.shift());
+          ordered.forEach(function(el){ block.appendChild(el); });
+        }
       }
       /* detach a card from the feed entirely: out of the
          order list, out of the DOM — the mixed flow simply
