@@ -5013,7 +5013,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         row.hidden = false;
         row.querySelector(".rv-daily-card").addEventListener("click", function(){
           if (!rvDailyCard) return;
-          if (rvCatState !== "all" && rvCatState !== "movies") rvSetCat("movies");
+          if (rvCatState !== "movies") rvSetCat("movies");
+          if (rvGenreState) rvSetGenre("");
           rvTapPromote(rvDailyCard);
         });
         var rvDailyX = row.querySelector(".rv-daily-x");
@@ -5807,6 +5808,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          Trailers / Gym / Music / Games keep their own
          separate shuffles, untouched by this. */
       var rvMovieShuffle = [];
+      var rvAllMix = [];
       /* the order rvRelayout renders for the category on
          screen: the fixed rvOrder for All (and every other
          feed category), and — while Movies is on screen —
@@ -5817,6 +5819,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          order is used instead, so a stale shuffle can
          never show a wrong or missing video. */
       function rvEffectiveOrder(){
+        if (typeof rvCatState !== "undefined" && rvCatState === "all" &&
+            rvAllMix.length){
+          var restCount = 0, i0;
+          for (i0 = 0; i0 < rvOrder.length; i0++){
+            var rr = rvOrder[i0]._rvRecord;
+            if (!(rr && (rr.movie || rr.cartoon))) restCount++;
+          }
+          if (rvAllMix.length === restCount) return rvAllMix;
+        }
         if (typeof rvCatState === "undefined" || rvCatState !== "movies" ||
             !rvMovieShuffle.length) return rvOrder;
         var movieCount = 0, i;
@@ -5909,7 +5920,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            feed, and it stays out until its category returns. */
         var effOrder = rvEffectiveOrder();
         var big = null;
-        if (rvPinnedCard && rvOrder.indexOf(rvPinnedCard) !== -1 && rvCardInCat(rvPinnedCard)) big = rvPinnedCard;
+        if (rvPinnedCard && rvOrder.indexOf(rvPinnedCard) !== -1 && effOrder.indexOf(rvPinnedCard) !== -1 && rvCardInCat(rvPinnedCard)) big = rvPinnedCard;
         if (!big){
           for (var bi = effOrder.length - 1; bi >= 0; bi--){
             if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
@@ -5983,6 +5994,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (oi !== -1) rvOrder.splice(oi, 1);
         var mi = rvMovieShuffle.indexOf(card);
         if (mi !== -1) rvMovieShuffle.splice(mi, 1);
+        var ai = rvAllMix.indexOf(card);
+        if (ai !== -1) rvAllMix.splice(ai, 1);
         if (card === rvPinnedCard){
           rvPinnedCard = null;
           try{ window.localStorage.removeItem(RV_FRAME_KEY); }catch(e){}
@@ -16235,6 +16248,24 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
              of its genre — so every genre's big frame also
              keeps its newest video, and only what flows
              below them changes places. */
+      function rvBuildAllMix(){
+        var rest = rvOrder.filter(function(card){
+          var rec = card._rvRecord;
+          return !(rec && (rec.movie || rec.cartoon));
+        });
+        for (var i = rest.length - 1; i > 0; i--){
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+        }
+        rvAllMix = rest;
+      }
+      /* the All view's own per-visit mix (sync 227, Shiva's
+         order 2026-12-01): All shows ONLY the dance + NCS
+         reels — every feed card that is not a movie and not
+         a cartoon — dealt in a fresh random order on every
+         visit, the way the other categories change on every
+         visit. Movies and cartoons stay in their own
+         categories and no longer appear in All. */
       function rvShuffleMovieOrder(){
         var movies = rvOrder.filter(function(card){
           var rec = card._rvRecord;
@@ -16373,6 +16404,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            and the fixed order itself, Dil at its head and
            the newest video at its tail, is left untouched
            for the All view */
+        rvBuildAllMix();
         rvShuffleMovieOrder();
         rvRelayout();
         rvSyncEmpty();
