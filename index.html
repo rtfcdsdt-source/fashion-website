@@ -5972,7 +5972,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           while (heldWides.length) ordered.push(heldWides.shift());
           ordered.forEach(function(el){ block.appendChild(el); });
         }
-        rvLayoutSig = rvCatState + "|" + (rvGenreState || "") + "|" + (rvShowState || "");
       }
       /* detach a card from the feed entirely: out of the
          order list, out of the DOM — the mixed flow simply
@@ -6027,7 +6026,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          changes. */
       var RV_FRAME_KEY = "fgReelsFrameV1";
       var rvPinnedCard = null;
-        var rvLayoutSig = "";
       var rvPromotedDil = false;
       function rvLoadPromoted(){
         try{ rvPromotedDil = window.localStorage.getItem(RV_PROMOTED_KEY) === "dil"; }
@@ -6101,45 +6099,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          for this order: the given card in the big frame, the
          rest in the mixed flow below it in list order, with
          nobody's order changed beyond the promotion itself */
-      /* sync 225: FAST promote — swap only the two cards that
-         change hands instead of rebuilding all 5,000+ cards on
-         every tap. That rebuild froze the phone (screen black)
-         before the smooth scroll could even start; Music plays
-         smooth because its stage never touches the grid. The
-         grid's fit order cannot change here: the old big card
-         takes its own placeholder's place back, and the tapped
-         card's placeholder carries the same fit as the card —
-         every other card keeps its exact place, neat rows and
-         episode counting untouched. Any doubt: full relayout. */
-      function rvSurgicalPromote(newest){
-        try{
-          if (!rvFeed || rvFlowSuspend > 0) return false;
-          var sig = rvCatState + "|" + (rvGenreState || "") + "|" + (rvShowState || "");
-          if (sig !== rvLayoutSig) return false;
-          var grid = rvFeed.querySelector(".rv-wgrid");
-          if (!grid) return false;
-          var oldBig = rvBigCard();
-          if (!oldBig || oldBig === newest) return false;
-          if (!grid.contains(newest)) return false;
-          var oldPh = grid.querySelector(".rv-ph");
-          if (!oldPh) return false;
-          if (!rvCardInCat(oldBig) || !rvCardInCat(newest)) return false;
-          var newPh = rvMakePlaceholder(newest);
-          newest.parentNode.insertBefore(newPh, newest);
-          oldBig._rvCol = -1;
-          oldBig._rvZone = "flow";
-          if (oldBig._rvFit === "wide") oldBig.classList.add("rv-flow-wide");
-          else oldBig.classList.remove("rv-flow-wide");
-          oldPh.parentNode.insertBefore(oldBig, oldPh);
-          oldPh.remove();
-          newest._rvCol = -1;
-          newest._rvZone = "big";
-          newest.classList.remove("rv-flow-wide");
-          var bar = document.getElementById("rvActionBar");
-          rvFeed.insertBefore(newest, (bar && bar.parentNode === rvFeed) ? bar : null);
-          return true;
-        }catch(e){ return false; }
-      }
       function rvRearrange(newest){
         if (!newest) return;
         /* sync 221: the tapped card is PINNED to the big frame
@@ -6149,7 +6108,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            place in the grid, so episode counting never breaks. */
         rvPinnedCard = newest;
         try{ window.localStorage.setItem(RV_FRAME_KEY, rvVideoKey(newest)); }catch(e){}
-        if (!rvSurgicalPromote(newest)) rvRelayout();
+        rvRelayout();
       }
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
