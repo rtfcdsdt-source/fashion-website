@@ -5940,11 +5940,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            the detach above has already lifted it out of the
            feed, and it stays out until its category returns. */
         var effOrder = rvEffectiveOrder();
-        /* sync 246 — purana style: big frame hamesha list ke
-           aakhir (tail) wale card ko milta hai; pin band */
         var big = null;
-        for (var bi = effOrder.length - 1; bi >= 0; bi--){
-          if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
+        if (rvPinnedCard && rvOrder.indexOf(rvPinnedCard) !== -1 && effOrder.indexOf(rvPinnedCard) !== -1 && rvCardInCat(rvPinnedCard)) big = rvPinnedCard;
+        if (!big){
+          for (var bi = effOrder.length - 1; bi >= 0; bi--){
+            if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
+          }
         }
         /* detach every card from wherever it sits now, and
            drop the flow blocks the last layout built (their
@@ -5977,7 +5978,10 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var entries = [];
         effOrder.forEach(function(card){
           if (!rvCardInCat(card)) return;
-          if (card === big) return; /* sync 246 — purana style: big card ki jagah placeholder NAHI; flow purane page ki tarah band ho jata hai */
+          if (card === big){
+            entries.push(rvMakePlaceholder(big));
+            return;
+          }
           card._rvCol = -1;
           card._rvZone = "flow";
           if (card._rvFit === "wide") card.classList.add("rv-flow-wide");
@@ -6131,25 +6135,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          nobody's order changed beyond the promotion itself */
       function rvRearrange(newest){
         if (!newest) return;
-        /* sync 246 — ASAL PURANA STYLE (sync 202 wala rotation,
-           Shiva ka order 2026-12-02; demo pasand aane par live):
-           pin NAHI hai. Tapped card list ke aakhir (tail) me
-           jata hai aur wahi big frame banta hai; purana big
-           card flow ke aakhir me apni kram-jagah par wapas
-           dikhta hai. Baaki har card ka kram bilkul waisa hi. */
-        var seq = rvOrder.filter(function(c){ return c !== newest; });
-        seq.push(newest);
-        rvOrder = seq;
-        if (typeof rvAllMix !== "undefined" && rvAllMix && rvAllMix.indexOf(newest) !== -1){
-          var ms = rvAllMix.filter(function(c){ return c !== newest; });
-          ms.push(newest);
-          rvAllMix = ms;
-        }
-        var nrec = newest._rvRecord;
-        if (nrec && nrec.movie){
-          rvMovieShuffle = rvMovieShuffle.filter(function(c){ return c !== newest; });
-          rvMovieShuffle.push(newest);
-        }
+        /* sync 221: the tapped card is PINNED to the big frame
+           — the feed order itself no longer rotates. Every card
+           keeps its own place (Trailer section jaisa fixed);
+           a placeholder in rvRelayout holds the pinned card's
+           place in the grid, so episode counting never breaks. */
+        rvPinnedCard = newest;
         try{ window.localStorage.setItem(RV_FRAME_KEY, rvVideoKey(newest)); }catch(e){}
         rvRelayout();
       }
