@@ -4558,8 +4558,17 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            ONLY a 16:9 video — a reel (9:16) that takes the
            frame while the pin mode is on must NOT stick; it
            scrolls away like any normal video. The mode itself
-           stays on, so the next 16:9 video sticks again. */
-        if (big) big.classList.toggle("rv-stuck", rvStickOn && big._rvFit === "wide");
+           stays on, so the next 16:9 video sticks again.
+           sync 258, the owner's next order (2026-12-02): the
+           FEED's big frame now sticks ALWAYS when it holds a
+           16:9 video — no hold needed — so the frame stays at
+           the top of the screen while the feed scrolls under
+           it, and a tapped 16:9 video plays up in that frame
+           without the page moving at all. Stage frames
+           (Trailers/Gym/Music) keep the sync-249 pin rule:
+           they stick only while the pin mode is on. A 9:16
+           reel NEVER sticks, exactly as sync 254 ordered. */
+        if (big) big.classList.toggle("rv-stuck", big._rvFit === "wide" && (rvStickOn || big === rvBigCard()));
       }
 
       /* ================= FIT — video size modes =================
@@ -6334,10 +6343,16 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvRearrange(card);
         rvSyncPromoteLayers();
         rvAutoplayCard(card);
-        /* the promoted video now sits in the big frame at the
-           very top — pal bhar me wahan pahuncho, safar dikhaye
-           bina (sync 248) */
-        rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+        /* the promoted video now sits in the big frame.
+           9:16 (tall): pal bhar me top par pahuncho, safar
+           dikhaye bina — sync 248, exactly as before.
+           16:9 (wide): NO scroll at all (sync 258, the owner's
+           order 2026-12-02) — the big frame already stays at
+           the top of the screen (see rvStickSync), the video
+           simply changes inside it, and the page/background
+           must not move one inch. Only the 16:9 side changes;
+           the 9:16 side stays exactly as it has been running. */
+        if (card._rvFit !== "wide") rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
