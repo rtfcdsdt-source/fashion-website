@@ -4648,7 +4648,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvRelIdxAsked = false;
       function rvRelCreditParts(artist){
         if (!artist) return [];
-        var raw = String(artist).split(/,|&|\bfeat\.|\bft\./i), out = [];
+        var raw = String(artist).split(/,|&|\bx\b|\bfeat\.|\bft\./i), out = [];
         for (var i = 0; i < raw.length; i++){
           var p = raw[i].trim().toLowerCase();
           if (p.length >= 3 && p !== "unknown") out.push(p);
@@ -4712,7 +4712,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
             for (p in rvRelArtistSet){ if (t.indexOf(p) !== -1) add(p); }
           }
           var dash = t.indexOf(" - ");
-          if (dash > 1 && dash <= 45) add(t.slice(0, dash).trim());
+          if (dash > 1 && dash <= 45){
+            var pre = t.slice(0, dash).trim();
+            add(pre);
+            /* a joint credit ("A & B", "A x B", "A, B") must
+               also answer to each artist alone, or joint
+               songs never find the artists' solo songs */
+            var pp = rvRelCreditParts(pre);
+            for (i = 0; i < pp.length; i++) add(pp[i]);
+          }
         }
         return names;
       }
