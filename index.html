@@ -1556,6 +1556,26 @@
       .rv-rotate svg{width:18px;height:18px;display:block;flex:none}
       .rv-rotate:active{background:rgba(0,0,0,.88)}
       .rv-rotate[hidden]{display:none}
+      /* ---------- pin (sync 249): Rotate chip ko 2 second dabaye
+         rakhne par big frame upar chipka rehta hai — scroll karne
+         par bhi video wahi rahegi. The hold's progress sweeps the
+         chip with a red fill; the stuck card is plain sticky, so
+         the embed is never moved or reloaded. Removing this CSS,
+         the PIN script block, its sync hook lines and the hold
+         listeners in rvRotateButton restores sync 248. */
+      .rv-rotate{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      .rv-rotate .rv-holdfill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(231,0,12,.5);z-index:0;pointer-events:none}
+      .rv-rotate svg{position:relative;z-index:1}
+      .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
+      .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85)}
+      .rv-pintoast{
+        position:absolute;left:50%;bottom:14px;z-index:6;pointer-events:none;
+        transform:translateX(-50%);
+        background:rgba(18,18,18,.9);color:#fff;border-radius:999px;
+        padding:9px 18px;font-size:15px;font-weight:600;letter-spacing:.2px;
+        opacity:0;transition:opacity .18s ease;white-space:nowrap;
+      }
+      .rv-pintoast.on{opacity:1}
       /* ---------- fit chip + mode toast on the BIG top frame ----------
          The owner's video player (the one he sent a clip of)
          has a size button that steps the picture through
@@ -4287,6 +4307,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         /* the fit chip follows the big frame on this same
            funnel, for the same reason */
         if (typeof rvFitSync === "function") rvFitSync();
+        /* the pin follows the big frame on this same funnel */
+        if (typeof rvStickSync === "function") rvStickSync();
         /* TV mode follows the big frame on this same funnel */
         if (typeof rvTvSync === "function") rvTvSync();
       }
@@ -4343,8 +4365,49 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Rotate</span>';
         b.addEventListener("click", function(e){
           e.stopPropagation();
+          /* a completed 2-second hold (pin toggle) swallows the
+             click that follows it, so the turn never fires by
+             accident — a plain tap still rotates, as before */
+          if (rvHoldFired){ rvHoldFired = false; return; }
           rvRotateToggle();
         });
+        /* PIN: press-and-hold for 2 seconds toggles the pin.
+           The red fill sweeps the chip as the hold progresses;
+           letting go, sliding off or the browser taking the
+           gesture over for a scroll cancels the hold. */
+        var holdFill = document.createElement("span");
+        holdFill.className = "rv-holdfill";
+        b.insertBefore(holdFill, b.firstChild);
+        var holdTimer = 0, holdRaf = 0, holdT0 = 0;
+        function holdStop(){
+          if (holdTimer){ clearTimeout(holdTimer); holdTimer = 0; }
+          if (holdRaf) cancelAnimationFrame(holdRaf);
+          holdRaf = 0;
+          holdFill.style.width = "0%";
+        }
+        b.addEventListener("pointerdown", function(e){
+          /* capture the pointer so a small layout shift under
+             the finger (a row above settling late) cannot fire
+             a stray pointerleave and eat the hold */
+          if (e && e.pointerId !== undefined && b.setPointerCapture){
+            try{ b.setPointerCapture(e.pointerId); }catch(err){}
+          }
+          holdT0 = Date.now();
+          (function step(){
+            var p = (Date.now() - holdT0) / 2000;
+            holdFill.style.width = Math.min(100, p * 100) + "%";
+            if (p < 1) holdRaf = requestAnimationFrame(step);
+          })();
+          holdTimer = setTimeout(function(){
+            holdTimer = 0;
+            holdStop();
+            rvHoldFired = true;
+            rvStickToggle();
+          }, 2000);
+        });
+        b.addEventListener("pointerup", holdStop);
+        b.addEventListener("pointercancel", holdStop);
+        b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
         rvRotateBtnEl = b;
         return b;
       }
@@ -4447,6 +4510,52 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       document.addEventListener("fullscreenchange", rvFsRestoreCheck);
       document.addEventListener("webkitfullscreenchange", rvFsRestoreCheck);
+
+      /* ================= PIN — video ko upar chipkao =================
+         The owner asked (2026-12-02): holding the Rotate chip
+         for 2 seconds should PIN the playing video to the top
+         of the reels view — he then scrolls the grid below and
+         the video stays where it is instead of scrolling away.
+         Holding the chip again for 2 seconds unpins. The demo
+         he approved (pin-demo) worked exactly this way.
+         The pin is a MODE (rvStickOn), not a per-card state:
+         the big card wears .rv-stuck (position:sticky, CSS
+         above) and rvStickSync — hooked into the sync funnels
+         beside the Rotate/Fit hooks — keeps the class on
+         whichever card currently holds the frame, so a tapped
+         or TV-advanced video inherits the pin. The embed is
+         never moved or reloaded; exactly one live player
+         exists, as always. */
+      var rvStickOn = false;
+      var rvHoldFired = false;
+      var rvPinToastEl = null;
+      var rvPinToastTimer = 0;
+      function rvPinToast(card, msg){
+        if (!card) return;
+        if (!rvPinToastEl){
+          rvPinToastEl = document.createElement("div");
+          rvPinToastEl.className = "rv-pintoast";
+        }
+        if (rvPinToastEl.parentNode !== card) card.appendChild(rvPinToastEl);
+        rvPinToastEl.textContent = msg;
+        rvPinToastEl.classList.add("on");
+        if (rvPinToastTimer) clearTimeout(rvPinToastTimer);
+        rvPinToastTimer = setTimeout(function(){ rvPinToastEl.classList.remove("on"); }, 1900);
+      }
+      function rvStickToggle(){
+        rvStickOn = !rvStickOn;
+        rvStickSync();
+        if (navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
+        rvPinToast(rvFrameCard(), rvStickOn ? "\u{1F4CC} Video pin ho gayi" : "Pin hat gayi");
+      }
+      function rvStickSync(){
+        var big = rvFrameCard();
+        var stuck = document.querySelectorAll(".rv-card.rv-stuck");
+        for (var i = 0; i < stuck.length; i++){
+          if (stuck[i] !== big) stuck[i].classList.remove("rv-stuck");
+        }
+        if (big) big.classList.toggle("rv-stuck", rvStickOn);
+      }
 
       /* ================= FIT — video size modes =================
          The owner played a 16:9 video, tapped Rotate, and then
@@ -15901,6 +16010,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            both land here), exactly like the feed's sync */
         if (typeof rvRotateSync === "function") rvRotateSync();
         if (typeof rvFitSync === "function") rvFitSync();
+        /* the pin follows the stage card on this same funnel */
+        if (typeof rvStickSync === "function") rvStickSync();
         /* TV mode follows the stage card on this same funnel */
         if (typeof rvTvSync === "function") rvTvSync();
       }
