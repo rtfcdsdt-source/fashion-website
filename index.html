@@ -1588,6 +1588,16 @@
       .rv-grip.rv-grip-used .rv-griphint{opacity:0}
       .rv-dockbtn{position:absolute;right:10px;bottom:10px;z-index:6;display:none;background:#E7000C;color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.6)}
       .rv-card.rv-floating .rv-dockbtn{display:block}
+      /* pin mode me grip par TAP = band/chalu; beech me bada
+         nishan ek pal ke liye chamakta hai (sync 251) */
+      .rv-playflash{
+        position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;
+        transform:translate(-50%,-50%);
+        background:rgba(10,10,10,.72);color:#fff;border-radius:50%;
+        width:74px;height:74px;display:flex;align-items:center;justify-content:center;
+        font-size:30px;opacity:0;transition:opacity .18s ease;
+      }
+      .rv-playflash.on{opacity:1}
       /* ---------- fit chip + mode toast on the BIG top frame ----------
          The owner's video player (the one he sent a clip of)
          has a size button that steps the picture through
@@ -4626,27 +4636,71 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (rvView) rvView.scrollTop = 0;
         rvPinToast(big, "\u{1F4CC} Video wapas upar pin ho gayi");
       }
+      var rvPlayFlashEl = null;
+      var rvPlayFlashTimer = 0;
+      function rvPlayFlash(card, symbol){
+        if (!card) return;
+        if (!rvPlayFlashEl){
+          rvPlayFlashEl = document.createElement("div");
+          rvPlayFlashEl.className = "rv-playflash";
+        }
+        if (rvPlayFlashEl.parentNode !== card) card.appendChild(rvPlayFlashEl);
+        rvPlayFlashEl.textContent = symbol;
+        rvPlayFlashEl.classList.add("on");
+        if (rvPlayFlashTimer) clearTimeout(rvPlayFlashTimer);
+        rvPlayFlashTimer = setTimeout(function(){ rvPlayFlashEl.classList.remove("on"); }, 550);
+      }
+      /* the frame's own player object is the one TV mode keeps
+         (rvTvPlayer, bound to rvTvCard) — the tap drives it
+         directly, so pause/play answer even with the grip
+         layer over the embed */
+      function rvGripTogglePlay(){
+        var card = rvFrameCard();
+        if (!card) return;
+        if (rvTvCard !== card || !rvTvPlayer || !rvTvPlayer.getPlayerState){
+          rvPinToast(card, "Player taiyaar ho raha hai\u{2026}");
+          return;
+        }
+        try{
+          var st = rvTvPlayer.getPlayerState();
+          if (st === 1 || st === 3){
+            rvTvPlayer.pauseVideo();
+            rvPlayFlash(card, "\u{275A}\u{275A}");
+          } else {
+            rvTvPlayer.playVideo();
+            rvPlayFlash(card, "\u{25B6}");
+          }
+        }catch(e){}
+      }
       function rvGripBuild(){
         if (rvGripEl) return;
         var g = document.createElement("div");
         g.className = "rv-grip";
-        g.innerHTML = '<div class="rv-griphint">\u{2725} Video par kahin bhi ghis kar le jao</div>';
+        g.innerHTML = '<div class="rv-griphint">\u{2725} Ghis kar le jao \u2022 Tap = band / chalu</div>';
         g.addEventListener("pointerdown", function(e){
           var card = rvFrameCard();
           if (!card) return;
           var r = card.getBoundingClientRect();
-          if (!card.classList.contains("rv-floating")) rvFloatStart(card);
-          rvDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+          /* no conversion yet: a touch that turns out to be a
+             TAP must leave the layout exactly as it was — the
+             card only goes floating once the finger has truly
+             travelled (see pointermove) */
+          rvDrag = { sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, t0: Date.now() };
           if (g.setPointerCapture && e.pointerId !== undefined){
             try{ g.setPointerCapture(e.pointerId); }catch(err){}
           }
-          g.classList.add("rv-grip-used");
           e.preventDefault();
         });
         g.addEventListener("pointermove", function(e){
           if (!rvDrag) return;
           var card = rvFrameCard();
           if (!card){ rvDrag = null; return; }
+          if (!card.classList.contains("rv-floating")){
+            if (Math.abs(e.clientX - rvDrag.sx) + Math.abs(e.clientY - rvDrag.sy) <= 8) return;
+            rvFloatStart(card);
+            g.classList.add("rv-grip-used");
+            rvDrag.moved = true;
+          }
           var w = card.offsetWidth, h = card.offsetHeight;
           var x = Math.min(Math.max(0, e.clientX - rvDrag.dx), window.innerWidth - w);
           var y = Math.min(Math.max(0, e.clientY - rvDrag.dy), window.innerHeight - h);
@@ -4656,11 +4710,21 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           card.style.top = y + "px";
         });
         function dragEnd(){
+          /* a short touch that did not travel is a TAP, not a
+             drag — in pin mode the tap is the play/pause button
+             (the grip layer keeps the player's own buttons out
+             of reach; the owner hit exactly this and asked for
+             the tap, sync 251) */
+          if (rvDrag && !rvDrag.moved && (Date.now() - rvDrag.t0) < 500){
+            rvDrag = null;
+            rvGripTogglePlay();
+            return;
+          }
           if (rvDrag && rvDrag.moved) rvPinToast(rvFrameCard(), "Video yahi ruk gayi");
           rvDrag = null;
         }
         g.addEventListener("pointerup", dragEnd);
-        g.addEventListener("pointercancel", dragEnd);
+        g.addEventListener("pointercancel", function(){ rvDrag = null; });
         rvGripEl = g;
         var d = document.createElement("button");
         d.type = "button";
