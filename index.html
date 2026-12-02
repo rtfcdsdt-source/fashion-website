@@ -1576,22 +1576,6 @@
         opacity:0;transition:opacity .18s ease;white-space:nowrap;
       }
       .rv-pintoast.on{opacity:1}
-      /* ---------- page flip (sync 256): reel par ungli ghisne
-         se panna palat kar agli/pichhli reel. Kinare ki do
-         patli strips sirf ghisna pakadti hain (upar-neeche ke
-         hisse khaali — player ke button/seek bar apne hi);
-         beech ka hissa player ka hi rehta hai. Flip wali
-         parat kabhi touch nahi leti (pointer-events none). */
-      .rv-flipstrip{position:absolute;top:11%;bottom:11%;width:13%;z-index:5;display:none;touch-action:none}
-      .rv-flipstrip.rv-flip-l{left:0}
-      .rv-flipstrip.rv-flip-r{right:0}
-      .rv-card.rv-flipon .rv-flipstrip{display:block}
-      .rv-flippage{position:absolute;inset:0;z-index:8;pointer-events:none;transform-origin:50% 100%;border-radius:12px;overflow:hidden;background:#000;backface-visibility:hidden}
-      .rv-flippage img{width:100%;height:100%;object-fit:cover;display:block}
-      .rv-flipshade{position:absolute;inset:0;opacity:0;background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,.15) 55%,rgba(255,255,255,.14))}
-      /* strip par halka TAP = band/chalu; beech me bada nishan */
-      .rv-playflash{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;transform:translate(-50%,-50%);background:rgba(10,10,10,.72);color:#fff;border-radius:50%;width:74px;height:74px;display:flex;align-items:center;justify-content:center;font-size:30px;opacity:0;transition:opacity .18s ease}
-      .rv-playflash.on{opacity:1}
       /* ---------- fit chip + mode toast on the BIG top frame ----------
          The owner's video player (the one he sent a clip of)
          has a size button that steps the picture through
@@ -4325,7 +4309,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (typeof rvFitSync === "function") rvFitSync();
         /* the pin follows the big frame on this same funnel */
         if (typeof rvStickSync === "function") rvStickSync();
-        if (typeof rvFlipSync === "function") rvFlipSync();
         /* TV mode follows the big frame on this same funnel */
         if (typeof rvTvSync === "function") rvTvSync();
       }
@@ -4577,181 +4560,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            scrolls away like any normal video. The mode itself
            stays on, so the next 16:9 video sticks again. */
         if (big) big.classList.toggle("rv-stuck", rvStickOn && big._rvFit === "wide");
-      }
-
-      /* ================= PAGE FLIP — ungli ghisne par panna =================
-         Sync 256, the owner's own idea, and his final word on
-         the trigger: the flip happens ONLY on a finger swipe
-         — up for the next reel, down for the previous — and
-         ONLY on reels (9:16). TV mode keeps running exactly
-         as before and never flips by itself; a tap on a grid
-         card does not flip either. Two thin strips on the
-         frame's left and right edges catch the swipe (their
-         top and bottom ends stay clear of the player's own
-         buttons and seek bar); the middle of the player is
-         never covered — the lesson of the removed drag layer
-         (syncs 250-252). A short tap on a strip is forwarded
-         to the player as play/pause through the TV-mode
-         player object, with the big centre symbol flash. The
-         turning page is a still of the reel that just left,
-         laid over the new reel (already playing underneath);
-         it takes no touches at all. */
-      var rvFlipStripL = null;
-      var rvFlipStripR = null;
-      function rvFlipThumbOf(card){
-        if (!card) return null;
-        var img = card._rvFacadeEl ? card._rvFacadeEl.querySelector("img") : null;
-        if (img && img.getAttribute("src")) return img.getAttribute("src");
-        if (card._rvYtId) return "https://i.ytimg.com/vi/" + card._rvYtId + "/hqdefault.jpg";
-        return null;
-      }
-      function rvPageFlip(card, thumb){
-        if (!card || !thumb) return;
-        var old = card.querySelector(".rv-flippage");
-        if (old) old.remove();
-        var pg = document.createElement("div");
-        pg.className = "rv-flippage";
-        pg.innerHTML = '<img src="' + thumb + '" alt="">';
-        var sh = document.createElement("div");
-        sh.className = "rv-flipshade";
-        pg.appendChild(sh);
-        card.appendChild(pg);
-        var t0 = null, dur = 620;
-        function step(ts){
-          if (!pg.parentNode) return;
-          if (!t0) t0 = ts;
-          var p = Math.min(1, (ts - t0) / dur);
-          var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-          pg.style.transform = "perspective(1500px) rotateX(" + (-103 * e) + "deg)";
-          sh.style.opacity = Math.sin(p * Math.PI);
-          if (p < 1) requestAnimationFrame(step);
-          else pg.remove();
-        }
-        requestAnimationFrame(step);
-        setTimeout(function(){ if (pg.parentNode) pg.remove(); }, 1200);
-      }
-      var rvPlayFlashEl = null;
-      var rvPlayFlashTimer = 0;
-      function rvPlayFlash(card, symbol){
-        if (!card) return;
-        if (!rvPlayFlashEl){
-          rvPlayFlashEl = document.createElement("div");
-          rvPlayFlashEl.className = "rv-playflash";
-        }
-        if (rvPlayFlashEl.parentNode !== card) card.appendChild(rvPlayFlashEl);
-        rvPlayFlashEl.textContent = symbol;
-        rvPlayFlashEl.classList.add("on");
-        if (rvPlayFlashTimer) clearTimeout(rvPlayFlashTimer);
-        rvPlayFlashTimer = setTimeout(function(){ rvPlayFlashEl.classList.remove("on"); }, 550);
-      }
-      function rvStripTapPlay(){
-        var card = rvFrameCard();
-        if (!card) return;
-        if (rvTvCard !== card || !rvTvPlayer || !rvTvPlayer.getPlayerState){
-          rvPinToast(card, "Player taiyaar ho raha hai\u2026");
-          return;
-        }
-        try{
-          var st = rvTvPlayer.getPlayerState();
-          if (st === 1 || st === 3){
-            rvTvPlayer.pauseVideo();
-            rvPlayFlash(card, "\u275A\u275A");
-          } else {
-            rvTvPlayer.playVideo();
-            rvPlayFlash(card, "\u25B6");
-          }
-        }catch(e){}
-      }
-      /* agli (dir=1) / pichhli (dir=-1) REEL par jao — feed me
-         frame ki jagah (placeholder) ke aage/peeche ki pehli
-         tall card, stage me woven list ki pehli tall item;
-         mili to use chalao aur panna palto */
-      function rvFlipNav(dir){
-        var frame = rvFrameCard();
-        if (!frame || frame._rvFit !== "tall") return;
-        var thumb = rvFlipThumbOf(frame);
-        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
-        if (st && st.card === frame && st.item){
-          var arr = st.kind === "trailer" ? RV_TRAILER_WOVEN :
-                    st.kind === "gym" ? RV_GYM_WOVEN : RV_MUSIC_WOVEN;
-          if (!arr || arr.length < 2) return;
-          var idx = -1;
-          for (var i = 0; i < arr.length; i++){
-            if (arr[i].id === st.item.id){ idx = i; break; }
-          }
-          if (idx === -1) return;
-          for (var k = 1; k <= arr.length; k++){
-            var cand = arr[(idx + dir * k + arr.length * 2) % arr.length];
-            if (cand.id === st.item.id) continue;
-            if (cand.fit !== "tall") continue;
-            rvStageSet(st, cand, true);
-            if (st.card) rvPageFlip(st.card, thumb);
-            return;
-          }
-          return;
-        }
-        var nodes = rvFeed.querySelectorAll(".rv-card, .rv-ph");
-        var fromIdx = -1;
-        for (var j = 0; j < nodes.length; j++){
-          if (nodes[j].classList.contains("rv-ph")) fromIdx = j;
-          else if (nodes[j] === frame && fromIdx === -1) fromIdx = j;
-        }
-        if (fromIdx === -1) return;
-        for (var step = 1; step <= nodes.length; step++){
-          var c = nodes[(fromIdx + dir * step + nodes.length * 2) % nodes.length];
-          if (!c.classList.contains("rv-card")) continue;
-          if (c === frame) continue;
-          if (!rvCardInCat(c)) continue;
-          if (c.getClientRects().length === 0) continue;
-          if (c._rvFit !== "tall") continue;
-          rvTapPromote(c);
-          rvPageFlip(c, thumb);
-          return;
-        }
-      }
-      function rvFlipStripBuild(){
-        if (rvFlipStripL) return;
-        function mk(cls){
-          var d = document.createElement("div");
-          d.className = "rv-flipstrip " + cls;
-          var g = null;
-          d.addEventListener("pointerdown", function(e){
-            g = { y: e.clientY, t: Date.now() };
-            if (d.setPointerCapture && e.pointerId !== undefined){
-              try{ d.setPointerCapture(e.pointerId); }catch(err){}
-            }
-            e.preventDefault();
-          });
-          d.addEventListener("pointerup", function(e){
-            if (!g) return;
-            var dy = e.clientY - g.y;
-            var dt = Date.now() - g.t;
-            g = null;
-            if (dy < -55) rvFlipNav(1);
-            else if (dy > 55) rvFlipNav(-1);
-            else if (Math.abs(dy) < 10 && dt < 400) rvStripTapPlay();
-          });
-          d.addEventListener("pointercancel", function(){ g = null; });
-          return d;
-        }
-        rvFlipStripL = mk("rv-flip-l");
-        rvFlipStripR = mk("rv-flip-r");
-      }
-      function rvFlipSync(){
-        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
-        var on = document.querySelectorAll(".rv-card.rv-flipon");
-        for (var i = 0; i < on.length; i++){
-          if (on[i] !== frame) on[i].classList.remove("rv-flipon");
-        }
-        if (!frame) return;
-        if (frame._rvFit === "tall"){
-          rvFlipStripBuild();
-          if (rvFlipStripL.parentNode !== frame) frame.appendChild(rvFlipStripL);
-          if (rvFlipStripR.parentNode !== frame) frame.appendChild(rvFlipStripR);
-          frame.classList.add("rv-flipon");
-        } else {
-          frame.classList.remove("rv-flipon");
-        }
       }
 
       /* ================= FIT — video size modes =================
@@ -16234,7 +16042,6 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (typeof rvFitSync === "function") rvFitSync();
         /* the pin follows the stage card on this same funnel */
         if (typeof rvStickSync === "function") rvStickSync();
-        if (typeof rvFlipSync === "function") rvFlipSync();
         /* TV mode follows the stage card on this same funnel */
         if (typeof rvTvSync === "function") rvTvSync();
       }
