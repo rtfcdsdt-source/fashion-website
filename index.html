@@ -5926,7 +5926,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var t = card.querySelector(".rv-card-title");
         if (t) ph.appendChild(t.cloneNode(true));
         ph.addEventListener("click", function(){
-          if (rvView) rvView.scrollTo({ top: 0, behavior: "smooth" });
+          if (rvView) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
         });
         return ph;
       }
@@ -6196,8 +6196,9 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvSyncPromoteLayers();
         rvAutoplayCard(card);
         /* the promoted video now sits in the big frame at the
-           very top — scroll up to it, like an add does */
-        rvView.scrollTo({ top: 0, behavior: "smooth" });
+           very top — pal bhar me wahan pahuncho, safar dikhaye
+           bina (sync 248) */
+        rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
@@ -15648,7 +15649,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           rvSetCat("all");
         }
         if (card._rvZone === "big"){
-          rvView.scrollTo({ top: 0, behavior: "smooth" });
+          rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
         } else {
           rvTapPromote(card);
         }
@@ -15860,7 +15861,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         st.stageEl.insertBefore(st.card, st.stageEl.firstChild);
         if (typeof rvStageActionSync === "function") rvStageActionSync();
         if (autoplay) rvAutoplayCard(st.card);
-        rvView.scrollTo({ top: 0, behavior: "smooth" });
+        rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* the stage the current category owns, or null while
          a feed category (All / Dance / Movies) is on
