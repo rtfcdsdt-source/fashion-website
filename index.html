@@ -4919,7 +4919,17 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
             for (var i = 0; i < arr.length; i++){
               if (arr[i].id === st.item.id){ idx = i; break; }
             }
-            var nxt = arr[(idx + 1) % arr.length];
+            /* sync 255 chain rule (see the feed branch below):
+               the next stage item keeps the playing format —
+               tall to tall, wide to wide; the first other item
+               is only the crossover fallback */
+            var nxt = null;
+            for (var k = 1; k <= arr.length; k++){
+              var cand = arr[(idx + k) % arr.length];
+              if (cand.id === st.item.id) continue;
+              if (cand.fit === frame._rvFit){ nxt = cand; break; }
+              if (!nxt) nxt = cand;
+            }
             if (nxt && nxt.id !== st.item.id){
               rvTvPlayer = null; rvTvCard = null;
               rvStageSet(st, nxt, true);
@@ -4938,17 +4948,26 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           if (nodes[j].classList.contains("rv-ph")) fromIdx = j;
           else if (nodes[j] === frame && fromIdx === -1) fromIdx = j;
         }
-        for (var step = 1; step <= nodes.length; step++){
-          var c = nodes[(fromIdx + step) % nodes.length];
-          if (!c.classList.contains("rv-card")) continue;
-          if (c === frame) continue;
-          if (!rvCardInCat(c)) continue;
-          if (c.getClientRects().length === 0) continue;
-          rvTvPlayer = null; rvTvCard = null;
-          rvTapPromote(c);
-          rvTvToast(c, c._rvTitle);
-          setTimeout(rvTvSync, 400);
-          return;
+        /* sync 255, the owner's chain rule: TV mode stays in
+           the format that is playing — a reel that ends goes
+           to the next REEL, a 16:9 video to the next 16:9.
+           Pass 0 looks only for the same format; only when no
+           same-format video is left in this category does
+           pass 1 cross over to whatever comes next. */
+        for (var pass = 0; pass < 2; pass++){
+          for (var step = 1; step <= nodes.length; step++){
+            var c = nodes[(fromIdx + step) % nodes.length];
+            if (!c.classList.contains("rv-card")) continue;
+            if (c === frame) continue;
+            if (!rvCardInCat(c)) continue;
+            if (c.getClientRects().length === 0) continue;
+            if (pass === 0 && c._rvFit !== frame._rvFit) continue;
+            rvTvPlayer = null; rvTvCard = null;
+            rvTapPromote(c);
+            rvTvToast(c, c._rvTitle);
+            setTimeout(rvTvSync, 400);
+            return;
+          }
         }
       }
 
