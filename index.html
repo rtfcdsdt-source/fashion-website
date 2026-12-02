@@ -1568,6 +1568,16 @@
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
       .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85)}
+      /* sync 260: pin mode me big frame ke andar, video ke theek
+         neeche usi artist ke 16:9 video ki slide wali row —
+         Continue Watching wali row jaisi; frame ke andar koi
+         naam/label nahi, khali slot shudh kaala */
+      .rv-relwrap{max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
+      .rv-relwrap.hide{max-height:0;opacity:0}
+      .rv-relrow{display:flex;gap:6px;padding:6px 6px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+      .rv-relrow::-webkit-scrollbar{display:none}
+      .rv-relslot{flex:0 0 30.5%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;position:relative;cursor:pointer}
+      .rv-relslot img{width:100%;height:100%;object-fit:cover;display:block}
       .rv-pintoast{
         position:absolute;left:50%;bottom:14px;z-index:6;pointer-events:none;
         transform:translateX(-50%);
@@ -4576,7 +4586,299 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            while the pin mode is on. So the toggle is back to
            the plain sync-254 condition for every frame. */
         if (big) big.classList.toggle("rv-stuck", rvStickOn && big._rvFit === "wide");
+        /* the same-artist strip follows the pin on this same
+           funnel (sync 260): every path that moves the frame
+           or toggles the pin lands here, so the row always
+           belongs to the video now playing */
+        if (typeof rvRelSync === "function") rvRelSync();
       }
+
+      /* ================= PIN MODE — USI ARTIST KE AUR VIDEO (sync 260) =================
+         The owner's order (2026-12-03): while the pin mode is
+         on (Rotate held for 2 seconds) and a 16:9 video holds
+         the big frame, a slideable row of 16:9 frames sits
+         directly under the playing video, holding more
+         videos of the SAME ARTIST as the one playing (his
+         examples: Honey Singh chal raha ho to neeche Honey
+         Singh ke hi video; Sunny Leone ki video chal rahi ho
+         to Sunny Leone ki hi). An artist with no other video
+         on the site leaves his frames EMPTY PURE BLACK —
+         that black was his original ask, not a defect.
+         The row's frames carry NO name or label of any kind
+         (his correction on the demo: frame ke andar koi
+         naam nahi chahie) — clean thumbnails only — and a
+         tap on a frame plays that video up in the big frame.
+         The row never shows itself uninvited: it appears
+         only after he has scrolled deep into the list AND
+         then scrolls back up a real amount (the demo-v10
+         rule he approved word for word: deep 500 + up 60);
+         it hides again on any downward scroll and at the
+         very top, and a small up-down jitter never summons
+         it. Pin off, a 9:16 frame, or the view closed: no
+         row at all, everything exactly as before.
+         Demo: related-demo/demo-pin-related-v10.html (all
+         tests passed; approved 2026-12-03, then held by his
+         order until he said "live kar do" the same night).
+         The strip is ONE element that moves into whichever
+         card holds the frame (feed or stage), appended as
+         the card's last child so the card's own stickiness
+         carries it — the embed is never moved or reloaded.
+         rvRelSync rides the rvStickSync hook above, so
+         every funnel that moves the pin (feed sync, stage
+         sync, the pin toggle itself) re-renders the row
+         for the new frame. The pool a frame draws from is
+         its own world — a stage frame draws on its stage's
+         list, a feed frame on the feed cards this view
+         actually shows — so every frame in the row plays
+         through the site's own tap paths. Removing this
+         block, its CSS and the one hook line in
+         rvStickSync restores sync 259 exactly. */
+      var rvRelWrapEl = null;
+      var rvRelRowEl = null;
+      var rvRelShown = false;
+      var rvRelDeep = 0;
+      var rvRelUpAcc = 0;
+      var rvRelLastY = null;
+      var rvRelLockUntil = 0;
+      var rvRelSig = "";
+      var rvRelArtistSet = null;
+      var rvRelSongById = {};
+      var rvRelNameCache = {};
+      var rvRelTitleById = null;
+      var rvRelIdxAsked = false;
+      function rvRelCreditParts(artist){
+        if (!artist) return [];
+        var raw = String(artist).split(/,|&|\bfeat\.|\bft\./i), out = [];
+        for (var i = 0; i < raw.length; i++){
+          var p = raw[i].trim().toLowerCase();
+          if (p.length >= 3 && p !== "unknown") out.push(p);
+        }
+        return out;
+      }
+      function rvRelBuildMaps(){
+        if (rvRelArtistSet) return;
+        if (typeof RV_SONGS === "undefined" || !RV_SONGS) return;
+        rvRelArtistSet = {};
+        for (var i = 0; i < RV_SONGS.length; i++){
+          var s = RV_SONGS[i];
+          if (!s || !s.id) continue;
+          rvRelSongById[s.id] = s;
+          var parts = rvRelCreditParts(s.artist);
+          for (var j = 0; j < parts.length; j++) rvRelArtistSet[parts[j]] = true;
+        }
+        /* performers who ride in song titles and features
+           rather than in singer credits — the owner's own
+           example (Sunny Leone) is one of these */
+        rvRelArtistSet["sunny leone"] = true;
+        rvRelArtistSet["nora fatehi"] = true;
+      }
+      /* feed cards carry no titles of their own — a
+         built-in card knows only its id; the names live in
+         the search index (shelf "d" for the feed pool,
+         "m" / "c" / "w" for the movie, cartoon and wild
+         cards), so the row reads its titles from there */
+      function rvRelBuildTitles(){
+        if (rvRelTitleById) return;
+        if (typeof RV_TITLE_INDEX === "undefined") return;
+        rvRelTitleById = {};
+        var shelves = ["d", "m", "c", "w"], si, i, p;
+        for (si = 0; si < shelves.length; si++){
+          var arr = RV_TITLE_INDEX[shelves[si]] || [];
+          for (i = 0; i < arr.length; i++){
+            p = arr[i];
+            if (p && p[0] && !rvRelTitleById[p[0]]) rvRelTitleById[p[0]] = p[1] || "";
+          }
+        }
+        /* names cached before the titles arrived are
+           worthless — drop them so they are rebuilt */
+        rvRelNameCache = {};
+      }
+      function rvRelTitleOf(id, fallback){
+        if (rvRelTitleById && rvRelTitleById[id]) return rvRelTitleById[id];
+        return fallback || "";
+      }
+      /* the names a video answers to: its singer credits,
+         any known artist name inside its title, and the
+         name before the dash in an "Artist - Song" title
+         (the house style of the feed's wide song pool) */
+      function rvRelNamesOf(title, artist){
+        var names = [], seen = {}, i, p;
+        function add(n){ if (n && !seen[n]){ seen[n] = true; names.push(n); } }
+        var parts = rvRelCreditParts(artist);
+        for (i = 0; i < parts.length; i++) add(parts[i]);
+        var t = (title || "").toLowerCase();
+        if (t){
+          if (rvRelArtistSet){
+            for (p in rvRelArtistSet){ if (t.indexOf(p) !== -1) add(p); }
+          }
+          var dash = t.indexOf(" - ");
+          if (dash > 1 && dash <= 45) add(t.slice(0, dash).trim());
+        }
+        return names;
+      }
+      function rvRelNamesCached(c){
+        var hit = rvRelNameCache[c.id];
+        if (hit) return hit;
+        var names = rvRelNamesOf(c.title, c.artist);
+        rvRelNameCache[c.id] = names;
+        return names;
+      }
+      function rvRelMatches(candNames, candTitle, curNames){
+        var i, j, t = (candTitle || "").toLowerCase();
+        for (i = 0; i < curNames.length; i++){
+          for (j = 0; j < candNames.length; j++){ if (candNames[j] === curNames[i]) return true; }
+          if (t && t.indexOf(curNames[i]) !== -1) return true;
+        }
+        return false;
+      }
+      function rvRelPool(){
+        var out = [], i, it;
+        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        if (st){
+          var arr = st.kind === "trailer" ? (typeof RV_TRAILER_WOVEN !== "undefined" ? RV_TRAILER_WOVEN : []) :
+                    st.kind === "gym" ? (typeof RV_GYM_WOVEN !== "undefined" ? RV_GYM_WOVEN : []) :
+                    (typeof RV_MUSIC_WOVEN !== "undefined" ? RV_MUSIC_WOVEN : []);
+          for (i = 0; i < arr.length; i++){
+            it = arr[i];
+            if (!it || it.fit !== "wide") continue;
+            out.push({ id: it.id, title: it.title || "", artist: it.artist || "", item: it });
+          }
+          return { stage: st, list: out };
+        }
+        var order = rvEffectiveOrder();
+        for (i = 0; i < order.length; i++){
+          var card = order[i];
+          if (!card || card._rvFit !== "wide" || !card._rvYtId) continue;
+          if (!rvCardInCat(card)) continue;
+          var sg = rvRelSongById[card._rvYtId];
+          out.push({ id: card._rvYtId, title: rvRelTitleOf(card._rvYtId, card._rvTitle), artist: sg ? (sg.artist || "") : "", card: card });
+        }
+        return { stage: null, list: out };
+      }
+      function rvRelPlay(cand, pool){
+        if (pool.stage){
+          /* rvStageSet scrolls the view to the top by its
+             own rule; in pin mode the frame is stuck and
+             the page must not move, so the place is kept */
+          var y = rvView.scrollTop;
+          rvStageSet(pool.stage, cand.item, true);
+          rvView.scrollTop = y;
+        } else if (cand.card){
+          rvTapPromote(cand.card);
+        }
+      }
+      function rvRelSync(){
+        rvRelBuildMaps();
+        rvRelBuildTitles();
+        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        var active = !!(rvStickOn && frame && frame._rvFit === "wide" &&
+                        rvView.classList.contains("open"));
+        if (!rvRelWrapEl){
+          rvRelWrapEl = document.createElement("div");
+          rvRelWrapEl.className = "rv-relwrap hide";
+          rvRelRowEl = document.createElement("div");
+          rvRelRowEl.className = "rv-relrow";
+          rvRelWrapEl.appendChild(rvRelRowEl);
+        }
+        if (!active){
+          rvRelWrapEl.classList.add("hide");
+          rvRelShown = false;
+          rvRelUpAcc = 0;
+          rvRelSig = "";
+          rvRelRowEl.innerHTML = "";
+          return;
+        }
+        if (rvRelWrapEl.parentNode !== frame) frame.appendChild(rvRelWrapEl);
+        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        /* a feed frame needs the search index for its
+           titles: ask for it once (the same lazy load the
+           search itself uses) and re-render when it lands —
+           until then the row renders from singer credits
+           alone, and the deep-scroll gesture that summons
+           it gives the load its time anyway */
+        if (!st && typeof RV_TITLE_INDEX === "undefined" && !rvRelIdxAsked &&
+            typeof rvLoadSearchIndex === "function"){
+          rvRelIdxAsked = true;
+          rvLoadSearchIndex(function(){ rvRelSig = ""; rvRelSync(); });
+        }
+        var curId, curNames;
+        if (st && st.item){
+          curId = st.item.id;
+          curNames = rvRelNamesOf(st.item.title, st.item.artist);
+        } else {
+          curId = frame._rvYtId;
+          var sg0 = curId ? rvRelSongById[curId] : null;
+          curNames = rvRelNamesOf(rvRelTitleOf(curId, frame._rvTitle), sg0 ? sg0.artist : "");
+        }
+        var pool = rvRelPool();
+        var matches = [], i, c;
+        for (i = 0; i < pool.list.length; i++){
+          c = pool.list[i];
+          if (!c.id || c.id === curId) continue;
+          if (rvRelMatches(rvRelNamesCached(c), c.title, curNames)) matches.push(c);
+        }
+        var sig = (pool.stage ? pool.stage.kind : "feed") + "|" + curId + "|" +
+                  matches.map(function(m){ return m.id; }).join(",");
+        if (sig === rvRelSig && rvRelRowEl.childNodes.length) return;
+        rvRelSig = sig;
+        rvRelRowEl.innerHTML = "";
+        rvRelRowEl.scrollLeft = 0;
+        var total = Math.max(3, matches.length);
+        for (i = 0; i < total; i++){
+          var slot = document.createElement("div");
+          slot.className = "rv-relslot";
+          if (matches[i]){
+            (function(cand, pl){
+              var img = document.createElement("img");
+              img.src = "https://i.ytimg.com/vi/" + cand.id + "/hqdefault.jpg";
+              img.alt = "";
+              slot.appendChild(img);
+              slot.addEventListener("click", function(ev){
+                if (ev) ev.stopPropagation();
+                rvRelPlay(cand, pl);
+              });
+            })(matches[i], pool);
+          }
+          rvRelRowEl.appendChild(slot);
+        }
+      }
+      /* the demo-v10 scroll rule, word for word, riding
+         the reels view's own scroll: the row appears only
+         after a deep scroll (500) and a real scroll back
+         up (60); any downward move hides it, the very top
+         hides it, and a show/hide locks for a beat so the
+         page's own scroll anchoring cannot flicker it */
+      function rvRelOnScroll(){
+        var y = rvView.scrollTop || 0;
+        var now = Date.now();
+        if (rvRelLastY === null){ rvRelLastY = y; return; }
+        if (now < rvRelLockUntil){ rvRelLastY = y; return; }
+        if (y > rvRelDeep) rvRelDeep = y;
+        if (y <= 12){
+          if (rvRelShown){ rvRelShown = false; if (rvRelWrapEl) rvRelWrapEl.classList.add("hide"); }
+          rvRelUpAcc = 0;
+          rvRelLastY = y;
+          return;
+        }
+        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        var active = !!(rvStickOn && frame && frame._rvFit === "wide" && rvRelWrapEl &&
+                        rvRelWrapEl.parentNode === frame);
+        if (!active){ rvRelLastY = y; return; }
+        var dy = y - rvRelLastY;
+        if (dy > 2){
+          if (rvRelShown){ rvRelShown = false; rvRelWrapEl.classList.add("hide"); rvRelLockUntil = now + 320; }
+          rvRelUpAcc = 0;
+        } else if (dy < 0){
+          rvRelUpAcc += -dy;
+          if (rvRelDeep >= 500 && rvRelUpAcc >= 60 && !rvRelShown){
+            rvRelShown = true;
+            rvRelWrapEl.classList.remove("hide");
+            rvRelLockUntil = now + 320;
+          }
+        }
+        rvRelLastY = y;
+      }
+      rvView.addEventListener("scroll", rvRelOnScroll, { passive: true });
 
       /* ================= FIT — video size modes =================
          The owner played a 16:9 video, tapped Rotate, and then
