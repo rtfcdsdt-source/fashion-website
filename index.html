@@ -4567,8 +4567,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            without the page moving at all. Stage frames
            (Trailers/Gym/Music) keep the sync-249 pin rule:
            they stick only while the pin mode is on. A 9:16
-           reel NEVER sticks, exactly as sync 254 ordered. */
-        if (big) big.classList.toggle("rv-stuck", big._rvFit === "wide" && (rvStickOn || big === rvBigCard()));
+           reel NEVER sticks, exactly as sync 254 ordered.
+           sync 259, the owner's correction (2026-12-03): the
+           sync-258 always-stick was one step too far — until
+           he holds Rotate for 2 seconds, everything must run
+           NORMALLY, exactly as before; the stuck frame (and
+           the no-scroll play in rvTapPromote) applies ONLY
+           while the pin mode is on. So the toggle is back to
+           the plain sync-254 condition for every frame. */
+        if (big) big.classList.toggle("rv-stuck", rvStickOn && big._rvFit === "wide");
       }
 
       /* ================= FIT — video size modes =================
@@ -6344,15 +6351,19 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvSyncPromoteLayers();
         rvAutoplayCard(card);
         /* the promoted video now sits in the big frame.
-           9:16 (tall): pal bhar me top par pahuncho, safar
-           dikhaye bina — sync 248, exactly as before.
-           16:9 (wide): NO scroll at all (sync 258, the owner's
-           order 2026-12-02) — the big frame already stays at
-           the top of the screen (see rvStickSync), the video
-           simply changes inside it, and the page/background
-           must not move one inch. Only the 16:9 side changes;
-           the 9:16 side stays exactly as it has been running. */
-        if (card._rvFit !== "wide") rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+           Normal case (sync 248): pal bhar me top par
+           pahuncho, safar dikhaye bina — every tap, exactly
+           as it has always run.
+           ONE exception (sync 258, gated by sync 259 on the
+           owner's correction 2026-12-03): while the PIN MODE
+           is on (after he holds Rotate for 2 seconds) and the
+           tapped video is 16:9, there is NO scroll at all —
+           the big frame is already stuck at the top of the
+           screen (see rvStickSync), the video simply changes
+           inside it, and the page/background must not move
+           one inch. Before the hold, nothing about a tap
+           changes; a 9:16 tap never skips the scroll. */
+        if (!(rvStickOn && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
