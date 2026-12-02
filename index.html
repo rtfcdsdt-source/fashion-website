@@ -4675,6 +4675,24 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            credit them in titles, not in singer credits */
         rvRelArtistSet["sushant"] = true;
         rvRelArtistSet["honey singh"] = true;
+        rvRelArtistSet["alia bhatt"] = true;
+        rvRelArtistSet["kartik aaryan"] = true;
+        rvRelArtistSet["kriti sanon"] = true;
+        rvRelArtistSet["akshay kumar"] = true;
+        rvRelArtistSet["saif ali khan"] = true;
+        rvRelArtistSet["shahid kapoor"] = true;
+        rvRelArtistSet["jacqueline fernandez"] = true;
+        rvRelArtistSet["vidya balan"] = true;
+        rvRelArtistSet["himansh kohli"] = true;
+        rvRelArtistSet["prachi desai"] = true;
+        rvRelArtistSet["tara sutaria"] = true;
+        rvRelArtistSet["zayed khan"] = true;
+        rvRelArtistSet["kareena kapoor"] = true;
+        /* titles often shorten these two to "Tara S" /
+           "Zayed K" — the bare first names still pick them
+           out of this pool */
+        rvRelArtistSet["tara"] = true;
+        rvRelArtistSet["zayed"] = true;
       }
       /* feed cards carry no titles of their own — a
          built-in card knows only its id; the names live in
@@ -7183,7 +7201,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         "_c5B2I5k7KM", "6DfaBq2rVoE", "vhErOKIjzQg", "1xYZeDReUz4", "mXkbWKr5ovU", "FF_RF7mrbkY",
         "W9mrvDWUR9g", "-ASKgzrmDtc", "gSaaNGMPl_g",
         "NbyHNASFi6U", "TvngY4unjn4", "NDJ-1FK1c_k", "KhnVcAC5bIM", "XO8wew38VM8", "iX4qQlm-0NY",
-        "k89egJyAlDE", "LfqQ7v0sprY", "xycd6Kgk27c", "lL5bJHRj2yM", "wjk7lV4PwAo"
+        "k89egJyAlDE", "LfqQ7v0sprY", "xycd6Kgk27c", "lL5bJHRj2yM", "wjk7lV4PwAo",
+        "NTHz9ephYTw", "PV4LMYstfnI", "J1rOfVst-EQ", "xUkroAWdTnM", "75JsfrRP28M", "bTw7tT82W2k",
+        "MXEMx_48G_k", "UKA31XLzsNA", "ow77NqggH-0", "9u-r5W4WVO4", "r03GO2AlNUo", "EkxOXF9J77w",
+        "0VwgpYJ4q38", "-pvt6tQsOqQ", "GvXDq-P1NB8", "zpsVpnvFfZQ", "SD4Z8dlZPd8", "HqUeSjsYLNU",
+        "OzI9M74IfR0", "U3vONIizYG8", "kw2M0zM2pjo", "l4BSJZnEX_c", "gVrCNEiRypk", "slM5s55Jz0k",
+        "qE3DfF66DNA", "iVKEcznDqDg"
       ];
       var RV_TS_ROMANTIC = [
         "BBAyRBTfsOU", "sCbbMZ-q4-I", "IJq0yyWug1k", "hoNb6HuNmU0", "hejXc_FSYb8", "jIqRbFQl-ds",
@@ -7196,7 +7219,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         "qTxpIeyo-_g", "0KozfDYK1EU", "-d9nvq3402M", "OX-h7MtkeOI", "Skp5roPkjys", "WRQHV3kDcyo",
         "Njq4A5DAqRw", "B7SkAq_94J8", "6fBz-GMMhzg", "DIJW7rWPkSw", "ttIKsnxPrMY",
         "YKcmMmJlKNk", "ZmcBC9-wAXM", "uCMYzolEbO0", "1ac9FLyQo88", "dx4Teh-nv3A", "vdbP_3o73qI",
-        "UBBHpoW3AKA", "PMCu0JtizCk", "PzmNssVLcLQ"
+        "UBBHpoW3AKA", "PMCu0JtizCk", "PzmNssVLcLQ",
+        "8HDTS80dlr4", "wO5j3lv_9Fs", "w4ClQO0FFQg", "zXLgYBSdv74", "BkA0lq-0f14", "gIOea2pgfIo",
+        "nFKteKPVU5E", "fV4x7OCqFLA", "Z3m0eWcP8n8", "k7c2YGsW2vs", "FkLh8KJrrBc", "BYJmcXkI8a4",
+        "FGNc3BibU3o", "ZAkr0KFFLLs", "d0x2UbhbdmY", "Qvd-I7lTecI", "SKMdX-TwYCg", "lz1-1Q8Gync",
+        "PGv2khQzE-Q", "tucWbkH5WX0", "pXZFuJKhBKA", "vJCnDUlb5GI", "cZkYaSk2ZMk", "W_1taX0Pvh4",
+        "dCXBfKs3UI8"
       ];
       /* the T-Series sequence: D1, R1, D2, R2, ... — once the
          dance list ends, the romantic list's remaining entries
