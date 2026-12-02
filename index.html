@@ -4554,7 +4554,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         for (var i = 0; i < stuck.length; i++){
           if (stuck[i] !== big) stuck[i].classList.remove("rv-stuck");
         }
-        if (big) big.classList.toggle("rv-stuck", rvStickOn);
+        /* sync 254, the owner's correction: the pin holds
+           ONLY a 16:9 video — a reel (9:16) that takes the
+           frame while the pin mode is on must NOT stick; it
+           scrolls away like any normal video. The mode itself
+           stays on, so the next 16:9 video sticks again. */
+        if (big) big.classList.toggle("rv-stuck", rvStickOn && big._rvFit === "wide");
       }
 
       /* ================= FIT — video size modes =================
