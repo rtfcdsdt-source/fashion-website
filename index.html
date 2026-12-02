@@ -4899,6 +4899,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (!rvView.classList.contains("open")) return;
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
         if (!frame || frame !== rvTvCard) return;
+        /* sync 253, the owner's simple rule: while the PIN mode
+           is on (Rotate held for 2 seconds), TV mode stays on
+           ONLY for 16:9 videos — a reel (9:16) that ends in pin
+           mode does not start the next video by itself. With
+           the pin off, TV mode runs on everything, as before. */
+        if (typeof rvStickOn !== "undefined" && rvStickOn && frame._rvFit !== "wide") return;
         var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
         if (st && st.card && st.item){
           var arr = st.kind === "trailer" ? RV_TRAILER_WOVEN :
