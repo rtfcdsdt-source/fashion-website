@@ -15028,10 +15028,40 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
                  url:"https://www.youtube.com/watch?v=" + ytid,
                  channel:"", title:title || "", fit:"wide" };
       }
+      /* interleave several lists into one MIXED list, fresh
+         on every call: each round takes the next item from
+         every list that still has one, in a freshly shuffled
+         list order — so no list's block runs first, the same
+         list never runs more than 2 in a row, the mix differs
+         on every visit, and every list's own internal order
+         is preserved (a filter on one list still shows its
+         items in their own order) */
+      function rvMixLists(lists){
+        var idx = lists.map(function(){ return 0; });
+        var total = 0;
+        lists.forEach(function(l){ total += l.length; });
+        var out = [];
+        while (total > 0){
+          var order = lists.map(function(_, i){ return i; });
+          for (var s = order.length - 1; s > 0; s--){
+            var j = Math.floor(Math.random() * (s + 1));
+            var t = order[s]; order[s] = order[j]; order[j] = t;
+          }
+          for (var o = 0; o < order.length && total > 0; o++){
+            var li = order[o];
+            if (idx[li] < lists[li].length){
+              out.push(lists[li][idx[li]++]);
+              total--;
+            }
+          }
+        }
+        return out;
+      }
       var rvCartoonRecsCache = null;
-      /* every cartoon episode as a feed record, in show order
-         (Chhota Bheem first, Bablu Dablu last), each show's
-         episodes in file order Ep 1..N — the title is built
+      /* every cartoon episode as a feed record — the shows
+         MIXED together for the All Shows view (fresh mix on
+         every visit), each show's episodes kept in file
+         order Ep 1..N for its own view — the title is built
          here from RV_CARTOON_TITLES, so the number on a card
          is always the episode's place in its show. An episode
          never repeats a video the dance side or the movies
@@ -15045,17 +15075,24 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         RV_MOVIE_GENRES.forEach(function(g){
           (RV_MOVIE_IDS[g[1]] || "").split(" ").forEach(function(id){ if (id) seen[id] = 1; });
         });
+        var perShow = [];
         RV_CARTOON_SHOWS.forEach(function(s){
           var cids = (RV_CARTOON_IDS[s[1]] || "").split(" ");
           var names = RV_CARTOON_TITLES[s[1]] || [];
+          var list = [];
           for (var i = 0; i < cids.length; i++){
             var id = cids[i];
             if (id && !seen[id]){
               seen[id] = 1;
-              out.push(rvCartoonRecord(id, s[0], s[0] + " - Ep " + (i + 1) + ": " + (names[i] || "")));
+              list.push(rvCartoonRecord(id, s[0], s[0] + " - Ep " + (i + 1) + ": " + (names[i] || "")));
             }
           }
+          perShow.push(list);
         });
+        /* All Shows shows every show MIXED with a fresh mix
+           on every visit; each show's own view keeps its
+           episodes in Ep 1..N order */
+        out.push.apply(out, rvMixLists(perShow));
         rvCartoonRecsCache = out;
         return out;
       }
@@ -15153,9 +15190,9 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       }
       var rvWildRecsCache = null;
       /* every wild video as a feed record, the four
-         channels MIXED together (round-robin); a video never
-         repeats one the dance side, Dil, the movies or
-         the cartoons already have */
+         channels MIXED together with a fresh random mix on
+         every visit; a video never repeats one the dance
+         side, Dil, the movies or the cartoons already have */
       function rvAllWildRecs(){
         if (rvWildRecsCache) return rvWildRecsCache;
         var out = [], seen = {};
@@ -15181,18 +15218,12 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           }
           perChan.push(list);
         });
-        /* All Channels shows the four channels MIXED: one
-           video from each channel in turn, round-robin, so
-           no channel's block runs first. Each channel's own
-           sub-list keeps its own order — the category filter
-           preserves relative order inside a channel. */
-        var wMax = 0, wR, wC;
-        perChan.forEach(function(l){ if (l.length > wMax) wMax = l.length; });
-        for (wR = 0; wR < wMax; wR++){
-          for (wC = 0; wC < perChan.length; wC++){
-            if (wR < perChan[wC].length) out.push(perChan[wC][wR]);
-          }
-        }
+        /* All Channels shows the four channels MIXED, with
+           a fresh mix on every visit. Each channel's own
+           sub-list keeps its own order — its videos are
+           always taken in sequence, and the category filter
+           preserves that order. */
+        out.push.apply(out, rvMixLists(perChan));
         rvWildRecsCache = out;
         return out;
       }
