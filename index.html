@@ -1574,6 +1574,13 @@
          naam/label nahi, khali slot shudh kaala */
       .rv-relwrap{max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
       .rv-relwrap.hide{max-height:0;opacity:0}
+      /* Full-screen / rotated frame: the same-artist row
+         stays out of the way — the video gets the whole
+         screen (owner's order, 2026-12-03). It comes back
+         on its own when the frame leaves full-screen. */
+      .rv-card.rv-rotated .rv-relwrap,
+      .rv-card:fullscreen .rv-relwrap,
+      .rv-card:-webkit-full-screen .rv-relwrap{display:none}
       .rv-relrow{display:flex;gap:6px;padding:6px 6px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
       .rv-relrow::-webkit-scrollbar{display:none}
       .rv-relslot{flex:0 0 30.5%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;position:relative;cursor:pointer}
@@ -4433,6 +4440,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          mode; also drops a CSS turn that is still waiting on
          a fullscreen teardown */
       function rvRotateExit(){
+        if (typeof rvRelTurnEnd === "function") rvRelTurnEnd();
         var card = rvRotCard;
         rvRotCard = null;
         rvRotCssPending = false;
@@ -4469,6 +4477,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var card = rvFrameCard();
         if (!card || card._rvFit !== "wide") return;
         rvRotCard = card;
+        if (typeof rvRelTurnStart === "function") rvRelTurnStart();
         var req = card.requestFullscreen || card.webkitRequestFullscreen;
         if (!req){ rvRotateCssOn(card); return; }
         var r;
@@ -4516,6 +4525,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (rvRotCard && !rvFsElement() && !rvRotCard.classList.contains("rv-rotated")){
           rvRotCard = null;
           rvRotateUnlock();
+          if (typeof rvRelTurnEnd === "function") rvRelTurnEnd();
         }
       }
       document.addEventListener("fullscreenchange", rvFsRestoreCheck);
@@ -4640,6 +4650,28 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvRelUpAcc = 0;
       var rvRelLastY = null;
       var rvRelLockUntil = 0;
+      var rvRelFsWasShown = false;
+      /* a full-screen turn starting: remember whether the
+         row was open, so the turn ending can put it back
+         exactly as it was (the row itself stays hidden for
+         the whole turn — see the :fullscreen CSS rule) */
+      function rvRelTurnStart(){
+        rvRelFsWasShown = !!rvRelShown;
+      }
+      function rvRelTurnEnd(){
+        var was = rvRelFsWasShown;
+        rvRelFsWasShown = false;
+        /* the teardown scroll noise must not undo the
+           restore — the show/hide lock covers the beat */
+        rvRelLockUntil = Date.now() + 900;
+        if (was && rvStickOn && rvRelWrapEl){
+          var f = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+          if (f && f._rvFit === "wide"){
+            rvRelShown = true;
+            rvRelWrapEl.classList.remove("hide");
+          }
+        }
+      }
       var rvRelSig = "";
       var rvRelArtistSet = null;
       var rvRelSongById = {};
@@ -4894,6 +4926,17 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         var y = rvView.scrollTop || 0;
         var now = Date.now();
         if (rvRelLastY === null){ rvRelLastY = y; return; }
+        /* Full-screen / rotated frame: freeze the row's
+           shown state — scroll jumps around entering and
+           leaving full-screen must not hide a row the owner
+           had open; it reappears exactly as it was when the
+           frame comes back (owner's order, 2026-12-03). */
+        var fc = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        if (fc && (fc.classList.contains("rv-rotated") ||
+            (typeof rvFsElement === "function" && rvFsElement() === fc))){
+          rvRelLastY = y;
+          return;
+        }
         if (now < rvRelLockUntil){ rvRelLastY = y; return; }
         if (y > rvRelDeep) rvRelDeep = y;
         if (y <= 12){
