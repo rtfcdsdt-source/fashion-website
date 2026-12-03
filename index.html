@@ -16966,7 +16966,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       function rvTrailerStageEnsure(){
         var st = rvTrailerStageState;
         if (!st.stageEl || st.card) return;
-        st.item = RV_TRAILER_WOVEN[0];
+        st.item = rvStageOpener(RV_TRAILER_WOVEN);
         st.card = rvStageCard(st, st.item);
         st.stageEl.insertBefore(st.card, st.stageEl.firstChild);
       }
@@ -17109,9 +17109,10 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          order takes the big frame */
       /* the stage's opening video (owner's order,
          2026-12-04): a RANDOM 16:9 (wide) video on every
-         visit, never a tall reel — Gym and Music open this
-         way. The woven list itself keeps its order and its
-         per-visit shuffle; only the opener is picked fresh */
+         visit, never a tall reel — Trailers, Gym and Music
+         all open this way. The woven list itself keeps its
+         order and its per-visit shuffle; only the opener
+         is picked fresh */
       function rvStageOpener(woven){
         var w = [];
         for (var i = 0; i < woven.length; i++){
