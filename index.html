@@ -1579,7 +1579,12 @@
          report, 2026-12-03). The holder itself sticks when it
          holds a stuck card, giving the pin the same room the
          feed's big card gets. */
-      .rv-stage:has(> .rv-card.rv-stuck){position:sticky;top:6px;z-index:45}
+      .rv-stage:has(> .rv-card.rv-stuck){position:sticky;top:-2px;z-index:45}
+      /* top -2 (not 6): the stage's own 8px top padding sits
+         between the holder's top and the card, so the CARD
+         lands at 6 — exactly where the feed's stuck frame
+         sits (owner's note, 2026-12-03: the stage frame sat
+         a little lower than All's) */
       /* sync 260: pin mode me big frame ke andar, video ke theek
          neeche usi artist ke 16:9 video ki slide wali row —
          Continue Watching wali row jaisi; frame ke andar koi
