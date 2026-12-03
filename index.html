@@ -15152,8 +15152,8 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
                  channel:"", title:title || "", fit:"wide" };
       }
       var rvWildRecsCache = null;
-      /* every wild video as a feed record, channel by
-         channel in the sub-bar's order; a video never
+      /* every wild video as a feed record, the four
+         channels MIXED together (round-robin); a video never
          repeats one the dance side, Dil, the movies or
          the cartoons already have */
       function rvAllWildRecs(){
@@ -15167,17 +15167,32 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         RV_CARTOON_SHOWS.forEach(function(sh){
           (RV_CARTOON_IDS[sh[1]] || "").split(" ").forEach(function(id){ if (id) seen[id] = 1; });
         });
+        var perChan = [];
         RV_WILD_CHANNELS.forEach(function(c){
           var cids = (RV_WILD_IDS[c[1]] || "").split(" ");
           var names = RV_WILD_TITLES[c[1]] || [];
+          var list = [];
           for (var i = 0; i < cids.length; i++){
             var id = cids[i];
             if (id && !seen[id]){
               seen[id] = 1;
-              out.push(rvWildRecord(id, c[0], names[i] || ""));
+              list.push(rvWildRecord(id, c[0], names[i] || ""));
             }
           }
+          perChan.push(list);
         });
+        /* All Channels shows the four channels MIXED: one
+           video from each channel in turn, round-robin, so
+           no channel's block runs first. Each channel's own
+           sub-list keeps its own order — the category filter
+           preserves relative order inside a channel. */
+        var wMax = 0, wR, wC;
+        perChan.forEach(function(l){ if (l.length > wMax) wMax = l.length; });
+        for (wR = 0; wR < wMax; wR++){
+          for (wC = 0; wC < perChan.length; wC++){
+            if (wR < perChan[wC].length) out.push(perChan[wC][wR]);
+          }
+        }
         rvWildRecsCache = out;
         return out;
       }
