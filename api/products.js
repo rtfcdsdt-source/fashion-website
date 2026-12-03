@@ -70,6 +70,18 @@ function checkAdminCode(code) {
 const LANGS = ["english", "bhojpuri", "bengali", "tamil", "telugu", "nepali"];
 const YTID_RE = /^[A-Za-z0-9_-]{11}$/;
 
+// Growth batches live in a JSON file committed next to this
+// function (grow-batches.json): { "<batchId>": { lang, songs } }.
+// The songs-grow action below can only insert exactly those
+// committed songs, and only once per batch — there is no way
+// to push arbitrary songs through it.
+let GROW_BATCHES = {};
+try {
+  GROW_BATCHES = require("./grow-batches.json") || {};
+} catch (e) {
+  GROW_BATCHES = {};
+}
+
 async function insertLangSongs(connString, lang, list) {
   const clean = [];
   (list || []).slice(0, 500).forEach(function (s) {
@@ -153,6 +165,54 @@ module.exports = async (req, res) => {
         songs: rows.map(function (r) {
           return { id: r.ytid, title: r.title, artist: r.artist };
         }),
+      });
+      return;
+    }
+
+    // ---- Language songs: apply a committed growth batch (once per batch) ----
+    if (action === "songs-grow") {
+      const u3 = new URL(req.url, "http://localhost");
+      let batchId = u3.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = GROW_BATCHES[batchId];
+      if (!batch || LANGS.indexOf(batch.lang) === -1 || !Array.isArray(batch.songs)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS lang_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM lang_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertLangSongs(connString, batch.lang, batch.songs);
+      await neonQuery(
+        connString,
+        "INSERT INTO lang_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM lang_songs WHERE lang = $1",
+        [batch.lang]
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        lang: batch.lang,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
       });
       return;
     }
