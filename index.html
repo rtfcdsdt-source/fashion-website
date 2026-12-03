@@ -1198,6 +1198,24 @@
       }
       .rv-histbtn:active{background:#262626}
       .rv-histbtn.is-off{opacity:.45}
+      /* ============ HEADER RANG — halka aasmani neela (sync 273) ============
+         Owner ka pick: demo ke 5 rangon me se number 5
+         (#B8D8F8), 2026-12-03. Sirf upar wali patti (topbar):
+         band halka aasmani neela, uske pill safed-jaisi parat
+         par gehre neele (#14304d) akshar, aur chuna hua
+         section gehra neela pill safed aksharon ke saath
+         (purane kaale active pill ka is rang me roop). Sub-bar
+         aur baaki poori site bilkul pehle jaisi — saare niyam
+         .rv-topbar ke andar bandhe hain. Scroll par patti ke
+         gayab hone wala (chips-away) roop bhi pehle jaisa hi:
+         uski zyada-taaqat wali CSS is block par bhaari padti
+         hai. Pasand na aaye to ye block hatate hi (ya backup
+         wapas rakhte hi) header pehle jaisa kaala. */
+      .rv-topbar{background:#B8D8F8}
+      .rv-topbar .rv-back,.rv-topbar .rv-cat,.rv-topbar .rv-histbtn,.rv-topbar .rv-searchbtn{background:rgba(255,255,255,.75);color:#14304d;border-color:rgba(20,48,77,.18)}
+      .rv-topbar .rv-cat:active,.rv-topbar .rv-histbtn:active,.rv-topbar .rv-searchbtn:active{background:rgba(255,255,255,.95)}
+      .rv-topbar .rv-cat.is-active{background:#14304d;color:#fff;border-color:#14304d}
+      .rv-topbar .rv-cat.is-active:active{background:#14304d}
       /* the Movies sub-genre row: a row of the same black
          pills, shown BELOW the top bar only while the Movies
          category is on screen. It is NOT pinned — it scrolls
