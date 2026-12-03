@@ -4845,7 +4845,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvRelBuildMaps();
         rvRelBuildTitles();
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
-        var active = !!(rvStickOn && frame && frame._rvFit === "wide" &&
+        /* the row lives ONLY in the All and Cartoon
+           sections (owner's order, 2026-12-03 — everywhere
+           else it could only ever show as an empty black
+           band under the video). Stage views (Trailers /
+           Gym / Music) never get it; in the feed it follows
+           the current category. */
+        var st0 = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        var worldOk = !st0 && (rvCatState === "all" || rvCatState === "cartoon");
+        var active = !!(rvStickOn && frame && frame._rvFit === "wide" && worldOk &&
                         rvView.classList.contains("open"));
         if (!rvRelWrapEl){
           rvRelWrapEl = document.createElement("div");
