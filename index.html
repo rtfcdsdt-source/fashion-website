@@ -1515,6 +1515,10 @@
         background:#000;padding:10px 2px 4px;margin-top:2px;
       }
       .rv-actionbar[hidden]{display:none}
+      /* in a stage view the bar is the stage's sibling (see
+         rvStageActionSync): keep it on the stage's own width
+         so it lines up with the frame above and grid below */
+      .rv-catview>.rv-actionbar{width:100%;max-width:1120px;margin-left:auto;margin-right:auto;box-sizing:border-box}
       .rv-act{
         flex:1 1 0;min-width:0;border:0;background:transparent;color:#fff;
         display:flex;flex-direction:column;align-items:center;gap:1px;
@@ -16516,8 +16520,16 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       function rvStageActionSync(){
         var st = rvStageCurrent();
         if (!st || !st.card || !rvActionBarEl) return;
-        if (st.card.nextSibling !== rvActionBarEl){
-          st.stageEl.insertBefore(rvActionBarEl, st.card.nextSibling);
+        /* the bar sits directly under the stage, but OUTSIDE
+           it (owner's order, 2026-12-03): inside the stage it
+           rode along with the pinned frame and stayed stuck
+           under it while scrolling — in All the same bar
+           scrolls away and only the video stays. Outside, the
+           stage sticks alone and the bar scrolls off exactly
+           like the feed's. */
+        var host = st.stageEl.parentNode;
+        if (host && st.stageEl.nextSibling !== rvActionBarEl){
+          host.insertBefore(rvActionBarEl, st.stageEl.nextSibling);
         }
         rvActionBarEl.hidden = false;
         if (rvView.classList.contains("open")) rvMountPlayer(st.card);
