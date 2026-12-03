@@ -2149,8 +2149,22 @@
            title and artist under it (see the MUSIC GRID
            block in the script). -->
       <div class="rv-catview" id="rvMusicView" hidden>
+        <!-- the Music language row (sync 280): Hindi is the
+             built-in list in this file; the other languages'
+             songs live in the database and load on tap (see
+             the MUSIC LANGUAGES block in the script) -->
+        <div class="rv-subbar" id="rvMusicLangBar">
+          <button class="rv-cat is-active" type="button" data-lang="">Hindi</button>
+          <button class="rv-cat" type="button" data-lang="english">English</button>
+          <button class="rv-cat" type="button" data-lang="bhojpuri">Bhojpuri</button>
+          <button class="rv-cat" type="button" data-lang="bengali">Bengali</button>
+          <button class="rv-cat" type="button" data-lang="tamil">Tamil</button>
+          <button class="rv-cat" type="button" data-lang="telugu">Telugu</button>
+          <button class="rv-cat" type="button" data-lang="nepali">Nepali</button>
+        </div>
         <div class="rv-stage" id="rvMusicStage"></div>
         <div class="rv-tgrid" id="rvMusicGrid"></div>
+        <p id="rvLangNote" hidden style="margin:0;padding:20px 14px 26px;color:#bbb;text-align:center;font-size:15px"></p>
       </div>
       <!-- the Games view: shown INSTEAD of the feed while
            the Games box is selected — six playable game
@@ -17359,7 +17373,9 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         if (sentinel) grid.insertBefore(frag, sentinel);
         else grid.appendChild(frag);
         rvMusicBuilt = end;
-        if (rvMusicBuilt >= RV_MUSIC_WOVEN.length && sentinel) sentinel.remove();
+        if (rvMusicBuilt >= RV_MUSIC_WOVEN.length && sentinel &&
+            !(typeof rvLangHasMore === "function" && rvLangHasMore())) sentinel.remove();
+        if (typeof rvLangMaybeFetchMore === "function") rvLangMaybeFetchMore();
       }
       /* build the grid the first time Music is tapped;
          later taps reuse what is already rendered */
@@ -17408,6 +17424,139 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           if (!card || !card._rvSong) return;
           rvStageSet(rvMusicStageState,
             { id: card._rvYtId, fit: card._rvFit || "wide", title: card._rvSong.title }, true);
+        });
+      })();
+      /* ================= MUSIC LANGUAGES (sync 280) =================
+         (owner's order, 2026-12-04): Music gets language
+         categories — English, Bhojpuri, Bengali, Tamil,
+         Telugu, Nepali. Their songs live in the DATABASE
+         (lang_songs, served by /api/products?action=songs),
+         not in this file, so the lists can grow without the
+         page growing; Hindi stays the built-in list above.
+         A chip tap swaps RV_MUSIC_WOVEN — the ONE list the
+         grid, the stage and TV advance all read — rebuilds
+         the grid, and opens the stage on a random 16:9 song
+         of the new list. More songs page in from the
+         database as the grid nears the end of what it has. */
+      var rvHindiWoven = RV_MUSIC_WOVEN;
+      var rvMusicLang = "";
+      var rvLangCache = {};
+      var rvLangBusy = false;
+      function rvLangNote(text){
+        var n = document.getElementById("rvLangNote");
+        if (!n) return;
+        if (text){ n.textContent = text; n.hidden = false; }
+        else n.hidden = true;
+      }
+      function rvLangItems(d){
+        return ((d && d.songs) || []).map(function(s){
+          return { id: s.id, title: s.title || "", artist: s.artist || "", fit: "wide" };
+        });
+      }
+      function rvLangHasMore(){
+        if (!rvMusicLang) return false;
+        var c = rvLangCache[rvMusicLang];
+        return !!(c && c.list.length < c.total);
+      }
+      function rvLangFetch(lang, offset, done){
+        fetch("/api/products?action=songs&lang=" + encodeURIComponent(lang) +
+              "&offset=" + offset + "&limit=120")
+          .then(function(r){ return r.json(); })
+          .then(function(d){ done(d && d.ok ? d : null); })
+          .catch(function(){ done(null); });
+      }
+      function rvLangMaybeFetchMore(){
+        if (!rvMusicLang || rvLangBusy) return;
+        var c = rvLangCache[rvMusicLang];
+        if (!c || c.list.length >= c.total) return;
+        if (rvMusicBuilt < RV_MUSIC_WOVEN.length) return;
+        rvLangBusy = true;
+        var lang = rvMusicLang;
+        rvLangFetch(lang, c.list.length, function(d){
+          rvLangBusy = false;
+          if (!d) return;
+          var c2 = rvLangCache[lang];
+          if (!c2) return;
+          var items = rvLangItems(d);
+          items.forEach(function(it){ c2.list.push(it); });
+          c2.total = d.total;
+          if (rvMusicLang === lang){
+            /* while a language is on screen RV_MUSIC_WOVEN
+               IS the cache list (same array) — pushing into
+               both would double every song */
+            if (RV_MUSIC_WOVEN !== c2.list){
+              items.forEach(function(it){ RV_MUSIC_WOVEN.push(it); });
+            }
+            rvMusicRenderChunk();
+          }
+        });
+      }
+      function rvMusicRebuild(){
+        var grid = document.getElementById("rvMusicGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        rvMusicBuilt = 0;
+        var sentinel = document.createElement("div");
+        sentinel.className = "rv-tsentinel";
+        sentinel.id = "rvMSentinel";
+        grid.appendChild(sentinel);
+        rvMusicRenderChunk();
+        if ("IntersectionObserver" in window){
+          var io = new IntersectionObserver(function(entries){
+            if (entries[0].isIntersecting) rvMusicRenderChunk();
+          }, { root: rvView, rootMargin: "800px 0px" });
+          io.observe(sentinel);
+        }
+      }
+      function rvMusicLangApply(){
+        rvMusicRebuild();
+        var op = rvStageOpener(RV_MUSIC_WOVEN);
+        if (op) rvStageSet(rvMusicStageState, op, true);
+      }
+      function rvSetMusicLang(lang){
+        if (lang === rvMusicLang) return;
+        rvMusicLang = lang;
+        var btns = document.querySelectorAll("#rvMusicLangBar .rv-cat");
+        for (var i = 0; i < btns.length; i++){
+          btns[i].classList.toggle("is-active", btns[i].getAttribute("data-lang") === lang);
+        }
+        if (!lang){
+          RV_MUSIC_WOVEN = rvHindiWoven;
+          rvLangNote("");
+          rvMusicLangApply();
+          return;
+        }
+        var c = rvLangCache[lang];
+        if (c){
+          RV_MUSIC_WOVEN = c.list;
+          rvLangNote(c.list.length ? "" : "Is category me abhi gaane nahi hain — jald aayenge।");
+          rvMusicLangApply();
+          return;
+        }
+        RV_MUSIC_WOVEN = [];
+        rvMusicRebuild();
+        rvLangNote("Gaane load ho rahe hain…");
+        rvLangFetch(lang, 0, function(d){
+          if (!d){
+            if (rvMusicLang === lang) rvLangNote("Gaane load nahi ho paye — net check karke phir try karo।");
+            return;
+          }
+          var entry = { list: rvLangItems(d), total: d.total };
+          rvLangCache[lang] = entry;
+          if (rvMusicLang !== lang) return;
+          RV_MUSIC_WOVEN = entry.list;
+          rvLangNote(entry.list.length ? "" : "Is category me abhi gaane nahi hain — jald aayenge।");
+          rvMusicLangApply();
+        });
+      }
+      (function(){
+        var bar = document.getElementById("rvMusicLangBar");
+        if (!bar) return;
+        bar.addEventListener("click", function(ev){
+          var t = ev.target;
+          var btn = (t && t.closest) ? t.closest(".rv-cat") : null;
+          if (!btn) return;
+          rvSetMusicLang(btn.getAttribute("data-lang") || "");
         });
       })();
       /* ================= end MUSIC GRID ================= */
