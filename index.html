@@ -4863,6 +4863,10 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvRelNameCache[c.id] = names;
         return names;
       }
+      function rvEpNo(rec){
+        var m = / - Ep (\d+):/.exec((rec && rec.title) || "");
+        return m ? parseInt(m[1], 10) : 0;
+      }
       function rvRelMatches(candNames, candTitle, curNames){
         var i, j, t = (candTitle || "").toLowerCase();
         for (i = 0; i < curNames.length; i++){
@@ -4965,6 +4969,24 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           c = pool.list[i];
           if (!c.id || c.id === curId) continue;
           if (rvRelMatches(rvRelNamesCached(c), c.title, curNames)) matches.push(c);
+        }
+        /* CARTOON (owner's order, 2026-12-04): the strip
+           under a cartoon frame shows ONLY that same show's
+           episodes — every one of them, in episode order —
+           never another show's. Name matching is not used
+           here at all: the show on the record decides. */
+        if (!st && rvCatState === "cartoon" && frame._rvRecord && frame._rvRecord.show){
+          var fShow = frame._rvRecord.show;
+          matches = [];
+          for (i = 0; i < pool.list.length; i++){
+            c = pool.list[i];
+            if (!c.id || c.id === curId || !c.card) continue;
+            var crec = c.card._rvRecord;
+            if (crec && crec.show === fShow) matches.push(c);
+          }
+          matches.sort(function(a, b){
+            return rvEpNo(a.card._rvRecord) - rvEpNo(b.card._rvRecord);
+          });
         }
         /* PIN SELECT (sync 272): haath se chune hue video hon
            to strip unhi ki banti hai (usi kram me jo usne
