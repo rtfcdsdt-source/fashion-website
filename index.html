@@ -1568,6 +1568,14 @@
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
       .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85)}
+      /* Stage views (Trailers / Gym / Music): the card's own
+         sticky has no room to travel — its .rv-stage holder is
+         exactly as tall as the card, so a pinned stage video
+         scrolled away while feed videos stayed (owner's
+         report, 2026-12-03). The holder itself sticks when it
+         holds a stuck card, giving the pin the same room the
+         feed's big card gets. */
+      .rv-stage:has(> .rv-card.rv-stuck){position:sticky;top:6px;z-index:45}
       /* sync 260: pin mode me big frame ke andar, video ke theek
          neeche usi artist ke 16:9 video ki slide wali row —
          Continue Watching wali row jaisi; frame ke andar koi
