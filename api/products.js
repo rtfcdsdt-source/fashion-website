@@ -60,6 +60,45 @@ function checkAdminCode(code) {
   return code === adminCode;
 }
 
+// ---- Language songs (Music categories, sync 280) ----
+// Songs for the Music view's language categories live in the
+// lang_songs table (NOT in the site file), so the lists can
+// grow to lakhs without the page growing. GET is public and
+// paginated; the seed action is a one-time bootstrap that
+// only works while that language is still empty; later
+// additions go through songs-add with the admin code.
+const LANGS = ["english", "bhojpuri", "bengali", "tamil", "telugu", "nepali"];
+const YTID_RE = /^[A-Za-z0-9_-]{11}$/;
+
+async function insertLangSongs(connString, lang, list) {
+  const clean = [];
+  (list || []).slice(0, 500).forEach(function (s) {
+    if (!s || !YTID_RE.test(s.id || "")) return;
+    const title = String(s.title || "").slice(0, 300);
+    if (!title) return;
+    clean.push({ id: s.id, title: title, artist: String(s.artist || "").slice(0, 200) });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 4;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ",$" + (b + 4) + ")");
+      params.push(lang, s.id, s.title, s.artist);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO lang_songs (lang, ytid, title, artist) VALUES " + values.join(",") +
+        " ON CONFLICT (lang, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -78,6 +117,84 @@ module.exports = async (req, res) => {
       "CREATE TABLE IF NOT EXISTS user_products (id SERIAL PRIMARY KEY, name TEXT NOT NULL, price INT NOT NULL, photo TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
       []
     );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS lang_songs (seq SERIAL PRIMARY KEY, lang TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', UNIQUE (lang, ytid))",
+      []
+    );
+
+    // ---- Language songs: list (public, paginated) ----
+    if (req.method === "GET" && action === "songs") {
+      const u2 = new URL(req.url, "http://localhost");
+      const lang = (u2.searchParams.get("lang") || "").toLowerCase();
+      if (LANGS.indexOf(lang) === -1) {
+        send(res, 400, { ok: false, error: "bad_lang" });
+        return;
+      }
+      let offset = parseInt(u2.searchParams.get("offset") || "0", 10);
+      if (!(offset >= 0)) offset = 0;
+      let limit = parseInt(u2.searchParams.get("limit") || "120", 10);
+      if (!(limit >= 1)) limit = 120;
+      if (limit > 200) limit = 200;
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM lang_songs WHERE lang = $1",
+        [lang]
+      );
+      const total = countRows.length ? countRows[0].n : 0;
+      const rows = await neonQuery(
+        connString,
+        "SELECT ytid, title, artist FROM lang_songs WHERE lang = $1 ORDER BY seq ASC LIMIT $2 OFFSET $3",
+        [lang, limit, offset]
+      );
+      send(res, 200, {
+        ok: true,
+        total: total,
+        songs: rows.map(function (r) {
+          return { id: r.ytid, title: r.title, artist: r.artist };
+        }),
+      });
+      return;
+    }
+
+    // ---- Language songs: one-time bootstrap seed (only while the language is empty) ----
+    if (req.method === "POST" && action === "songs-seed") {
+      const body = await readBody(req);
+      const lang = typeof body.lang === "string" ? body.lang.toLowerCase() : "";
+      if (LANGS.indexOf(lang) === -1) {
+        send(res, 400, { ok: false, error: "bad_lang" });
+        return;
+      }
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM lang_songs WHERE lang = $1",
+        [lang]
+      );
+      if (countRows.length && countRows[0].n > 0) {
+        send(res, 409, { ok: false, error: "already_seeded" });
+        return;
+      }
+      const added = await insertLangSongs(connString, lang, body.songs);
+      send(res, 200, { ok: true, added: added });
+      return;
+    }
+
+    // ---- Language songs: add more (admin only) ----
+    if (req.method === "POST" && action === "songs-add") {
+      const body = await readBody(req);
+      if (!checkAdminCode(body && body.code)) {
+        send(res, 401, { ok: false, error: "bad_code" });
+        return;
+      }
+      const lang = typeof body.lang === "string" ? body.lang.toLowerCase() : "";
+      if (LANGS.indexOf(lang) === -1) {
+        send(res, 400, { ok: false, error: "bad_lang" });
+        return;
+      }
+      const added = await insertLangSongs(connString, lang, body.songs);
+      send(res, 200, { ok: true, added: added });
+      return;
+    }
 
     // ---- Add a product (admin only) ----
     if (req.method === "POST" && action === "") {
