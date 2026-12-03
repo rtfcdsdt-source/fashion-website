@@ -1580,6 +1580,31 @@
          holds a stuck card, giving the pin the same room the
          feed's big card gets. */
       .rv-stage:has(> .rv-card.rv-stuck){position:sticky;top:-2px;z-index:45}
+      /* ============ PIN SELECT (sync 272) ============
+         Select mode (neeche kahin bhi 2-second hold): feed me
+         sirf 16:9 card dikhte hain, har wide card ke top-right
+         ek gola (strip me jodne ke liye), neeche ✓ Done button,
+         aur dabaye rakhne wali patti jo 75% ke baad hi dikhti
+         hai. Bade frame ke top-right ka ✕ strip ko wapas
+         apne-aap (same-artist) wali par le jaata hai. */
+      #rvFeed.rv-selmode .rv-card:has(> .rv-fit-tall){display:none}
+      #rvFeed.rv-selmode .rv-ph{display:none}
+      .rv-pick{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-size:16px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:6;padding:0}
+      #rvFeed.rv-selmode .rv-pick{display:flex}
+      #rvFeed.rv-selmode .rv-card.rv-isframe .rv-pick{display:none}
+      .rv-pick.on{background:#E7000C;border-color:#E7000C}
+      .rv-pick.on::after{content:'✓';font-weight:700}
+      .rv-selx{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(20,20,20,.85);color:#fff;font-size:16px;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:46;padding:0}
+      .rv-selx.show{display:flex}
+      .rv-card.rv-rotated .rv-selx,.rv-card:fullscreen .rv-selx,.rv-card:-webkit-full-screen .rv-selx{display:none!important}
+      .rv-relslot.sel{outline:2px solid #E7000C;outline-offset:-2px}
+      .rv-seldone{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:90;border:0;border-radius:999px;background:#E7000C;color:#fff;font-size:17px;font-weight:700;padding:13px 42px;display:none;box-shadow:0 4px 18px rgba(0,0,0,.6);cursor:pointer}
+      .rv-seldone.show{display:block}
+      .rv-holdbar{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:95;width:250px;background:#1c1c1c;border:1px solid #555;border-radius:999px;padding:12px 16px;display:none;text-align:center;box-shadow:0 6px 22px rgba(0,0,0,.65);color:#fff;font-size:13px;overflow:hidden}
+      .rv-holdbar .rv-holdfill{position:absolute;inset:0;width:0%;background:rgba(231,0,12,.45);border-radius:999px}
+      .rv-holdbar span{position:relative}
+      .rv-seltoast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;border:1px solid #444;padding:9px 16px;border-radius:999px;font-size:13.5px;opacity:0;transition:all .25s;z-index:96;pointer-events:none;white-space:nowrap;max-width:92vw;text-overflow:ellipsis;overflow:hidden}
+      .rv-seltoast.show{opacity:1;transform:translateX(-50%) translateY(0)}
       /* top -2 (not 6): the stage's own 8px top padding sits
          between the holder's top and the card, so the CARD
          lands at 6 — exactly where the feed's stuck frame
@@ -4028,6 +4053,10 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         document.getElementById("rvBack").focus();
       }
       function rvCloseReels(){
+        /* PIN SELECT (sync 272): view band hone par select
+           mode + selection saaf (dubara khulne par strip
+           wapas apne-aap wali) */
+        if (typeof rvSelClearAll === "function") rvSelClearAll();
         rvCloseUpload();
         /* the search page never outlives the reels view:
            leaving for the shop closes it too */
@@ -4612,7 +4641,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            the no-scroll play in rvTapPromote) applies ONLY
            while the pin mode is on. So the toggle is back to
            the plain sync-254 condition for every frame. */
-        if (big) big.classList.toggle("rv-stuck", rvStickOn && big._rvFit === "wide");
+        if (big) big.classList.toggle("rv-stuck", (rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && big._rvFit === "wide");
+        /* PIN SELECT (sync 272): the frame card carries a
+           marker so its own select-circle stays hidden (the
+           ✕ lives at that corner instead) */
+        var isf = document.querySelectorAll(".rv-card.rv-isframe");
+        for (var fi = 0; fi < isf.length; fi++){
+          if (isf[fi] !== big) isf[fi].classList.remove("rv-isframe");
+        }
+        if (big) big.classList.add("rv-isframe");
         /* the same-artist strip follows the pin on this same
            funnel (sync 260): every path that moves the frame
            or toggles the pin lands here, so the row always
@@ -4668,6 +4705,18 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
       var rvRelLastY = null;
       var rvRelLockUntil = 0;
       var rvRelFsWasShown = false;
+      /* PIN SELECT (sync 272) state — the owner's hand-picked
+         strip list (video keys, in the order he tapped the
+         circles) and the select-mode flag; declared here with
+         the strip's own state because rvRelSync reads them */
+      var rvSelMode = false;
+      var rvSelList = [];
+      var rvSelDoneEl = null;
+      var rvSelXEl = null;
+      var rvHoldEl = null, rvHoldFillEl = null, rvHoldPctEl = null;
+      var rvSelToastEl = null, rvSelToastTimer = 0;
+      var rvRelPeekUntil = 0;
+      var rvSelSuppressUntil = 0;
       /* a full-screen turn starting: remember whether the
          row was open, so the turn ending can put it back
          exactly as it was (the row itself stays hidden for
@@ -4870,7 +4919,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            the current category. */
         var st0 = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
         var worldOk = !st0 && (rvCatState === "all" || rvCatState === "cartoon");
-        var active = !!(rvStickOn && frame && frame._rvFit === "wide" && worldOk &&
+        var active = !!((rvStickOn || (typeof rvSelMode !== "undefined" && (rvSelMode || rvSelList.length))) && frame && frame._rvFit === "wide" && worldOk &&
                         rvView.classList.contains("open"));
         if (!rvRelWrapEl){
           rvRelWrapEl = document.createElement("div");
@@ -4885,6 +4934,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           rvRelUpAcc = 0;
           rvRelSig = "";
           rvRelRowEl.innerHTML = "";
+          if (typeof rvSelSyncX === "function") rvSelSyncX();
           return;
         }
         if (rvRelWrapEl.parentNode !== frame) frame.appendChild(rvRelWrapEl);
@@ -4916,8 +4966,22 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           if (!c.id || c.id === curId) continue;
           if (rvRelMatches(rvRelNamesCached(c), c.title, curNames)) matches.push(c);
         }
+        /* PIN SELECT (sync 272): haath se chune hue video hon
+           to strip unhi ki banti hai (usi kram me jo usne
+           chuna); same-artist wali apne-aap wali uske neeche
+           dab jaati hai — ✕ dabane ya section badalne par
+           wapas aa jaati hai */
+        if (typeof rvSelList !== "undefined" && rvSelList.length && !st){
+          var selMatches = [];
+          for (i = 0; i < rvSelList.length; i++){
+            var sc2 = (typeof rvSelCardByKey === "function") ? rvSelCardByKey(rvSelList[i]) : null;
+            if (sc2 && sc2._rvYtId) selMatches.push({ id: sc2._rvYtId, card: sc2, sel: true });
+          }
+          if (selMatches.length) matches = selMatches;
+        }
         var sig = (pool.stage ? pool.stage.kind : "feed") + "|" + curId + "|" +
                   matches.map(function(m){ return m.id; }).join(",");
+        if (typeof rvSelList !== "undefined" && rvSelList.length) sig = "sel|" + rvSelList.join(",") + "|" + curId;
         if (sig === rvRelSig && rvRelRowEl.childNodes.length) return;
         rvRelSig = sig;
         rvRelRowEl.innerHTML = "";
@@ -4926,6 +4990,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         for (i = 0; i < total; i++){
           var slot = document.createElement("div");
           slot.className = "rv-relslot";
+          if (matches[i] && matches[i].sel) slot.classList.add("sel");
           if (matches[i]){
             (function(cand, pl){
               var img = document.createElement("img");
@@ -4940,6 +5005,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           }
           rvRelRowEl.appendChild(slot);
         }
+        if (typeof rvSelSyncX === "function") rvSelSyncX();
       }
       /* the demo-v10 scroll rule, word for word, riding
          the reels view's own scroll: the row appears only
@@ -4963,6 +5029,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           return;
         }
         if (now < rvRelLockUntil){ rvRelLastY = y; return; }
+        /* PIN SELECT (sync 272): a selection just landed —
+           the row peeks for a beat so he sees it arrive,
+           whatever the scroll rule says; then the rule
+           resumes exactly as before */
+        if (typeof rvRelPeekUntil !== "undefined" && now < rvRelPeekUntil){ rvRelLastY = y; return; }
         if (y > rvRelDeep) rvRelDeep = y;
         if (y <= 12){
           if (rvRelShown){ rvRelShown = false; if (rvRelWrapEl) rvRelWrapEl.classList.add("hide"); }
@@ -4971,7 +5042,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           return;
         }
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
-        var active = !!(rvStickOn && frame && frame._rvFit === "wide" && rvRelWrapEl &&
+        var active = !!((rvStickOn || (typeof rvSelMode !== "undefined" && (rvSelMode || rvSelList.length))) && frame && frame._rvFit === "wide" && rvRelWrapEl &&
                         rvRelWrapEl.parentNode === frame);
         if (!active){ rvRelLastY = y; return; }
         var dy = y - rvRelLastY;
@@ -4989,6 +5060,259 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvRelLastY = y;
       }
       rvView.addEventListener("scroll", rvRelOnScroll, { passive: true });
+
+      /* ================= PIN SELECT — haath se chune video (sync 272) =================
+         The owner's design, built through his demo v1–v9
+         (2026-12-03) and ordered live with the TV rule added.
+         SCOPE: the ALL section ONLY (his explicit order —
+         every other section runs exactly as before). In the
+         All feed, pressing ANYWHERE in
+         the grid below for 2 seconds — not the Rotate chip,
+         whose hold is the older pin — opens SELECT MODE:
+           · the big frame sticks on top (like pin mode);
+           · below it ONLY 16:9 videos remain, however far
+             he scrolls (tall cards step out of the grid);
+           · every wide card carries a small round mark at
+             its top-right; tapping the mark adds that video
+             to the strip under the big frame (as many as he
+             wants; tapping the card itself just plays it,
+             exactly as always);
+           · the hold bar stays INVISIBLE until the press
+             reaches 75% — a stray touch must never flash
+             anything on screen (his words: baar-baar nazar
+             aana bahut kharab lagta hai) — then it shows the
+             remaining 75→100% filling, and while it fills the
+             page is frozen: no scroll, no movement at all;
+           · ✓ Done returns everything to normal, and his
+             picked videos STAY in the strip;
+           · the ✕ at the big frame's top-right (his Dil De
+             Mohalle memory) clears the picks: ONLY the small
+             frames change — the strip goes back to the
+             same-artist videos that belong under the playing
+             video, exactly as it runs without picks — and
+             the ✕ itself disappears;
+           · if he never touches the ✕, nothing bad happens:
+             changing section or closing the view clears the
+             picks by itself (his approved suggestion);
+           · TV MODE on the picks: while a pick list exists,
+             a video that ends hands the frame to the NEXT
+             pick, one by one, wrapping to the first after
+             the last (see the branch in rvTvAdvance).
+         The strip itself keeps its sync-260 scroll rule and
+         its sync-268 scope (All + Cartoon only); in select
+         mode a fresh pick peeks the row for a beat so he
+         sees it land. Removing this block, its CSS, and the
+         hooks in rvRelSync / rvRelOnScroll / rvStickSync /
+         rvTapPromote / rvTvAdvance / rvSetCat / rvCloseReels
+         restores sync 271 exactly. */
+      function rvSelToast(msg){
+        rvSelEnsureUi();
+        if (!rvSelToastEl) return;
+        rvSelToastEl.textContent = msg;
+        rvSelToastEl.classList.add("show");
+        clearTimeout(rvSelToastTimer);
+        rvSelToastTimer = setTimeout(function(){ rvSelToastEl.classList.remove("show"); }, 2200);
+      }
+      function rvSelEnsureUi(){
+        if (!rvSelDoneEl){
+          rvSelDoneEl = document.createElement("button");
+          rvSelDoneEl.type = "button";
+          rvSelDoneEl.className = "rv-seldone";
+          rvSelDoneEl.textContent = "✓ Done";
+          rvSelDoneEl.addEventListener("click", function(){
+            rvSelExit(false);
+            rvSelToast("✓ Normal — selected videos strip me hain, ek-ek karke chalenge");
+          });
+          rvView.appendChild(rvSelDoneEl);
+        }
+        if (!rvHoldEl){
+          rvHoldEl = document.createElement("div");
+          rvHoldEl.className = "rv-holdbar";
+          rvHoldEl.innerHTML = '<div class="rv-holdfill"></div><span>Dabaye rakho… <b class="rv-holdpct">0%</b></span>';
+          rvHoldFillEl = rvHoldEl.querySelector(".rv-holdfill");
+          rvHoldPctEl = rvHoldEl.querySelector(".rv-holdpct");
+          rvView.appendChild(rvHoldEl);
+        }
+        if (!rvSelToastEl){
+          rvSelToastEl = document.createElement("div");
+          rvSelToastEl.className = "rv-seltoast";
+          rvView.appendChild(rvSelToastEl);
+        }
+      }
+      function rvSelCardByKey(key){
+        if (!key || !rvFeed) return null;
+        var cards = rvFeed.querySelectorAll(".rv-card");
+        for (var i = 0; i < cards.length; i++){
+          if (rvVideoKey(cards[i]) === key) return cards[i];
+        }
+        return null;
+      }
+      function rvSelIsSel(card){
+        var k = rvVideoKey(card);
+        return !!k && rvSelList.indexOf(k) !== -1;
+      }
+      function rvSelSyncX(){
+        if (!rvSelXEl){
+          rvSelXEl = document.createElement("button");
+          rvSelXEl.type = "button";
+          rvSelXEl.className = "rv-selx";
+          rvSelXEl.textContent = "✕";
+          rvSelXEl.setAttribute("aria-label", "Selection hatao — strip normal karo");
+          rvSelXEl.addEventListener("click", function(e){
+            if (e) e.stopPropagation();
+            rvSelClearAll();
+            rvSelToast("✕ Normal — strip wapas apne-aap wale video par");
+          });
+        }
+        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        var show = !!(frame && !st && rvSelList.length && rvCatState === "all");
+        if (!show){ rvSelXEl.classList.remove("show"); return; }
+        if (rvSelXEl.parentNode !== frame) frame.appendChild(rvSelXEl);
+        rvSelXEl.classList.add("show");
+      }
+      function rvSelPeek(){
+        rvRelPeekUntil = Date.now() + 2500;
+        if (rvRelWrapEl && rvRelWrapEl.parentNode){
+          rvRelShown = true;
+          rvRelWrapEl.classList.remove("hide");
+        }
+        setTimeout(function(){
+          if (Date.now() >= rvRelPeekUntil && (rvView.scrollTop || 0) <= 12 && rvRelWrapEl){
+            rvRelShown = false;
+            rvRelWrapEl.classList.add("hide");
+          }
+        }, 2600);
+      }
+      function rvSelEnsurePicks(){
+        var cards = rvFeed.querySelectorAll(".rv-card");
+        for (var i = 0; i < cards.length; i++){
+          var c = cards[i];
+          if (c._rvFit !== "wide") continue;
+          if (!c._rvPick){
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "rv-pick";
+            b.setAttribute("aria-label", "Strip me jodo");
+            (function(card){
+              b.addEventListener("click", function(e){
+                if (e) e.stopPropagation();
+                if (card === rvFrameCard()) return;
+                rvSelToggle(card);
+              });
+            })(c);
+            c._rvPick = b;
+            c.appendChild(b);
+          }
+          c._rvPick.classList.toggle("on", rvSelIsSel(c));
+        }
+      }
+      function rvSelToggle(card){
+        var key = rvVideoKey(card);
+        if (!key) return;
+        var at = rvSelList.indexOf(key);
+        if (at >= 0){
+          rvSelList.splice(at, 1);
+          rvSelToast("Hataya — ab " + rvSelList.length + " selected");
+        } else {
+          rvSelList.push(key);
+          rvSelToast("Jud gaya ✓ — " + rvSelList.length + " selected");
+        }
+        if (card._rvPick) card._rvPick.classList.toggle("on", at < 0);
+        rvRelSig = "";
+        if (typeof rvRelSync === "function") rvRelSync();
+        rvSelSyncX();
+        rvSelPeek();
+      }
+      function rvSelEnter(){
+        if (rvSelMode) return;
+        if (rvCatState !== "all") return;
+        rvSelMode = true;
+        rvSelEnsureUi();
+        rvSelEnsurePicks();
+        rvFeed.classList.add("rv-selmode");
+        if (rvSelDoneEl) rvSelDoneEl.classList.add("show");
+        if (typeof rvStickSync === "function") rvStickSync();
+        rvSelToast("📌 Select mode — gola = strip me jodo • video par tap = chalao");
+      }
+      function rvSelExit(clearList){
+        rvSelMode = false;
+        if (rvFeed) rvFeed.classList.remove("rv-selmode");
+        if (rvSelDoneEl) rvSelDoneEl.classList.remove("show");
+        if (clearList && rvSelList.length){
+          rvSelList = [];
+          if (rvFeed){
+            var ons = rvFeed.querySelectorAll(".rv-pick.on");
+            for (var i = 0; i < ons.length; i++) ons[i].classList.remove("on");
+          }
+        }
+        rvRelSig = "";
+        if (typeof rvRelSync === "function") rvRelSync();
+        rvSelSyncX();
+        if (typeof rvStickSync === "function") rvStickSync();
+      }
+      function rvSelClearAll(){ rvSelExit(true); }
+      /* the 2-second press ANYWHERE in the feed grid (the
+         frame itself and buttons are excluded). A real scroll
+         (finger travels past 26px) cancels it; while it is
+         armed the view is frozen at the pressed place. */
+      var rvSelPress = null;
+      function rvSelPressCancel(){
+        if (!rvSelPress) return;
+        clearTimeout(rvSelPress.timer);
+        cancelAnimationFrame(rvSelPress.raf);
+        rvSelPress = null;
+        if (rvHoldEl) rvHoldEl.style.display = "none";
+      }
+      function rvSelPressStep(){
+        if (!rvSelPress) return;
+        var p = Math.min(100, (Date.now() - rvSelPress.start) / 2000 * 100);
+        if (rvHoldFillEl) rvHoldFillEl.style.width = p + "%";
+        if (rvHoldPctEl) rvHoldPctEl.textContent = Math.floor(p) + "%";
+        /* the bar shows itself only from 75% on (his rule) */
+        if (rvHoldEl) rvHoldEl.style.display = p >= 75 ? "block" : "none";
+        if (p < 100) rvSelPress.raf = requestAnimationFrame(rvSelPressStep);
+      }
+      rvFeed.addEventListener("pointerdown", function(e){
+        if (rvSelMode) return;
+        if (rvCatState !== "all") return;
+        if (!rvView.classList.contains("open")) return;
+        var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        if (frame && e.target && frame.contains(e.target)) return;
+        /* every grid card's own tap layer IS a button (the
+           promote-hit) — a press on it is exactly the press
+           this gesture wants; only OTHER buttons (the pick,
+           the chips, a card's delete ✕) are excluded */
+        var hitBtn = (e.target && e.target.closest) ? e.target.closest("button") : null;
+        if (hitBtn && !hitBtn.classList.contains("rv-promote-hit")) return;
+        rvSelEnsureUi();
+        /* NOTE: no setPointerCapture here — capturing the
+           pointer to the feed retargets the tap's click away
+           from the card's own tap layer and quietly breaks
+           tap-to-play (caught in testing, sync 272). The
+           move/up listeners live on window instead, so a
+           release outside the feed still cancels the press. */
+        rvSelPress = { x: e.clientX, y: e.clientY, y0: rvView.scrollTop, start: Date.now(), timer: 0, raf: 0 };
+        rvSelPress.timer = setTimeout(function(){
+          rvSelPress = null;
+          if (rvHoldEl) rvHoldEl.style.display = "none";
+          rvSelSuppressUntil = Date.now() + 500;
+          rvSelEnter();
+        }, 2000);
+        rvSelPressStep();
+      });
+      window.addEventListener("pointermove", function(e){
+        if (rvSelPress && (Math.abs(e.clientX - rvSelPress.x) > 26 || Math.abs(e.clientY - rvSelPress.y) > 26)) rvSelPressCancel();
+      }, { passive: true });
+      window.addEventListener("pointerup", rvSelPressCancel);
+      window.addEventListener("pointercancel", rvSelPressCancel);
+      rvView.addEventListener("scroll", function(){
+        if (rvSelPress && rvView.scrollTop !== rvSelPress.y0) rvView.scrollTop = rvSelPress.y0;
+      }, { passive: true });
+      rvFeed.addEventListener("contextmenu", function(e){ if (!rvSelMode) e.preventDefault(); });
+      rvFeed.addEventListener("click", function(e){
+        if (Date.now() < rvSelSuppressUntil){ e.stopPropagation(); e.preventDefault(); }
+      }, true);
 
       /* ================= FIT — video size modes =================
          The owner played a 16:9 video, tapped Rotate, and then
@@ -5339,6 +5663,29 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            the pin off, TV mode runs on everything, as before. */
         if (typeof rvStickOn !== "undefined" && rvStickOn && frame._rvFit !== "wide") return;
         var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
+        /* PIN SELECT (sync 272, owner's order): uske haath se
+           chune hue video hon to TV mode Unhi ko ek-ek karke
+           chalata hai — jo chal raha hai uske BAAD wala, aakhri
+           ke baad phir pehla (TV hamesha chalta rehta hai).
+           Chuna hua video frame me na ho to pehle chune hue
+           se shuru. Ye niyam aam TV chain se upar hai. */
+        if (!st && typeof rvSelList !== "undefined" && rvSelList.length){
+          var fKey = (typeof rvVideoKey === "function") ? rvVideoKey(frame) : null;
+          var sIdx = fKey ? rvSelList.indexOf(fKey) : -1;
+          var nKey = rvSelList[(sIdx + 1) % rvSelList.length];
+          var nCard = (typeof rvSelCardByKey === "function") ? rvSelCardByKey(nKey) : null;
+          if (nCard){
+            if (nCard === frame){
+              try{ rvTvPlayer.seekTo(0); rvTvPlayer.playVideo(); }catch(_){}
+              return;
+            }
+            rvTvPlayer = null; rvTvCard = null;
+            rvTapPromote(nCard);
+            rvTvToast(nCard, nCard._rvTitle);
+            setTimeout(rvTvSync, 400);
+            return;
+          }
+        }
         if (st && st.card && st.item){
           var arr = st.kind === "trailer" ? RV_TRAILER_WOVEN :
                     st.kind === "gym" ? RV_GYM_WOVEN : RV_MUSIC_WOVEN;
@@ -6775,7 +7122,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
            inside it, and the page/background must not move
            one inch. Before the hold, nothing about a tap
            changes; a 9:16 tap never skips the scroll. */
-        if (!(rvStickOn && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+        if (!((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
@@ -14901,6 +15248,11 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvView.scrollTo({ top: 0 });
       }
       function rvSetCat(cat){
+        /* PIN SELECT (sync 272): section badalte hi select
+           mode aur haath ki selection saaf — strip wapas
+           apne-aap wali par (owner ka approved sujhav:
+           ✕ dabana lazmi nahi, site khud sambhal legi) */
+        if (cat !== rvCatState && typeof rvSelClearAll === "function") rvSelClearAll();
         rvCatState = cat;
         if (cat !== "movies") rvGenreState = "";
         if (cat !== "cartoon") rvShowState = "";
