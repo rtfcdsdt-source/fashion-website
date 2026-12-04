@@ -362,6 +362,52 @@ async function insertFeedVideos(connString, list) {
   return added;
 }
 
+// ---- Hindi songs (sync 293) ----
+// Same migration: the 674 built-in Hindi songs (the Music
+// section's Hindi list, with titles and artist credits) live
+// in the hindi_songs table. Order matters — the first 190
+// are the tall reels, the rest wide — so GET returns them in
+// insertion order and the client re-derives the fit. Growth
+// goes through committed batches in hindi-batches.json,
+// applied once each via hindi_grow_log.
+let HINDI_BATCHES = {};
+try {
+  HINDI_BATCHES = require("./hindi-batches.json") || {};
+} catch (e) {
+  HINDI_BATCHES = {};
+}
+
+async function insertHindiSongs(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 5000).forEach(function (s) {
+    if (!s || !YTID_RE.test(s.id || "") || typeof s.t !== "string" || !s.t.trim()) return;
+    clean.push({
+      id: s.id,
+      t: s.t.slice(0, 300),
+      a: typeof s.a === "string" ? s.a.slice(0, 200) : "",
+    });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 3;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ")");
+      params.push(s.id, s.t, s.a);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO hindi_songs (ytid, title, artist) VALUES " + values.join(",") +
+        " ON CONFLICT (ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -413,6 +459,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS feed_videos (seq SERIAL PRIMARY KEY, pool TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (pool, ytid))",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS hindi_songs (seq SERIAL PRIMARY KEY, ytid TEXT NOT NULL UNIQUE, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '')",
       []
     );
 
@@ -862,6 +913,70 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM feed_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Hindi songs: whole list (public) ----
+    if (req.method === "GET" && action === "hindi") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT ytid, title, artist FROM hindi_songs ORDER BY seq ASC",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        total: rows.length,
+        songs: rows.map(function (r) {
+          return { id: r.ytid, title: r.title, artist: r.artist };
+        }),
+      });
+      return;
+    }
+
+    // ---- Hindi songs: apply a committed batch (once per batch) ----
+    if (action === "hindi-grow") {
+      const u10 = new URL(req.url, "http://localhost");
+      let batchId = u10.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = HINDI_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS hindi_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM hindi_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertHindiSongs(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO hindi_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM hindi_songs",
         []
       );
       send(res, 200, {
