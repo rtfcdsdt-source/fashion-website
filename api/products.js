@@ -111,6 +111,50 @@ async function insertLangSongs(connString, lang, list) {
   return added;
 }
 
+// ---- Wild Explore videos (sync 287) ----
+// The Wild Explore library moved out of the site file into
+// the wild_videos table, so the page file stays light. GET
+// returns the whole library grouped by channel code; growth
+// goes through committed batches in wild-batches.json,
+// applied once each via wild_grow_log (same pattern as the
+// language songs above).
+const WILD_CHANS = ["NG", "DI", "AP", "BE"];
+let WILD_BATCHES = {};
+try {
+  WILD_BATCHES = require("./wild-batches.json") || {};
+} catch (e) {
+  WILD_BATCHES = {};
+}
+
+async function insertWildVideos(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 5000).forEach(function (s) {
+    if (!s || WILD_CHANS.indexOf(s.c) === -1 || !YTID_RE.test(s.id || "")) return;
+    const title = String(s.t || "").slice(0, 300);
+    if (!title) return;
+    clean.push({ c: s.c, id: s.id, title: title });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 3;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ")");
+      params.push(s.c, s.id, s.title);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO wild_videos (chan, ytid, title) VALUES " + values.join(",") +
+        " ON CONFLICT (chan, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -132,6 +176,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS lang_songs (seq SERIAL PRIMARY KEY, lang TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', UNIQUE (lang, ytid))",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS wild_videos (seq SERIAL PRIMARY KEY, chan TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, UNIQUE (chan, ytid))",
       []
     );
 
@@ -211,6 +260,69 @@ module.exports = async (req, res) => {
         ok: true,
         batch: batchId,
         lang: batch.lang,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Wild Explore: whole library (public) ----
+    if (req.method === "GET" && action === "wild") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT chan, ytid, title FROM wild_videos ORDER BY seq ASC",
+        []
+      );
+      const channels = {};
+      WILD_CHANS.forEach(function (c) { channels[c] = []; });
+      rows.forEach(function (r) {
+        if (channels[r.chan]) channels[r.chan].push({ id: r.ytid, title: r.title });
+      });
+      send(res, 200, { ok: true, total: rows.length, channels: channels });
+      return;
+    }
+
+    // ---- Wild Explore: apply a committed batch (once per batch) ----
+    if (action === "wild-grow") {
+      const u4 = new URL(req.url, "http://localhost");
+      let batchId = u4.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = WILD_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS wild_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM wild_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertWildVideos(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO wild_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM wild_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
         added: added,
         total: countRows.length ? countRows[0].n : 0,
       });
