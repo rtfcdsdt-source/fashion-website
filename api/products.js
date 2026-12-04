@@ -84,7 +84,7 @@ try {
 
 async function insertLangSongs(connString, lang, list) {
   const clean = [];
-  (list || []).slice(0, 500).forEach(function (s) {
+  (list || []).slice(0, 2000).forEach(function (s) {
     if (!s || !YTID_RE.test(s.id || "")) return;
     const title = String(s.title || "").slice(0, 300);
     if (!title) return;
