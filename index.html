@@ -10673,7 +10673,29 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (ver) rvLsSetText(RV_BUNDLE_VER_KEY, ver);
             return rvParseBundle(t);
           }).catch(function(){ return null; });
+          if (!ver){
+            /* Sync 305: pehli baar aaya hai to version
+               stamp data ko roke bina peeche se le lo —
+               taaki agli baar phone-save kaam kare */
+            restP.then(function(d){
+              if (!d) return;
+              fetch("/api/products?action=all&part=ver", { cache:"no-store" })
+                .then(function(r){ return r.ok ? r.json() : null; })
+                .then(function(vd){
+                  if (vd && vd.ok && vd.ver) rvLsSetText(RV_BUNDLE_VER_KEY, vd.ver);
+                })
+                .catch(function(){});
+            });
+          }
           return { core: coreP, rest: restP };
+        }
+        if (!haveCache){
+          /* Sync 305: pehli baar — phone me kuch save
+             nahi hai, to stamp-check ka ek round-trip
+             aur intezaar kiye bina seedha data lao.
+             Naya banda pehle tap par hi aata hai; har
+             bacha pal uske liye keemti hai. */
+          return Promise.resolve(fresh(null));
         }
         return fetch("/api/products?action=all&part=ver", { cache:"no-store" })
           .then(function(r){
@@ -10725,8 +10747,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } catch(e){}
       }
       if (typeof fetch === "function"){
-        setTimeout(function(){ rvPrefetchBundle("feed", "/api/products?action=feed"); }, 600);
-        setTimeout(function(){ rvPrefetchBundle("wild", "/api/products?action=wild"); }, 2600);
+        /* Sync 305: pehla packet ab turant (0ms) shuru —
+           naya banda page dekhte hi data peeche aana
+           shuru ho jata hai */
+        setTimeout(function(){ rvPrefetchBundle("feed", "/api/products?action=feed"); }, 0);
+        setTimeout(function(){ rvPrefetchBundle("wild", "/api/products?action=wild"); }, 1500);
       }
       /* Sync 304 (Shiva: "reels wala button dabane par
          bahut time leta hai"): asal deri data ki nahi,
@@ -10739,7 +10764,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          sirf khulna bachta hai — taiyaari pehle se
          ho chuki hoti hai. Fetchers ke apne Loaded
          guard hain, isiliye dabane par dohra kaam
-         nahi hota. */
+         nahi hota. Sync 305: taiyaari ab 3 second ki
+         jagah 800ms par shuru — pehli baar aaya banda
+         aksar turant hi button daba deta hai. */
       setTimeout(function(){
         try {
           rvFetchShared();
@@ -10751,7 +10778,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvFetchBuiltins();
           rvFetchSongs();
         } catch(e){}
-      }, 3000);
+      }, 800);
       /* WILD EXPLORE from the database (sync 287): the
          library lives in the wild_videos table now, not in
          this file. Fetched once when the reels view opens;
