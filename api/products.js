@@ -678,6 +678,92 @@ module.exports = async (req, res) => {
     }
 
     // ---- Wild Explore: whole library (public) ----
+    // ---- SAB LIBRARIES EK SAATH (sync 300): reels view ki
+    // saari libraries ek hi call me — 7 alag calls ki jagah
+    // ek, taaki sab data ek saath aaye aur feed ek hi baar
+    // bane. Har section ka shape uske apne GET jaisa hi hai.
+    if (req.method === "GET" && action === "all") {
+      const wildRows = await neonQuery(
+        connString,
+        "SELECT chan, ytid, title FROM wild_videos ORDER BY seq ASC",
+        []
+      );
+      const channels = {};
+      WILD_CHANS.forEach(function (c) { channels[c] = []; });
+      wildRows.forEach(function (r) {
+        if (channels[r.chan]) channels[r.chan].push({ id: r.ytid, title: r.title });
+      });
+      const cartoonRows = await neonQuery(
+        connString,
+        "SELECT show_code, ytid, title FROM cartoon_videos ORDER BY seq ASC",
+        []
+      );
+      const shows = {};
+      CARTOON_CODES.forEach(function (c) { shows[c] = []; });
+      cartoonRows.forEach(function (r) {
+        if (shows[r.show_code]) shows[r.show_code].push({ id: r.ytid, title: r.title });
+      });
+      const movieRows = await neonQuery(
+        connString,
+        "SELECT genre_code, ytid FROM movie_videos ORDER BY seq ASC",
+        []
+      );
+      const genres = {};
+      MOVIE_CODES.forEach(function (c) { genres[c] = []; });
+      movieRows.forEach(function (r) {
+        if (genres[r.genre_code]) genres[r.genre_code].push(r.ytid);
+      });
+      const gymRows = await neonQuery(
+        connString,
+        "SELECT fit, ytid FROM gym_videos ORDER BY seq ASC",
+        []
+      );
+      const gymOut = { tall: [], wide: [] };
+      gymRows.forEach(function (r) {
+        if (gymOut[r.fit]) gymOut[r.fit].push(r.ytid);
+      });
+      const trailerRows = await neonQuery(
+        connString,
+        "SELECT fit, ytid FROM trailer_videos ORDER BY seq ASC",
+        []
+      );
+      const trailerOut = { tall: [], wide: [] };
+      trailerRows.forEach(function (r) {
+        if (trailerOut[r.fit]) trailerOut[r.fit].push(r.ytid);
+      });
+      const feedRows = await neonQuery(
+        connString,
+        "SELECT pool, ytid FROM feed_videos ORDER BY seq ASC",
+        []
+      );
+      const feedOut = { tall2: [], tall: [], tsd: [], tsr: [], ncs: [] };
+      feedRows.forEach(function (r) {
+        if (feedOut[r.pool]) feedOut[r.pool].push(r.ytid);
+      });
+      const hindiRows = await neonQuery(
+        connString,
+        "SELECT ytid, title, artist FROM hindi_songs ORDER BY seq ASC",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        wild: { ok: true, total: wildRows.length, channels: channels },
+        cartoon: { ok: true, total: cartoonRows.length, shows: shows },
+        movies: { ok: true, total: movieRows.length, genres: genres },
+        gym: { ok: true, total: gymRows.length, tall: gymOut.tall, wide: gymOut.wide },
+        trailers: { ok: true, total: trailerRows.length, tall: trailerOut.tall, wide: trailerOut.wide },
+        feed: { ok: true, total: feedRows.length, pools: feedOut },
+        hindi: {
+          ok: true,
+          total: hindiRows.length,
+          songs: hindiRows.map(function (r) {
+            return { id: r.ytid, title: r.title, artist: r.artist };
+          }),
+        },
+      });
+      return;
+    }
+
     if (req.method === "GET" && action === "wild") {
       const rows = await neonQuery(
         connString,
