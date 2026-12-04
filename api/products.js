@@ -321,6 +321,47 @@ async function insertTrailerVideos(connString, list) {
   return added;
 }
 
+// ---- All feed built-ins (sync 292) ----
+// Same migration: the 2,375 built-in feed videos (714 + 663
+// tall dance Shorts, 88 + 93 T-Series songs, 817 NCS tracks)
+// live in the feed_videos table, split by pool. GET returns
+// every pool; growth goes through committed batches in
+// feed-batches.json, applied once each via feed_grow_log.
+const FEED_POOLS = ["tall2", "tall", "tsd", "tsr", "ncs"];
+let FEED_BATCHES = {};
+try {
+  FEED_BATCHES = require("./feed-batches.json") || {};
+} catch (e) {
+  FEED_BATCHES = {};
+}
+
+async function insertFeedVideos(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 12000).forEach(function (s) {
+    if (!s || FEED_POOLS.indexOf(s.p) === -1 || !YTID_RE.test(s.id || "")) return;
+    clean.push({ p: s.p, id: s.id });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 2;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ")");
+      params.push(s.p, s.id);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO feed_videos (pool, ytid) VALUES " + values.join(",") +
+        " ON CONFLICT (pool, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -367,6 +408,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS trailer_videos (seq SERIAL PRIMARY KEY, fit TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (fit, ytid))",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS feed_videos (seq SERIAL PRIMARY KEY, pool TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (pool, ytid))",
       []
     );
 
@@ -754,6 +800,68 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM trailer_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- All feed built-ins: whole library (public) ----
+    if (req.method === "GET" && action === "feed") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT pool, ytid FROM feed_videos ORDER BY seq ASC",
+        []
+      );
+      const out = { tall2: [], tall: [], tsd: [], tsr: [], ncs: [] };
+      rows.forEach(function (r) {
+        if (out[r.pool]) out[r.pool].push(r.ytid);
+      });
+      send(res, 200, { ok: true, total: rows.length, pools: out });
+      return;
+    }
+
+    // ---- All feed built-ins: apply a committed batch (once per batch) ----
+    if (action === "feed-grow") {
+      const u9 = new URL(req.url, "http://localhost");
+      let batchId = u9.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = FEED_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS feed_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM feed_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertFeedVideos(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO feed_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM feed_videos",
         []
       );
       send(res, 200, {
