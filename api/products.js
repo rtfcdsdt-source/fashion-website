@@ -689,6 +689,29 @@ module.exports = async (req, res) => {
     // baad ek nahi — server ka samay bhi kam lagta hai.
     if (req.method === "GET" && action === "all") {
       const part = new URL(req.url, "http://localhost").searchParams.get("part") || "";
+      // Sync 303: phone-save version check — sirf saat
+      // tables ki ginti se bana chhota sa stamp. Client
+      // pehle yehi poochhta hai (kuch hi bytes); stamp
+      // waisa ka waisa ho to phone me save data hi chal
+      // jata hai, poora data dobara nahi aata. Koi bhi
+      // library badle (judna/ghatna) to stamp badal jata
+      // hai aur client naya data le aata hai.
+      if (part === "ver") {
+        const vc = await Promise.all([
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM wild_videos", []),
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM cartoon_videos", []),
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM movie_videos", []),
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM gym_videos", []),
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM trailer_videos", []),
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM feed_videos", []),
+          neonQuery(connString, "SELECT COUNT(*)::int AS n FROM hindi_songs", []),
+        ]);
+        send(res, 200, {
+          ok: true,
+          ver: "v1-" + vc.map(function (r) { return r.length ? r[0].n : 0; }).join("."),
+        });
+        return;
+      }
       const wantCore = part === "" || part === "core";
       const wantRest = part === "" || part === "rest";
       const none = Promise.resolve(null);
