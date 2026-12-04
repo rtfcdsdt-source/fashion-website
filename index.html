@@ -975,28 +975,6 @@
         overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
       }
       .reels-view.open{display:block}
-      /* BOOT GATE (sync 296): while the reels view's first
-         load is still arriving from the database, one plain
-         loading screen covers the view — the visitor waits a
-         moment once, then every category is complete at once,
-         the way the old all-in-one file felt */
-      .rv-boot{
-        position:fixed;inset:0;z-index:65;background:#000;color:#fff;
-        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-      }
-      .rv-boot[hidden]{display:none}
-      .rv-boot-back{
-        position:absolute;top:14px;left:14px;background:#1c1c1e;color:#fff;border:0;
-        border-radius:999px;padding:9px 16px;font-size:15px;cursor:pointer;
-      }
-      .rv-boot-ring{
-        width:46px;height:46px;border-radius:50%;
-        border:4px solid #2c2c2e;border-top-color:#E7000C;
-        animation:rvBootSpin 0.9s linear infinite;
-      }
-      @keyframes rvBootSpin{to{transform:rotate(360deg)}}
-      .rv-boot-text{font-size:17px;font-weight:bold}
-      .rv-boot-sub{font-size:13px;color:#aeaeb2}
       .rv-topbar{
         position:sticky;top:0;z-index:6;height:62px;background:#000;
         display:flex;align-items:center;gap:12px;padding:0 14px;
@@ -1962,12 +1940,6 @@
          the back button returns to the shop. Nothing here navigates
          away. -->
     <div class="reels-view" id="reelsView" role="dialog" aria-modal="true" aria-label="Video Reels" aria-hidden="true">
-      <div class="rv-boot" id="rvBoot" hidden>
-        <button class="rv-boot-back" id="rvBootBack" type="button">← Shop</button>
-        <div class="rv-boot-ring"></div>
-        <div class="rv-boot-text">Videos load ho rahe hain…</div>
-        <div class="rv-boot-sub">Saari categories ek saath taiyaar ho rahi hain</div>
-      </div>
       <!-- the top bar is the one thing pinned at the top
            while the view scrolls (owner's order): ONE row
            holding the ← Shop pill at its left, the category
@@ -4094,41 +4066,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         else rvSyncPlayers();
       });
 
-      /* BOOT GATE (sync 296, Shiva's order 2026-12-04):
-         the old site carried every video inside the page
-         itself, so once it opened, every category was
-         complete in the same moment. The database libraries
-         arrive in separate fetches instead, and halfway
-         states showed on slow phones — half-built grids,
-         the wrong thing in the big frame. Now the first
-         open of a session waits behind one loading screen
-         until every library fetch has settled (success or
-         failure), with a 15-second cap so a stuck fetch can
-         never trap the visitor; after that the view is
-         complete at once, and the gate never returns this
-         session. */
-      var rvBootDone = false;
-      var rvBootTicks = 0;
-      var rvBootTimer = null;
-      function rvBootArm(){
-        if (rvBootDone) return;
-        var b = document.getElementById("rvBoot");
-        if (b) b.hidden = false;
-        if (rvBootTimer) clearTimeout(rvBootTimer);
-        rvBootTimer = setTimeout(rvBootLift, 15000);
-      }
-      function rvBootTick(){
-        if (rvBootDone) return;
-        rvBootTicks++;
-        if (rvBootTicks >= 8) rvBootLift();
-      }
-      function rvBootLift(){
-        if (rvBootDone) return;
-        rvBootDone = true;
-        if (rvBootTimer){ clearTimeout(rvBootTimer); rvBootTimer = null; }
-        var b = document.getElementById("rvBoot");
-        if (b) b.hidden = true;
-      }
       function rvOpenReels(){
         rvViewLatchKey = null;
         rvView.classList.add("open");
@@ -4145,7 +4082,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            feed rebuilds with it merged in; any failure leaves
            the feed exactly as it was */
         rvSyncPlayers();
-        rvBootArm();
         /* the shop page's own video pauses while the reels
            view covers it, and resumes when the shop returns;
            the one helper decides */
@@ -4194,7 +4130,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("logoDock").focus();
       }
       document.getElementById("rvBack").addEventListener("click", rvCloseReels);
-      document.getElementById("rvBootBack").addEventListener("click", rvCloseReels);
       /* the bottom clapperboard logo dock opens the reels view */
       document.getElementById("logoDock").addEventListener("click", rvOpenReels);
 
@@ -6893,12 +6828,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvAllMix.length){
           var restCount = 0, i0;
           for (i0 = 0; i0 < rvOrder.length; i0++){
-            if (rvAllEligible(rvOrder[i0])) restCount++;
-            /* a hand-added video sits in the mix for this
-               session only (see rvAddVideoCard) — it counts
-               exactly while it is in the mix, so the two
-               lengths stay in step either way */
-            else if (rvAllMix.indexOf(rvOrder[i0]) !== -1) restCount++;
+            var rr = rvOrder[i0]._rvRecord;
+            if (!(rr && (rr.movie || rr.cartoon || rr.wild))) restCount++;
           }
           if (rvAllMix.length === restCount) return rvAllMix;
         }
@@ -7417,11 +7348,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         card._rvZone = "big";
         card._rvCol = -1;
         rvOrder.push(card);
-        /* a video added by hand joins the All mix for this
-           session only, so the add is seen and plays at
-           once; the next rebuild leaves it out again — the
-           All library is only its own (sync 296) */
-        if (record && !record.builtin && !record.movie && !record.cartoon && !record.wild && !record.shared) rvAllMix.push(card);
         /* a movie joins the tail of the Movies shuffle too
            (it is the newest movie); the rebuild's own
            rvShuffleMovieOrder re-shuffles the whole list
@@ -10469,26 +10395,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              of its genre — so every genre's big frame also
              keeps its newest video, and only what flows
              below them changes places. */
-      /* does this card belong to the All view at all? All
-         holds ONLY its own library — the dance reels and
-         the wide songs — plus the shared videos. Movies,
-         cartoons and wild videos stay in their own
-         categories, and the visitor's own hand-added videos
-         are not part of the All library either (sync 296,
-         Shiva's order 2026-12-04: "All category thi to All
-         category ke hi aane chahie"). rvBuildAllMix and
-         rvEffectiveOrder's count BOTH use this one test, so
-         their lengths can never disagree. */
-      function rvAllEligible(card){
-        var rec = card._rvRecord;
-        if (rec && (rec.movie || rec.cartoon || rec.wild)) return false;
-        if (rec && !rec.builtin && !rec.shared) return false;
-        return true;
-      }
       function rvBuildAllMix(){
         var talls = [], wides = [];
         rvOrder.forEach(function(card){
-          if (!rvAllEligible(card)) return;
+          var rec = card._rvRecord;
+          if (rec && (rec.movie || rec.cartoon || rec.wild)) return;
           if (card._rvFit === "wide") wides.push(card); else talls.push(card);
         });
         var sh = function(a){
@@ -10690,7 +10601,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var key = rvOrderedSharedRecs().map(function(r){ return r.sid; }).join(",");
           if (key !== rvSharedShownKey) rvRebuildFeed();
         }).catch(function(){})
-        .then(function(){ rvSharedLoading = false; rvBootTick(); });
+        .then(function(){ rvSharedLoading = false; });
       }
       /* WILD EXPLORE from the database (sync 287): the
          library lives in the wild_videos table now, not in
@@ -10728,7 +10639,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvRebuildFeed();
           if (rvCatState === "wild") rvApplyCat();
         }).catch(function(){})
-        .then(function(){ rvWildLoading = false; rvBootTick(); });
+        .then(function(){ rvWildLoading = false; });
       }
       /* CARTOONS from the database (sync 288): the same
          migration as Wild Explore — the episodes live in the
@@ -10762,7 +10673,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvRebuildFeed();
           if (rvCatState === "cartoon") rvApplyCat();
         }).catch(function(){})
-        .then(function(){ rvCartoonLoading = false; rvBootTick(); });
+        .then(function(){ rvCartoonLoading = false; });
       }
       /* MOVIES from the database (sync 289): the same
          migration as Wild Explore and the cartoons — the
@@ -10797,7 +10708,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (rvCatState === "movies") rvApplyCat();
           if (typeof rvDailyRender === "function") rvDailyRender();
         }).catch(function(){})
-        .then(function(){ rvMoviesLoading = false; rvBootTick(); });
+        .then(function(){ rvMoviesLoading = false; });
       }
       /* GYM from the database (sync 290): the same
          migration — the 28,190 gym videos live in the
@@ -10848,7 +10759,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }
           }
         }).catch(function(){})
-        .then(function(){ rvGymLoading = false; rvBootTick(); });
+        .then(function(){ rvGymLoading = false; });
       }
       /* TRAILERS from the database (sync 291): the same
          migration — the 11,801 trailers live in the
@@ -10899,7 +10810,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }
           }
         }).catch(function(){})
-        .then(function(){ rvTrailersLoading = false; rvBootTick(); });
+        .then(function(){ rvTrailersLoading = false; });
       }
       /* ALL FEED BUILT-INS from the database (sync 292):
          the same migration — the 2,375 dance/NCS/T-Series
@@ -10932,7 +10843,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvAllMix = [];
           rvRebuildFeed();
         }).catch(function(){})
-        .then(function(){ rvBuiltinsLoading = false; rvBootTick(); });
+        .then(function(){ rvBuiltinsLoading = false; });
       }
       /* HINDI SONGS from the database (sync 293): the last
          in-file pool moves out — the 674 built-in Hindi
@@ -10977,7 +10888,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }
           }
         }).catch(function(){})
-        .then(function(){ rvSongsLoading = false; rvBootTick(); });
+        .then(function(){ rvSongsLoading = false; });
       }
       /* a shared card's ✕: with the owner's code saved on
          this phone the video is deleted on the server, so
