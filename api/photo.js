@@ -54,6 +54,28 @@ module.exports = async (req, res) => {
     res.status(503).send("not_configured");
     return;
   }
+  // featured shop photos (sync 295): ?feat=<key> serves a
+  // featured_photos row — the 6 featured items + galleries.
+  try {
+    const uu = new URL(req.url, "http://localhost");
+    const feat = uu.searchParams.get("feat");
+    if (feat) {
+      const rows = await neonQuery(
+        connString,
+        "SELECT data, mime FROM featured_photos WHERE pkey = $1",
+        [feat]
+      );
+      if (!rows.length) {
+        res.status(404).send("not_found");
+        return;
+      }
+      const buf = Buffer.from(rows[0].data, "base64");
+      res.setHeader("Content-Type", rows[0].mime || "image/jpeg");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.status(200).send(buf);
+      return;
+    }
+  } catch (e) { /* fall through to the numeric-id logic */ }
   let id = 0;
   try {
     const u = new URL(req.url, "http://localhost");

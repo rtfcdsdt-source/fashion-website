@@ -408,7 +408,67 @@ async function insertHindiSongs(connString, list) {
   return added;
 }
 
-// ---- Shop catalogue (sync 294) ----
+// ---- Featured photos (sync 295) ----
+// The 6 featured shop items (ITEMS) and their gallery
+// photos (GALLERY) were base64-embedded in the page —
+// ~774 KB of the file. Their bytes live in
+// featured_photos (served as real images by /api/photo
+// ?feat=<key>), their text in featured_items /
+// featured_gallery. GET returns the page's exact ITEMS
+// / GALLERY shape, with img fields as /api/photo URLs.
+let FEATURED_BATCHES = {};
+try {
+  FEATURED_BATCHES = require("./featured-batches.json") || {};
+} catch (e) {
+  FEATURED_BATCHES = {};
+}
+
+async function insertFeatured(connString, batch) {
+  const photos = batch.photos || {};
+  const items = batch.items || [];
+  const gallery = batch.gallery || {};
+  let addedPhotos = 0;
+  const keys = Object.keys(photos);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const uri = String(photos[k] || "");
+    const m = uri.match(/^data:(image\/[a-z]+);base64,(.*)$/s);
+    if (!m) continue;
+    await neonQuery(
+      connString,
+      "INSERT INTO featured_photos (pkey, data, mime) VALUES ($1,$2,$3) ON CONFLICT (pkey) DO NOTHING",
+      [k, m[2], m[1]]
+    );
+    addedPhotos++;
+  }
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    await neonQuery(
+      connString,
+      "INSERT INTO featured_items (item_id, title, price, board, cat, img_key, alt, note, descr, seq) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (item_id) DO NOTHING",
+      [String(it.id || ""), String(it.title || "").slice(0, 300), Number(it.price) || 0,
+       String(it.board || "").slice(0, 40), String(it.cat || "").slice(0, 40),
+       String(it.img || "").slice(0, 80), String(it.alt || "").slice(0, 300),
+       String(it.note || "").slice(0, 300), String(it.desc || "").slice(0, 1000),
+       Number(it.seq) || i]
+    );
+  }
+  let addedGal = 0;
+  const gids = Object.keys(gallery);
+  for (let g = 0; g < gids.length; g++) {
+    const arr = gallery[gids[g]] || [];
+    for (let j = 0; j < arr.length; j++) {
+      await neonQuery(
+        connString,
+        "INSERT INTO featured_gallery (item_id, seq, photo_key) VALUES ($1,$2,$3) ON CONFLICT (item_id, seq) DO NOTHING",
+        [gids[g], j, String(arr[j]).slice(0, 80)]
+      );
+      addedGal++;
+    }
+  }
+  return { photos: addedPhotos, gallery: addedGal };
+}
+
 // Same migration: the 215 Meesho hoodies that were baked
 // into the site file live in the shop_products table now.
 // GET returns them in the exact row shape the page has
@@ -517,6 +577,21 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS shop_products (seq SERIAL PRIMARY KEY, pid TEXT NOT NULL UNIQUE, name TEXT NOT NULL, price INT NOT NULL, img TEXT NOT NULL, colors TEXT NOT NULL DEFAULT '[]')",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS featured_photos (pkey TEXT PRIMARY KEY, data TEXT NOT NULL, mime TEXT NOT NULL DEFAULT 'image/jpeg')",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS featured_items (item_id TEXT PRIMARY KEY, title TEXT NOT NULL, price INT NOT NULL DEFAULT 0, board TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', img_key TEXT NOT NULL DEFAULT '', alt TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', descr TEXT NOT NULL DEFAULT '', seq INT NOT NULL DEFAULT 0)",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS featured_gallery (item_id TEXT NOT NULL, seq INT NOT NULL, photo_key TEXT NOT NULL, PRIMARY KEY (item_id, seq))",
       []
     );
 
@@ -1104,6 +1179,75 @@ module.exports = async (req, res) => {
         added: added,
         total: countRows.length ? countRows[0].n : 0,
       });
+      return;
+    }
+
+    // ---- Featured photos: whole set (public) ----
+    if (req.method === "GET" && action === "featured") {
+      const items = await neonQuery(
+        connString,
+        "SELECT item_id, title, price, board, cat, img_key, alt, note, descr FROM featured_items ORDER BY seq ASC",
+        []
+      );
+      const gal = await neonQuery(
+        connString,
+        "SELECT item_id, photo_key FROM featured_gallery ORDER BY item_id ASC, seq ASC",
+        []
+      );
+      const gallery = {};
+      gal.forEach(function (r) {
+        if (!gallery[r.item_id]) gallery[r.item_id] = [];
+        gallery[r.item_id].push("/api/photo?feat=" + encodeURIComponent(r.photo_key));
+      });
+      send(res, 200, {
+        ok: true,
+        total: items.length,
+        items: items.map(function (r) {
+          return {
+            id: r.item_id, title: r.title, price: r.price, board: r.board, cat: r.cat,
+            img: "/api/photo?feat=" + encodeURIComponent(r.img_key),
+            alt: r.alt, note: r.note, desc: r.descr,
+          };
+        }),
+        gallery: gallery,
+      });
+      return;
+    }
+
+    // ---- Featured photos: apply a committed batch (once per batch) ----
+    if (action === "featured-grow") {
+      const u12 = new URL(req.url, "http://localhost");
+      let batchId = u12.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = FEATURED_BATCHES[batchId];
+      if (!batch || typeof batch !== "object") {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS featured_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM featured_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertFeatured(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO featured_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      send(res, 200, { ok: true, batch: batchId, added: added });
       return;
     }
 
