@@ -281,6 +281,46 @@ async function insertGymVideos(connString, list) {
   return added;
 }
 
+// ---- Trailers (sync 291) ----
+// Same migration: the 11,801 trailers (4,184 tall reels +
+// 7,617 wide) live in the trailer_videos table, split by fit.
+// GET returns both id lists; growth goes through committed
+// batches in trailer-batches.json, applied once each via
+// trailer_grow_log.
+let TRAILER_BATCHES = {};
+try {
+  TRAILER_BATCHES = require("./trailer-batches.json") || {};
+} catch (e) {
+  TRAILER_BATCHES = {};
+}
+
+async function insertTrailerVideos(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 12000).forEach(function (s) {
+    if (!s || GYM_FITS.indexOf(s.f) === -1 || !YTID_RE.test(s.id || "")) return;
+    clean.push({ f: s.f, id: s.id });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 2;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ")");
+      params.push(s.f, s.id);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO trailer_videos (fit, ytid) VALUES " + values.join(",") +
+        " ON CONFLICT (fit, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -322,6 +362,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS gym_videos (seq SERIAL PRIMARY KEY, fit TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (fit, ytid))",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS trailer_videos (seq SERIAL PRIMARY KEY, fit TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (fit, ytid))",
       []
     );
 
@@ -647,6 +692,68 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM gym_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Trailers: whole library (public) ----
+    if (req.method === "GET" && action === "trailers") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT fit, ytid FROM trailer_videos ORDER BY seq ASC",
+        []
+      );
+      const out = { tall: [], wide: [] };
+      rows.forEach(function (r) {
+        if (out[r.fit]) out[r.fit].push(r.ytid);
+      });
+      send(res, 200, { ok: true, total: rows.length, tall: out.tall, wide: out.wide });
+      return;
+    }
+
+    // ---- Trailers: apply a committed batch (once per batch) ----
+    if (action === "trailers-grow") {
+      const u8 = new URL(req.url, "http://localhost");
+      let batchId = u8.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = TRAILER_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS trailer_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM trailer_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertTrailerVideos(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO trailer_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM trailer_videos",
         []
       );
       send(res, 200, {
