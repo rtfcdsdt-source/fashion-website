@@ -10728,6 +10728,30 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         setTimeout(function(){ rvPrefetchBundle("feed", "/api/products?action=feed"); }, 600);
         setTimeout(function(){ rvPrefetchBundle("wild", "/api/products?action=wild"); }, 2600);
       }
+      /* Sync 304 (Shiva: "reels wala button dabane par
+         bahut time leta hai"): asal deri data ki nahi,
+         TAIYAARI ki thi — 6,880 cards aur saari lists
+         (Gym ki 28,190 wali list samet) dabane ke BAAD
+         banna shuru hoti thi. Ab wahi saare fetchers
+         page khulne ke thodi der baad peeche-peeche
+         chal jate hain; data aate hi feed aur lists
+         peeche hi ban jati hain. Button dabane par
+         sirf khulna bachta hai — taiyaari pehle se
+         ho chuki hoti hai. Fetchers ke apne Loaded
+         guard hain, isiliye dabane par dohra kaam
+         nahi hota. */
+      setTimeout(function(){
+        try {
+          rvFetchShared();
+          rvFetchWild();
+          rvFetchCartoon();
+          rvFetchMovies();
+          rvFetchGym();
+          rvFetchTrailers();
+          rvFetchBuiltins();
+          rvFetchSongs();
+        } catch(e){}
+      }, 3000);
       /* WILD EXPLORE from the database (sync 287): the
          library lives in the wild_videos table now, not in
          this file. Fetched once when the reels view opens;
