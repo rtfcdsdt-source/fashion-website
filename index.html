@@ -10615,18 +10615,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          call ever fails, each fetcher falls back to its own
          old single call — the site can never end up worse
          than before. */
-      var rvBundleP = null;
-      function rvBundleSection(name, fallbackUrl){
-        if (!rvBundleP){
-          rvBundleP = fetch("/api/products?action=all", { cache:"no-store" }).then(function(r){
-            if (!r.ok) throw new Error("bundle");
-            return r.json();
-          }).then(function(d){
-            if (!d || !d.ok) throw new Error("bundle");
-            return d;
-          });
+      var rvBundleCoreP = null;
+      var rvBundleRestP = null;
+      function rvFetchBundle(url){
+        return fetch(url, { cache:"no-store" }).then(function(r){
+          if (!r.ok) throw new Error("bundle");
+          return r.json();
+        }).then(function(d){
+          if (!d || !d.ok) throw new Error("bundle");
+          return d;
+        });
+      }
+      function rvBundlePromiseFor(name){
+        if (name === "feed" || name === "hindi"){
+          if (!rvBundleCoreP) rvBundleCoreP = rvFetchBundle("/api/products?action=all&part=core");
+          return rvBundleCoreP;
         }
-        return rvBundleP.then(function(d){
+        if (!rvBundleRestP) rvBundleRestP = rvFetchBundle("/api/products?action=all&part=rest");
+        return rvBundleRestP;
+      }
+      function rvBundleSection(name, fallbackUrl){
+        return rvBundlePromiseFor(name).then(function(d){
           var sec = d && d[name];
           if (!sec || !sec.ok) throw new Error("bundle-section");
           return sec;
@@ -10636,6 +10645,23 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             return r.json();
           });
         });
+      }
+      /* Sync 301 (Shiva: "All videos aata hai lekin late
+         aata hai"): data ab reels dabane ka intezaar nahi
+         karta — page khulte hi peeche-peeche aana shuru ho
+         jata hai. All wala packet (chhota, ~84 KB) sabse
+         pehle, baaki categories uske peeche. Jab tak
+         visitor shop dekhta hai, data aksar aa chuka hota
+         hai; reels khulte hi sab taiyaar milta hai. */
+      function rvPrefetchBundle(name, fallbackUrl){
+        try {
+          var p = rvBundleSection(name, fallbackUrl);
+          if (p && p.catch) p.catch(function(){});
+        } catch(e){}
+      }
+      if (typeof fetch === "function"){
+        setTimeout(function(){ rvPrefetchBundle("feed", "/api/products?action=feed"); }, 600);
+        setTimeout(function(){ rvPrefetchBundle("wild", "/api/products?action=wild"); }, 2600);
       }
       /* WILD EXPLORE from the database (sync 287): the
          library lives in the wild_videos table now, not in
