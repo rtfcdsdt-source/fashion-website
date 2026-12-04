@@ -10488,12 +10488,35 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          the All view renders it exactly as built — and only
          the Movies arrangement is shuffled, separately,
          by the per-visit shuffle above. */
+      /* Sync 306 (Shiva: "orange wale button ko dabane par
+         kuchh bhi nahin hota hai, bahut time lagta hai"):
+         asal bimari — poora feed (6,880 cards) EK SAATH
+         banta tha; phone ka processor kai second ek hi
+         kaam me fansa rehta, aur usi beech dabaye tap ka
+         number hi nahi aata tha. Ab feed TUKDON me banta
+         hai: 250 cards, phir phone ko saans (setTimeout 0)
+         — tap aur scroll har pal chalta rehta hai, baaki
+         cards peeche-peeche bante rehte hain. Ek taiyaari
+         chal rahi ho to nayi taiyaari kataar me lagti hai
+         (Again), ek ke upar ek nahi chadhti. */
+      var rvRebuildGen = 0;
+      var rvRebuildBusy = false;
+      var rvRebuildAgain = false;
       function rvRebuildFeed(){
+        if (rvRebuildBusy){ rvRebuildAgain = true; return; }
+        rvRebuildBusy = true;
+        var gen = ++rvRebuildGen;
         /* the adds below are replayed with the relayout
            suspended; the mixed flow is laid out once, at
            the end, from the finished order */
         rvFlowSuspend++;
-        rvOrder.slice().forEach(function(card){ card.remove(); });
+        /* Sync 306b: purane cards abhi DOM me hi rehte
+           hain — nayi taiyaari peeche banti hai, aur
+           badlaav sirf finish par hota hai. Isiliye
+           taiyaari ke beech me bhi purana feed dikhta
+           aur tap hota rehta hai; khaali screen kabhi
+           nahi aati. */
+        var oldOrder = rvOrder.slice();
         rvOrder = [];
         /* the old Movies shuffle names cards this rebuild
            is discarding; it is rebuilt fresh at the end */
@@ -10505,78 +10528,112 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvDilCardEl._rvZone = "big";
           rvOrder.push(rvDilCardEl);
         }
-        rvOrderedBuiltinRecs().forEach(function(rec){
-          rvBuiltinCards[rec.ytid] = rvAddVideoCard(rec.src, rec.type, "", "", rec.url, rec);
-        });
-        /* the MOVIES library (see the CATEGORIES block
-           below): permanent wide 16:9 full movies, built
-           into the feed right behind the dance library —
-           the category filter decides when they show */
-        rvAllMovieRecs().forEach(function(rec){
-          rvAddVideoCard(rec.src, rec.type, "", "", rec.url, rec);
-        });
-        /* the CARTOON library (see the CATEGORIES block
-           below): permanent wide 16:9 cartoon episodes, built
-           into the feed right behind the movies — the
-           category filter decides when they show, and every
-           card carries its episode title under its thumbnail */
-        rvAllCartoonRecs().forEach(function(rec){
-          rvAddVideoCard(rec.src, rec.type, "", rec.title, rec.url, rec);
-        });
-        /* the WILD EXPLORE library: permanent wide 16:9
-           documentary videos behind the cartoons — the
-           category filter decides when they show */
-        rvAllWildRecs().forEach(function(rec){
-          rvAddVideoCard(rec.src, rec.type, "", rec.title, rec.url, rec);
-        });
+        /* saare records ek kataar me — kram pehle jaisa hi:
+           builtins, movies, cartoons, wild, shared, saved */
+        var jobs = [];
+        rvOrderedBuiltinRecs().forEach(function(rec){ jobs.push({ k: "b", rec: rec }); });
+        rvAllMovieRecs().forEach(function(rec){ jobs.push({ k: "m", rec: rec }); });
+        rvAllCartoonRecs().forEach(function(rec){ jobs.push({ k: "c", rec: rec }); });
+        rvAllWildRecs().forEach(function(rec){ jobs.push({ k: "w", rec: rec }); });
         var ordered = rvOrderedSharedRecs();
         rvSharedShownKey = ordered.map(function(r){ return r.sid; }).join(",");
-        ordered.forEach(function(rec){
-          rvSharedCards[rec.sid] = rvAddVideoCard(rec.src, rec.type, "", "", rec.url, rec);
-        });
+        ordered.forEach(function(rec){ jobs.push({ k: "s", rec: rec }); });
         rvSavedVideos.slice().forEach(function(rec){
           if (rec && rec.src && (rec.type === "youtube" || rec.type === "instagram")){
-            rvAddVideoCard(rec.src, rec.type, rec.channel || "", rec.title || "", rec.url || "", rec);
+            jobs.push({ k: "u", rec: rec });
           }
         });
-        rvFlowSuspend--;
-        rvRelayout();
-        if (rvPromotedDil && rvDilCardEl && !rvDilRemoved && rvDilCardEl._rvZone !== "big"){
-          rvRearrange(rvDilCardEl);
-        } else {
-          var pb = rvPromotedBuiltinCard();
-          if (pb && pb._rvZone !== "big") rvRearrange(pb);
-          else {
-            var pc = rvPromotedSharedCard();
-            if (pc && pc._rvZone !== "big") rvRearrange(pc);
+        var idx = 0;
+        function addOne(job){
+          var rec = job.rec;
+          if (job.k === "b"){
+            rvBuiltinCards[rec.ytid] = rvAddVideoCard(rec.src, rec.type, "", "", rec.url, rec);
+          } else if (job.k === "c" || job.k === "w"){
+            rvAddVideoCard(rec.src, rec.type, "", rec.title, rec.url, rec);
+          } else if (job.k === "s"){
+            rvSharedCards[rec.sid] = rvAddVideoCard(rec.src, rec.type, "", "", rec.url, rec);
+          } else if (job.k === "u"){
+            rvAddVideoCard(rec.src, rec.type, rec.channel || "", rec.title || "", rec.url || "", rec);
+          } else {
+            rvAddVideoCard(rec.src, rec.type, "", "", rec.url, rec);
           }
         }
-        /* sync 221: the last tapped card (any kind — cartoon
-           episodes included) is restored to the big frame by
-           its saved key; the feed order itself stays fixed */
-        var rvFrameKeySaved = null;
-        try{ rvFrameKeySaved = window.localStorage.getItem(RV_FRAME_KEY); }catch(e){}
-        if (rvFrameKeySaved){
-          for (var fk = 0; fk < rvOrder.length; fk++){
-            if (rvVideoKey(rvOrder[fk]) === rvFrameKeySaved){
-              var frec = rvOrder[fk]._rvRecord;
-              if (frec && (frec.movie || frec.cartoon || frec.wild)) rvRearrange(rvOrder[fk]);
-              break;
+        function finish(){
+          /* purane woh cards jo nayi taiyaari me nahi
+             hain, ab hata do (Dil jaisi saajhi cheez
+             nayi kataar me hai, woh bach jayegi) */
+          oldOrder.forEach(function(card){
+            if (rvOrder.indexOf(card) === -1 && card.parentNode) card.remove();
+          });
+          rvFlowSuspend--;
+          rvRelayout();
+          if (rvPromotedDil && rvDilCardEl && !rvDilRemoved && rvDilCardEl._rvZone !== "big"){
+            rvRearrange(rvDilCardEl);
+          } else {
+            var pb = rvPromotedBuiltinCard();
+            if (pb && pb._rvZone !== "big") rvRearrange(pb);
+            else {
+              var pc = rvPromotedSharedCard();
+              if (pc && pc._rvZone !== "big") rvRearrange(pc);
             }
           }
+          /* sync 221: the last tapped card (any kind — cartoon
+             episodes included) is restored to the big frame by
+             its saved key; the feed order itself stays fixed */
+          var rvFrameKeySaved = null;
+          try{ rvFrameKeySaved = window.localStorage.getItem(RV_FRAME_KEY); }catch(e){}
+          if (rvFrameKeySaved){
+            for (var fk = 0; fk < rvOrder.length; fk++){
+              if (rvVideoKey(rvOrder[fk]) === rvFrameKeySaved){
+                var frec = rvOrder[fk]._rvRecord;
+                if (frec && (frec.movie || frec.cartoon || frec.wild)) rvRearrange(rvOrder[fk]);
+                break;
+              }
+            }
+          }
+          /* the Movies-only per-visit shuffle (see
+             rvShuffleMovieOrder above): the promotions are
+             restored by now, so the newest movie this shuffle
+             pins to the Movies big frame is the right one —
+             and the fixed order itself, Dil at its head and
+             the newest video at its tail, is left untouched
+             for the All view */
+          rvBuildAllMix();
+          rvShuffleMovieOrder();
+          rvRelayout();
+          rvSyncEmpty();
+          rvSyncPromoteLayers();
+          /* Aaj ki film wala card purani kataar ka tha to
+             use nayi kataar ke usi video wale card se
+             badal do — warna us par tap bekaar jayega */
+          if (typeof rvDailyCard !== "undefined" && rvDailyCard && rvOrder.indexOf(rvDailyCard) === -1){
+            for (var di = 0; di < rvOrder.length; di++){
+              if (rvOrder[di]._rvYtId === rvDailyCard._rvYtId){ rvDailyCard = rvOrder[di]; break; }
+            }
+          }
+          rvRebuildBusy = false;
+          if (rvRebuildAgain){
+            /* kataar wali taiyaari turant nahi, 400ms
+               thaharkar — data ke tukde lagatar aa rahe
+               hon to sab ikatthe hokar EK hi taiyaari
+               bane, warna bani hui grid ujad kar dobara
+               banti dikhegi */
+            setTimeout(function(){
+              if (rvRebuildAgain && !rvRebuildBusy){
+                rvRebuildAgain = false;
+                rvRebuildFeed();
+              }
+            }, 400);
+          }
         }
-        /* the Movies-only per-visit shuffle (see
-           rvShuffleMovieOrder above): the promotions are
-           restored by now, so the newest movie this shuffle
-           pins to the Movies big frame is the right one —
-           and the fixed order itself, Dil at its head and
-           the newest video at its tail, is left untouched
-           for the All view */
-        rvBuildAllMix();
-        rvShuffleMovieOrder();
-        rvRelayout();
-        rvSyncEmpty();
-        rvSyncPromoteLayers();
+        function step(){
+          if (gen !== rvRebuildGen) return;
+          var end = Math.min(idx + 250, jobs.length);
+          for (; idx < end; idx++) addOne(jobs[idx]);
+          if (idx < jobs.length) setTimeout(step, 0);
+          else finish();
+        }
+        step();
       }
       /* fetch the shared list when the reels view opens.
          ANY failure — offline, server not configured yet,
