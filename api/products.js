@@ -198,6 +198,48 @@ async function insertCartoonVideos(connString, list) {
   return added;
 }
 
+// ---- Movies (sync 289) ----
+// Same migration as Wild/Cartoon: the 2,847 films live in the
+// movie_videos table now, grouped by genre code. Movie cards
+// never carried titles in the file (ids only), so the table
+// holds just (genre, ytid). GET returns the whole library;
+// growth goes through committed batches in movie-batches.json,
+// applied once each via movie_grow_log.
+const MOVIE_CODES = ["H", "A", "C", "R", "T", "D", "S", "F"];
+let MOVIE_BATCHES = {};
+try {
+  MOVIE_BATCHES = require("./movie-batches.json") || {};
+} catch (e) {
+  MOVIE_BATCHES = {};
+}
+
+async function insertMovieVideos(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 5000).forEach(function (s) {
+    if (!s || MOVIE_CODES.indexOf(s.g) === -1 || !YTID_RE.test(s.id || "")) return;
+    clean.push({ g: s.g, id: s.id });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 2;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ")");
+      params.push(s.g, s.id);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO movie_videos (genre_code, ytid) VALUES " + values.join(",") +
+        " ON CONFLICT (genre_code, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -229,6 +271,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS cartoon_videos (seq SERIAL PRIMARY KEY, show_code TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, UNIQUE (show_code, ytid))",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS movie_videos (seq SERIAL PRIMARY KEY, genre_code TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (genre_code, ytid))",
       []
     );
 
@@ -429,6 +476,69 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM cartoon_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Movies: whole library (public) ----
+    if (req.method === "GET" && action === "movies") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT genre_code, ytid FROM movie_videos ORDER BY seq ASC",
+        []
+      );
+      const genres = {};
+      MOVIE_CODES.forEach(function (c) { genres[c] = []; });
+      rows.forEach(function (r) {
+        if (genres[r.genre_code]) genres[r.genre_code].push(r.ytid);
+      });
+      send(res, 200, { ok: true, total: rows.length, genres: genres });
+      return;
+    }
+
+    // ---- Movies: apply a committed batch (once per batch) ----
+    if (action === "movies-grow") {
+      const u6 = new URL(req.url, "http://localhost");
+      let batchId = u6.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = MOVIE_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS movie_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM movie_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertMovieVideos(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO movie_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM movie_videos",
         []
       );
       send(res, 200, {
