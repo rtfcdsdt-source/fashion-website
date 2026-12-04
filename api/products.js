@@ -682,85 +682,81 @@ module.exports = async (req, res) => {
     // saari libraries ek hi call me — 7 alag calls ki jagah
     // ek, taaki sab data ek saath aaye aur feed ek hi baar
     // bane. Har section ka shape uske apne GET jaisa hi hai.
+    // Sync 301: do packet — part=core (All + Hindi gaane,
+    // chhota ~84 KB, sabse pehle) aur part=rest (baaki
+    // categories); part na ho to sab kuch ek saath. Saari
+    // queries ab EK SAATH (parallel) chalti hain, ek ke
+    // baad ek nahi — server ka samay bhi kam lagta hai.
     if (req.method === "GET" && action === "all") {
-      const wildRows = await neonQuery(
-        connString,
-        "SELECT chan, ytid, title FROM wild_videos ORDER BY seq ASC",
-        []
-      );
-      const channels = {};
-      WILD_CHANS.forEach(function (c) { channels[c] = []; });
-      wildRows.forEach(function (r) {
-        if (channels[r.chan]) channels[r.chan].push({ id: r.ytid, title: r.title });
-      });
-      const cartoonRows = await neonQuery(
-        connString,
-        "SELECT show_code, ytid, title FROM cartoon_videos ORDER BY seq ASC",
-        []
-      );
-      const shows = {};
-      CARTOON_CODES.forEach(function (c) { shows[c] = []; });
-      cartoonRows.forEach(function (r) {
-        if (shows[r.show_code]) shows[r.show_code].push({ id: r.ytid, title: r.title });
-      });
-      const movieRows = await neonQuery(
-        connString,
-        "SELECT genre_code, ytid FROM movie_videos ORDER BY seq ASC",
-        []
-      );
-      const genres = {};
-      MOVIE_CODES.forEach(function (c) { genres[c] = []; });
-      movieRows.forEach(function (r) {
-        if (genres[r.genre_code]) genres[r.genre_code].push(r.ytid);
-      });
-      const gymRows = await neonQuery(
-        connString,
-        "SELECT fit, ytid FROM gym_videos ORDER BY seq ASC",
-        []
-      );
-      const gymOut = { tall: [], wide: [] };
-      gymRows.forEach(function (r) {
-        if (gymOut[r.fit]) gymOut[r.fit].push(r.ytid);
-      });
-      const trailerRows = await neonQuery(
-        connString,
-        "SELECT fit, ytid FROM trailer_videos ORDER BY seq ASC",
-        []
-      );
-      const trailerOut = { tall: [], wide: [] };
-      trailerRows.forEach(function (r) {
-        if (trailerOut[r.fit]) trailerOut[r.fit].push(r.ytid);
-      });
-      const feedRows = await neonQuery(
-        connString,
-        "SELECT pool, ytid FROM feed_videos ORDER BY seq ASC",
-        []
-      );
-      const feedOut = { tall2: [], tall: [], tsd: [], tsr: [], ncs: [] };
-      feedRows.forEach(function (r) {
-        if (feedOut[r.pool]) feedOut[r.pool].push(r.ytid);
-      });
-      const hindiRows = await neonQuery(
-        connString,
-        "SELECT ytid, title, artist FROM hindi_songs ORDER BY seq ASC",
-        []
-      );
-      send(res, 200, {
-        ok: true,
-        wild: { ok: true, total: wildRows.length, channels: channels },
-        cartoon: { ok: true, total: cartoonRows.length, shows: shows },
-        movies: { ok: true, total: movieRows.length, genres: genres },
-        gym: { ok: true, total: gymRows.length, tall: gymOut.tall, wide: gymOut.wide },
-        trailers: { ok: true, total: trailerRows.length, tall: trailerOut.tall, wide: trailerOut.wide },
-        feed: { ok: true, total: feedRows.length, pools: feedOut },
-        hindi: {
+      const part = new URL(req.url, "http://localhost").searchParams.get("part") || "";
+      const wantCore = part === "" || part === "core";
+      const wantRest = part === "" || part === "rest";
+      const none = Promise.resolve(null);
+      const qr = await Promise.all([
+        wantRest ? neonQuery(connString, "SELECT chan, ytid, title FROM wild_videos ORDER BY seq ASC", []) : none,
+        wantRest ? neonQuery(connString, "SELECT show_code, ytid, title FROM cartoon_videos ORDER BY seq ASC", []) : none,
+        wantRest ? neonQuery(connString, "SELECT genre_code, ytid FROM movie_videos ORDER BY seq ASC", []) : none,
+        wantRest ? neonQuery(connString, "SELECT fit, ytid FROM gym_videos ORDER BY seq ASC", []) : none,
+        wantRest ? neonQuery(connString, "SELECT fit, ytid FROM trailer_videos ORDER BY seq ASC", []) : none,
+        wantCore ? neonQuery(connString, "SELECT pool, ytid FROM feed_videos ORDER BY seq ASC", []) : none,
+        wantCore ? neonQuery(connString, "SELECT ytid, title, artist FROM hindi_songs ORDER BY seq ASC", []) : none,
+      ]);
+      const bundle = { ok: true };
+      if (qr[0]) {
+        const channels = {};
+        WILD_CHANS.forEach(function (c) { channels[c] = []; });
+        qr[0].forEach(function (r) {
+          if (channels[r.chan]) channels[r.chan].push({ id: r.ytid, title: r.title });
+        });
+        bundle.wild = { ok: true, total: qr[0].length, channels: channels };
+      }
+      if (qr[1]) {
+        const shows = {};
+        CARTOON_CODES.forEach(function (c) { shows[c] = []; });
+        qr[1].forEach(function (r) {
+          if (shows[r.show_code]) shows[r.show_code].push({ id: r.ytid, title: r.title });
+        });
+        bundle.cartoon = { ok: true, total: qr[1].length, shows: shows };
+      }
+      if (qr[2]) {
+        const genres = {};
+        MOVIE_CODES.forEach(function (c) { genres[c] = []; });
+        qr[2].forEach(function (r) {
+          if (genres[r.genre_code]) genres[r.genre_code].push(r.ytid);
+        });
+        bundle.movies = { ok: true, total: qr[2].length, genres: genres };
+      }
+      if (qr[3]) {
+        const gymOut = { tall: [], wide: [] };
+        qr[3].forEach(function (r) {
+          if (gymOut[r.fit]) gymOut[r.fit].push(r.ytid);
+        });
+        bundle.gym = { ok: true, total: qr[3].length, tall: gymOut.tall, wide: gymOut.wide };
+      }
+      if (qr[4]) {
+        const trailerOut = { tall: [], wide: [] };
+        qr[4].forEach(function (r) {
+          if (trailerOut[r.fit]) trailerOut[r.fit].push(r.ytid);
+        });
+        bundle.trailers = { ok: true, total: qr[4].length, tall: trailerOut.tall, wide: trailerOut.wide };
+      }
+      if (qr[5]) {
+        const feedOut = { tall2: [], tall: [], tsd: [], tsr: [], ncs: [] };
+        qr[5].forEach(function (r) {
+          if (feedOut[r.pool]) feedOut[r.pool].push(r.ytid);
+        });
+        bundle.feed = { ok: true, total: qr[5].length, pools: feedOut };
+      }
+      if (qr[6]) {
+        bundle.hindi = {
           ok: true,
-          total: hindiRows.length,
-          songs: hindiRows.map(function (r) {
+          total: qr[6].length,
+          songs: qr[6].map(function (r) {
             return { id: r.ytid, title: r.title, artist: r.artist };
           }),
-        },
-      });
+        };
+      }
+      send(res, 200, bundle);
       return;
     }
 
