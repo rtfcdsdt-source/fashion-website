@@ -4065,6 +4065,7 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         rvFetchMovies();
         rvFetchGym();
         rvFetchTrailers();
+        rvFetchBuiltins();
         if (typeof rvFetchActionStats === "function") rvFetchActionStats();
         /* the logo greets the visitor at the exact spot it was
            last dropped, never back at the default corner */
@@ -7517,128 +7518,13 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          one-time hqdefault fallback), only newer: in the
          vertical pool they come FIRST, ahead of the original
          114 — see RV_VERTICAL_POOL_IDS below. */
-      var RV_BUILTIN_IDS_2 = ["5VhmJaKV10c", "LzST60jfLEc", "m7AD2GKqI10", "4ar4bwuJwLo", "HSHgzLLpy3s", "rAKo3aIG02o", "ogI5TbcTD88", "K4rPsE6BxrA", "ld7jhXFXagA", "LFUdr9hy6s4", "OCOYWpMT5T4", "KbzRz93XavU", "Acp9mlZlUGE", "famLXfofJps", "Hn0tARm8jOE", "tQ-D1u0O8mE", "cg3kA7MXLmE", "fB6pofm4klQ", "VTajQwjr9Bw", "YRHXudxV9kI", "t9lqWujqAfQ", "SGEjtZ5oWkg", "BoQX2Fw3ReU", "57otpwrVgJA", "NUAdA4IbQck", "eCIHJ6qEweE", "nSFSOQQgDrY", "yeVnS9x56kU", "pvT3ws99Ayw", "Ff2RIYkUzjQ", "xqSufMfIXRc", "MDOfmjLPUJo", "CcpxHZ7Tl3Y", "m2OLR7ko7nE", "HmOvOrFd658", "G9_Tp-Oy4mM", "iaFB-Cl_tAk", "P7kyy5QqeE4", "nP-LUMeIioI", "URCDHf0sEeo", "MDDUAx0YGKU", "h3aiALw-8Pc", "qDuMjzL5ldY", "fBQnucV7Ngk", "HvCKK4e4DHc", "FmHz0PadkLw", "r2o-pfojj1k", "AHd_W9VOTRM", "yEligm00crM", "lEaGP6zXVOc", "1J3Wzxp-RO4", "ULnT8BTly8E", "2aGSGCpy2O0", "wB4yaZcHTf8", "shm7uo_GNk0", "ySpk055rvYU", "4i3d-ppP6Dc", "f4ZTU1IT5Dk", "laDs7RhgGJo", "HhsikGVI5iY", "wQrhINZd6ro", "kKSObn4_TEU", "jUjaOqdNOw4", "dD9gkU4m_fA", "JUzC1ZXo590", "3ooVWEFyea8", "dunn9X_bF-k", "CngzgdKc6DU", "jve25EwLGp8", "hfG0rGoO5HQ", "h7s1hbwFzWc", "kI7I-vEUyrY", "IC0tq6n1zkY", "piSwPc3JhJw", "PiSFK_1QTvU", "vTBEcyBP19s", "jbbGQO3Pvzo", "3w-kwwc5IvM", "QipNSo9hn6k", "2us4QuWal5g", "RtaswdBr7zc", "2PUXz7Q4Zf4", "kQswy_RkKws", "KuVNOq4Ouj8", "2wwViQdIrrs", "cQVFFY_IAkk", "M3KemUYcUjg", "M2VCitTylVk", "rHggUYLro-I", "dvd5LhbhNP4", "bIctfX7Erz0", "NHHLjC497GQ", "13gjZCo6_8E", "3k1uH0o8tCc", "GWV7vgAv4Ro", "wTpenCgIWrQ", "qV6LKeC7M-4", "EzUvOncFDHY", "Uo0eKQj9_qw", "qZRSRVDX4Y4", "Jx4Y_3n6JOQ", "7JnHSSinL4g", "2TU-tYecrRA", "JQ8jdUdrADg", "sDtLXbTMTWg", "uRKvPbbDaJk", "1EUHBW98PPY", "DFJOP2IACfk", "LI6omCOolxA", "hZzy3EoDdjA", "yKyufDLFFIs", "OpIeLBIjQxU", "1Ymr2B4k-_s", "fMBdesCTjUw", "HH1Y1n_Jf0o", "7i5mDyC1yfw", "n0cP8keDBGM", "fqNX7AsfHKs", "0Wr9C3UAoMw", "v_q7YpzQjCQ", "WmczluTw800", "h1pXtfUTKFQ", "6mqH-9p81rU", "JT20NzHoJDE", "DAUcVPJc-Qc", "z9EyWeLLACY", "apAvTtHEuFs", "gMIAsZyvejU", "_Oe0P_X1Rdo", "zMvxVkgiNKU", "f2lSuAPwBvg", "Sutx5dLq2k4", "MryjQm47_nA", "ng6zeZZjGCQ", "LEd1PyvWwIg", "rt5lgh8sg2A", "vZQa62LLyUI", "CqVEQjNF9fk", "IUw3B7wvUyE", "O9okP9NINgY", "dMDd_lQAWjk", "rHtD57dnC7Y", "xN2xsR99-us", "RXf8Xs6FpMA", "byCSA6kyJzU", "fipeAusFYAw", "U275YpOWobk", "kScfW5p1JKk", "-CTJZd6O3C8", "-GYdEjitCyc", "SW2kgm-ckC0", "20pfk7UOj7g", "hlyqtKLEZtA", "HtSxxJWwsM4", "2RTiRLGeG9s", "LlcxVCvYr1g", "QQpIdsqoXA8", "faTAb4YfZog", "rSwnW8KScbM", "1Q-L36KFi3Q", "980Mw4JeCG0", "3RxPWOLj-Lg", "9JVCabC_2OY", "LmMVNSS9KGA", "NiWH2xc3BCY", "mWQGrkm86Ps", "VIlmxLNbC4U", "mwckOHPJ-Gc", "QmPoep6gmL4", "MDGFiDRJ2AI", "-nu0wCBhtog", "BI0rJkfvfb8", "oj-lRCem6dY", "5gaDTcU4jrU", "FrUA0-4_8L8", "CIPE4wPj5M4", "ZISfBpKY_Fo", "Q5OPXltC6L0", "Caks0lZEoqY", "eQ7XZ_JZlqs", "3-YzkO4du78", "9W5tiYLRyy0", "bvWhmUPfeac", "0hFt0H7Of-4", "Cz1RRCtSD2I", "i904SSShITo", "q1hDThg8rQs", "MDhnfH5niBc", "VixLUM6B3SM", "4e7bvktVBXQ", "FpblmbG-RIA", "Q9J8oVaS4Tk", "IpPmtnsgEVE", "fFqH1tkO7Tk", "-VHX9Y75W30", "jxXiMwfDToI", "PByImjIsQZk", "YDoTa5lNKf4", "plV6jjNksls", "7c4gSTeGzQw", "nPlkhtVrqOU", "nYzlKf-_ss8", "Zw-Y3eINsvY", "RauBid7gq_s", "_BGs1oBN1_Q", "zk8EQxupWVE", "ddOmOpRJ748", "Jey8Xf674yo", "EoJsVQtEjko", "B-ZZmsndOJQ", "DFkiTzLWncw", "5hnp4P5L6y8", "-G10WIsH50k", "3aBjOZ_0zt4", "VEjH-zCBU-g", "Qt3HB55TYw0", "93-cZHOHajc", "lXW-fh9hDyw", "dwL-pO-kHYg", "qIUodq7gk7A", "OsfZRDvQKkc", "Rl4koobc3H0", "Iap94Z9nMpQ", "3JKwhvR2D0w", "PLQKqxlD46s", "1QXStXJAbZU", "Oh0mvwyghwE", "jFJzCODStOQ", "qvICMIqocAk", "09K0H5eV5kg", "LRkAQgkcw00", "x6BoT5RWzUc", "P4Z5L18ZmNE", "wwvofPJtagU", "cGzkRDX1K90", "F-50I-I28Iw", "R0i2r5Noa8M", "-_SXC9e343s", "ZciJ2o98EC4", "cVt5A-1C23g", "Kj7KHmInL5U", "Rv9BSDsaEY8", "J3cMAlKQYoI", "ek3XXfYWEM4", "aGRpdv6BNVE", "JcbD0r26E4I", "rkkApJN_5Rk", "JqA2osJUWWk", "eQaE595RtpI", "AiSA_J7qhf8", "cI6tnGg76bw", "v7i1i6j4t2Y", "h8lzEtxHyZo", "UM6QUl28FZc", "yz4b9dYv9d0", "eULVasm0p74", "zxCvPQXyMsQ", "OuPmj2PSOMg", "Av-joFDN5aY", "JjjtIfqk804", "IaGAY-4HkpQ", "BF6nTY3XFiI", "_rMb-mYLWiw", "nNHWkIJiL44", "yGuoERlqH8Q", "q7yJ4ik7A50", "kuf80eYCor8", "uDJQKwpL0cQ", "UDGQiCmRxnE", "wvh2kPtqNQs", "gdQFSn2Jscw", "0ptPg2R7u_M", "rr8lRrFDB8k", "P2NoMAiK-Q4", "bYNlxh_5Y_0", "9EapT1z6Ivo", "vR8nXTsuvQM", "zjJrCFECioE", "Hj77ApAv8Mg", "okSFFBwDHkY", "YUmVoSL9A5Y", "3kJ6waOsb7k", "GN5GHTyhtks", "8LUZc_Ydk9M", "S7mlLYnySxw", "TRC2ccFdKy0", "vEfMAzzHs_Y", "Xxt2x3GkI-M", "8uSS3ZwgL7s", "O38A1YuIhP4", "OcEuvARdYrk", "T58RCZw9FLo", "P2jmi89ORgg", "nGLTr4VVuQw", "Al1eqQT07DU", "Lq0EhSZAHAk", "qxvhmFVh7RE", "l4_As2iAr44", "I6e2Gv9TMM0", "3GEbgobfxHM", "MeoZOixdJec", "Sx99JIA0-pY", "pNsSI_UHu2o", "7_oo7s9NzxQ", "41_mfbEMzDQ", "DWtoADxWhgA", "CzqidXw_R_Y", "7bdU9oCOFAk", "YFsoPRva3VY", "v_3Y4N34uvo", "aEMyMCGhv0E", "6QXOv6ra9tY", "FSBYjC6ME8Y", "FLjCteRvsoo", "rDCHnlmP6P0", "9trAP3WBbC4", "2rFouOfaX60", "OiuJSPoxxqU", "YSolFc_6XI0", "prfJ4dwcdYw", "fZyYsDEff3E", "3q7080kuHKk", "V1-q1trhoJo", "7m2wyPOv1nQ", "081SUhM0yiU", "RJXpc3viLjE", "kTsr-2JIGCI", "ayINVCKaNNM", "Ifmk72XV0bw", "KzVuW_RNbUY", "FuI3ewFtlrA", "xb8rRzEwzVY", "NADIhqbYG7s", "xino3KIcZ-A", "jf50w-wkPoA", "-4-P1PLoPwM", "y3yIU982CqI", "SjxCgY1yLBM", "JQcZVJWlulU", "HjKLVaUGHSs", "bZfJyflHx3I", "PrffRxlKoC8", "WCFqFWCd7Tw", "RU5B49VlV1M", "7q7mBsOsqSI", "RQuAuQ5ht3o", "Zzd_vLAOwKM", "hTsTnV_L9uw", "ZN4vYQnp-2c", "3ngmBjMF0pU", "3z5HBTw_eLw", "8ySKT1TdaaM", "T1H6aZwDavo", "EQ6GvhJJu48", "8IaKH9lxWGI", "wKR4Ipv7Vzk", "HkLCpSaLp08", "bsovD7stSvs", "hd3f8s46z5Q", "SUlpwnpO6dI", "9o7yNKNw6Tw", "ZyG7HjSTbVw", "ueDT7P-wsBU", "_jrTpmri314", "H9rfgwWnvIQ", "ixTb4WsthCw", "N9NgxW0oG58", "_Sks4se3pJA", "R4R0DS9clUY", "l_ZEpayXZXw", "Ki6T-y7kNos", "jSxBMAP9574", "7p07ZkvllVA", "Y3oeBPek51w", "zarME69LBmA", "GZsREeI_W2A", "HNeHo829NJ8", "8v537pVNNHI", "tlO9tVkoeaw", "XhOqL4QuOMY", "kvdBUisKFPY", "Uzj8x8h6J2U", "sjjMkEP4dgg", "PiLD9sXeac4", "_Bz1NZ4XbDM", "P-1DbkZr3go", "Xi1JxnWgJuM", "iB8vsRCA58c", "o8WHob_OE2k", "Yl-jWykeUvU", "9-xgqd8t2NA", "F4Uo-Ozz3jE", "RmdPEAXrDlQ", "nI35TouYv18", "y8bBW0rJFPk", "focZl4Ukz9Q", "ZixjwgBFzIo", "rEIsp2y4MW0", "2wq4yJJWuAI", "ITBlxpP3eNA", "Fs_TKTJK5vw", "xlKLuxNv6qU", "Sc3a4Fs6f7c", "IsvXzI-TVeU", "wx-v454mOEk", "uRE2RYWVRUE", "d4QtCgpwrdw", "3T1L8yHXPtQ", "PW1M_xJsnWw", "viH-uE5-Dr0", "R4Ba2mp7_zE", "ho_4sbCCH1E", "mHkQGwyFc9Y", "RyP97lja_BI", "Nw0F73mzR30", "QekVC1tivw0", "8NohjdMW7TU", "eXnEjevYAPo", "VqDqUXK9_kY", "1tERqCw3q9U", "3AQyKzbC1po", "UpDZ41BbBnk", "5rxfHqTNOJo", "eErGo0UAJKI", "ulu12iKmVno", "oEUkOnRbmCg", "NMIZIX8NTMc", "fUhtKarJIvA", "mNaJ5-BVfQg", "bPWlggyMqkM", "2Ds_z7-VSrc", "PCF0Kc83DdM", "sFPZktFTgLY", "yj0MFgDT-j0", "QvvLyuc8T9A", "f80fs13BR9o", "tgOQlzCqc0M", "grPbxgjoWJg", "htTPpszQHK4", "46QeWkH2xn0", "I17TrS3s4_U", "fuCoOHm1VoU", "819F6IkMEqw", "Qdh4pJWOJoI", "ayeh4wuJXpc", "CecUixWof3s", "8S1skfHZY2M", "MUkOnNlTWR4", "TuCeeGNb8jE", "TFrVBf_kPYY", "YMt-NkhKWFI", "R0FW1zul7sc", "vdO5AJU5mA8", "dTzLVZiJxIE", "7GBm5rbr50U", "O5ChauYiStk", "0uYCIVNWqVM", "ssUu066lZ5s", "9CRB8FTsErs", "kl5wttu8by4", "Jz0oued3850", "r37TlXl-Yx4", "DbhVGlwJMi0", "5NQCUtmeJg8", "Ne3FMnfgekE", "dT7duVTy4vw", "jC_ML1x1jN8", "yKrD5EXKqPA", "gb5iGJY-bPc", "NDOgCdEkP-I", "m8ndKLDL3Kw", "NiVNtloKrgE", "XxoErwfrxiA", "jLyTmSdAVh0", "TZ1Q9Z0SMGw", "va_uFgMzIZI", "XkAid15G5P4", "k6_awMbPq7M", "PheY56ji1Ok", "CYaR44D1qQc", "eH1amiMG3rY", "bPYnBP50UoE", "Lbhd1DjxWGU", "D359wN9krJE", "uozlNtSezoM", "B-8bNbA9qfo", "VzED5UuQgcA", "vr_vn_Lhg7Q", "Qt_QeCcT2dY", "1BpcKG-YenE", "o4RVk6901FI", "bIj4GGC1qCw", "IYm-n-vwhnw", "AtSctIJ93dk", "wct5gcNaBHk", "4ZmYdGbydCU", "5N2lC0o2IMg", "HYhJDVbrgc4", "TUHGVTFIh1M", "jyZck13Eop4", "PpeYrbOeVqE", "SQ2q0klvWz4", "XEDIwceO70U", "fBe5z4GN3IQ", "XEKplo3xcq8", "1SnX01jJnhk", "gnNIVQMv-jA", "UmOifgmi3gg", "vlBwFtl5xnw", "FhnouagNbkQ", "3BUEgrpA16o", "I1sEGNUSEwY", "5A0Tyb9Pv3c", "HSV5rL-5f68", "IPGJW01JmEY", "ZTNevOuHlpY", "a_Rwd0fcfzk", "LM6aen7eRPI", "EEAJxrK4FIw", "gBH-C84vZ7c", "2WYgD9F0PYQ", "2dvepNoCnCM", "sNkNpT5rtYw", "xvTXaBvlwRY", "dU2rdzit4Ho", "9ZDSD-G1uIM", "h7kR45z3-lw", "OQWtNtIfOzQ", "p3CUUNI4CZo", "FV5-adPdOSw", "0bg4cTc1quU", "r-m8297o5Kk", "NeX8N-vawBQ", "xcr_w7GuNQc", "2hhFM6D-Bjs", "Ci3KmAyZdfw", "Yjsc_YwFp_w", "xTxtLPhO2F8", "ynFPMqsW_R8", "lW8uPC2ERls", "YzS72yS7XHU", "EvhwPKsMWjg", "zN8Vo_2xO-Q", "vq9ecOPbD1U", "XK30g3fw5xQ", "hcPh9wFK5_8", "DwZacP9pkjs", "VILEb3FB0P8", "2dEuMdBiuCE", "dBCf7dQMHmk", "DA3jeCRN7rM", "4Ge7rrpq3Iw", "bzbY2uecX1k", "NYUkIJ-wcCs", "UeF9F5zEwPA", "SpJMR4sGigk", "Ye7g1R7G1pw", "krlnvAG3xR0", "4gT7B3bP4GY", "DKJapME2AZM", "ZG920z709sU", "QvKPKD03k3o", "K2v8AzlBFkw", "KOTOijXNTHQ", "mMeiaE4Sgx8", "bl-PBF2vmxQ", "SvcGjGPjnLM", "MUZiaw8mh34", "b5GF8BAYA2k", "PHejFnrJga0", "ATr83SxYXqM", "NMLY3t9bEuM", "QGp05KQCOOI", "bAM8evayohQ", "p2tZemLoVFM", "zhvoORhU-bk", "hHz9oQ5M-Ok", "uFGEGLsG8AE", "FeNd5FgH6co", "hbxWVi9fPgQ", "6D_9ArtKZs4", "G0y47GW-Pdc", "9qEzSd3H1t8", "QK6N0whAQkg", "ymMgYfIoqbk", "TxeogQ3GCpY", "SzRlGtqDpXo", "TuaGC2Ozuw4", "Bd26E7gJLcY", "05yGLu0xq2w", "jfAVMTqfVhw", "rrTFhjHXPkw", "DLhzA6booqI", "8uBVHLpaZSU", "fH0VAUGuZcI", "fbfxF3AjUG8", "ltI079rW2Kc", "ITXRZzT9I9E", "7VbO0xddfZk", "m3ivL2r16OE", "0X57O8R_Slo", "gbiKGaoNxac", "TllU_oTGUQw", "ZTTgLEQFzVk", "SdPFqxdAdxQ", "x3M6i4hL8VE", "MxoCuDLQuZw", "6O49yXXpa9s", "LQKLxxRUdWs", "5W7UzG93A4g", "0V5S69HV4Es", "7Rkm1114b0s", "HSeNw-xieZQ", "mcTPw0BZ3wY", "mEeGGlpQtj8", "H3oyYVMf6bk", "TPO_lEzBd58", "HZNLMHdKVyQ", "7tLZ7WE3sCg", "CPX6wpyHIws", "R0R0lHxJLz0", "kjnzBNaRtY8", "yI06bOb6eLQ", "3W1HIfe2WFg", "BDlu8jG7qWY", "BZ4RblA0cA4", "i131ryvyZgk", "bHyVoKOw5TU", "ggKPVzlJV8A", "rWyqDsfjvbQ", "JuSAl06YsOQ", "oc67fM-AeOA", "JjVOb8wHVo0", "7KnzFYPy2Hw", "quUOBjMEQkI", "hoIhxCvYf2U", "bWOYtkap6ec", "IYfmcyyg-Uw", "15kR240kpFQ", "WS80Mu00Kos", "aYx5f9tyGEE", "KtKaDQ_p3i4", "xpuDjCf8HVE", "MR4S8AvWoac", "dl7WUlB4MAY", "wIXi_RmptSQ", "yauVEDJ-ub4", "yDWjwQLFs8A", "JX_z7RDUWmE", "XltUSyPl93Y", "rdff8hycRo8", "nyUDKSiNi6k", "NFc2mePlyag", "0N3Yx4VnWOQ", "Szi3jjIeimQ", "qlkO_KSq0Jg", "ZK_RGmTFhOY", "NU8-nsUnAbo", "Md6L5qR0ZFw", "rXoSyB19T74", "UYU3vyiQcrQ", "8kRbs48hJn0", "Z3umK61YqHc", "YItyOrIVrZU", "ejuAGDzR40Y", "W59okie9fe4", "4uJ8BhqKOaQ", "qEmo2Qg_wjM", "BlD8s1EhB_w", "y9lHN4hyFlU", "Zib0FQ8nys4", "LQYLvfDeTdw", "0rdPC0Br5Rc", "R0xRlTyDST8", "PKMDLXjj6zM", "Ogt_YvaOI0I", "nvrxM9ELH_k", "PEUWMzQb9VU", "1kbjII40Cy4", "s64S_qAiqmQ", "sQKYSflnoCg", "AjAph5X8yLc", "e1WGawVd5oM", "M-ofG5r8r3Y", "oozebXfvzeU", "8hRrgJ7jwjE", "WWyIQCMaxQU", "VEX5zpz_ZRE", "6XYjNKzG1ew", "g9DVQbTKbRY", "S4DovQHebHA", "I95kmlZpx1A", "dd1KPNxwhnk", "cPrlA1MhnTw", "-2VtkkTXSdQ", "Hc-bqOcqifQ", "Fa6K_3_vzLk", "Ry6NmprnOtw", "xgKTViQSba8", "6Fwl1gjxkfA", "h-NarZwJyzM", "Js9ICrmZG84", "llVvHukPlzk", "rLJwiCvcfqI", "YwICpdle2Cc", "FM8ffisYFCY", "PKTcQpTtcr0", "4yr7LPIBm5A", "FjFwZ8t5D-I", "BQQTuhEpMFE", "iHQF9Ph1DzQ", "AHnMWcx2gIs", "fsvm4tCZsMc", "QlAT1Rw0Obc"];
-      var RV_BUILTIN_IDS = [
-        "gR9cJfVipkU", "ugHQqJY_i9M", "PvzTQZAOj-E", "PKgNrPQDf1I", "Sbr_DzGHLvE", "8L-r6WlDbNA",
-        "xMmYwTXrW8g", "GcVK_a4wX_A", "W59VTXIYzY0", "9JzeYt2L2Us", "CZp3AkNaTY0", "MHRG-HT-5ZU",
-        "XKbCYG1kuTU", "zlrGJzr_3RU", "FDh951FXb1E", "Va8cMq7I0OY", "O9DtUzL5_RQ", "VqyvIiDPr3g",
-        "XR77fMYgMQk", "FfEGKGt-pZk", "sclUSyLrEYE", "iEF2oIam4M0", "74N19HUc4L0", "FmUpqm1gLdI",
-        "OBA0I52ES50", "fuHvJ7xVAL0", "CyW-nYKLBa0", "gJmbxRcppCw", "ZmY-_cDFawM",
-        "7WFLa-ci54k", "yQUGWo8pLBc", "jJNkrTK4ok4", "Cp6SzjgZuQg", "nLKLu0HQXO0", "0pzI5PoGao0",
-        "Y-2gvxB-FDo", "waiTrmClN0g", "XVYtBX_pdOo", "p9uo-SCnodU", "Rvl2tsks4Ys", "sech5EZKQnM",
-        "nPuMU5dPlgc", "3uoJt8X5jGg", "Mxr3ExdHfN8", "pod5XRkgTaw", "LzWB4-ybO-c", "1TkFt46zrzM",
-        "jbqdqCwOJDo", "QAOK-hmyBxE", "WcBKIj8osoE", "EKPF4ChCw6A", "SMlLdbWkEN4", "Wzf-JFVh0kM",
-        "h6mMnL2XmDw", "a4xIadbWqYY", "px0U1YEYkaU", "8L6PEl6uY0Y", "43fuHQr0GWw", "awnclFDuxs0",
-        "FqfFYOgdFw0", "9JiSf_f72zE", "N70MaoLdrZg", "ot-sypdnmYA", "g0Uf81Jr1gg", "d70HHZU4zeI",
-        "IbtKHcPssYg", "YFscKxcjfbM", "sg2f5tQ4qRs", "HHXzO1KrxeU", "8EFDoRH9T4g", "UyRTcDdCoGk",
-        "V5DuwSVlRIU", "ZPcbQVVLTQE", "H9zXykLnvkE", "U_ZJtjh82J8", "SkS7KBwhCsU", "84SKgjatRI8",
-        "n875wglxiR0", "YZFesyvKDrE", "h7D41aP3DFk", "FWrCtSgjJSo", "kUKsLPq43aI", "-eWiRtLcPwo",
-        "XCKz4gawPes", "5AqZC7zPuh0", "4erQS2tDdxU", "Wp4dEQqaSoQ", "e8xJuuSd0fs", "f3MMoyA1GCs",
-        "u6IZd5SmH-w", "bu4f3i9eGuo", "rh9tnASbePk", "RQYykWvrp9I", "uPQFwi_1kto", "0eTF7YVX5rA",
-        "GZ3EDQu5hR8", "jZRgOw67nFs", "1R_OHEm2ZG0", "W4acFfrAAEI", "TpZ5shFoNmM", "jr3UDYXO3XQ",
-        "0gi4wVYObk4", "eNYHzS6Ir-s", "rJmfrIhc4Kk", "KBhxCaMnL_M", "XgnJshWLzyE", "8q3JnKtCSJE",
-        "-Df3lcdSjfQ", "Aw2jlVF2ARk", "mieHb3DroWg", "rHTqrmI77OQ", "H0H0SzXUnrw", "AcAayADtFFs",
-        "wHrr76ipRCw", "1pwYO5bT_WE", "Wch4-zm4ujo", "FcOYCHSVf00", "y2xVUPKb4HE", "pO6EY9Bvsjw",
-        "eISNkdg_isg", "JpB3UnSryP0", "MxxJkruVeO4", "-srmXvaabHM", "YqveXA-oQ-Y", "WBI_uFtrAH4",
-        "iThvvymF-5o", "SNN9RusZkq0", "7c3nrW5z3l0", "sBfm_5bdp4Y", "p86eGDMrpBc", "qVv-ifC0czo",
-        "A7Xd8hMoqfU", "65lESAyOuRo", "LVgpBuC6-60", "y9dixFg3_O0", "omfR1E8B4Kk", "j9-qGQb0J24",
-        "5cTtYYjHzVw", "ikcSioU92dg", "F_VvYVQSjvY", "jhIh55CQYn8", "I3G5bfuLXhE", "OX_6_MdDirg",
-        "JUIADSZTPJ8", "Txd63vjVBkY", "tUE8UKto4HQ", "uxoagrzX06g", "1J3DVFvGYHo", "7BGzK-Uoqzc",
-        "ISMWQawJGD8", "4R2PxuPcDkw", "yakYwiLlTrg", "-aBnRdnh2v8", "-_TltMJRPEU", "BaBzuViaGJ0",
-        "ttHyAvC6tbo", "WO7zt6-Qqxk", "yaB3WGv0WAI", "v3ZXOy6Ytqw", "9ZJOwEu-dOo", "o_wIOpoYTME",
-        "f5iwvWo9snc", "B5upHOcQojg",
-        "sovb49o34Ik", "XH9bZHQiY60", "fdh5yowCjLE", "ZckCCbGK1q8", "XSCrJB88eAA", "582KJqRT3G8",
-        "7v6WMNaLwko", "wqljQgQ_4Lk", "U03ceL3G99o", "gsmmm5gcAK4", "Wk99QzXe9ys", "yKhKnWS_vw4",
-        "hm7da8iN6k4", "9kS4PgWNVQ8", "Qnv5aikdgfY", "y7UVlh3kgHg", "JgAab4Gh8IU", "M374f0I0boY",
-        "vq-56Yfp76E", "_WYISgHF-vs", "JSDPeu7xGFo", "yQuZ7V1eH1U", "qZJ3hLHWes0", "PYztVlikfRA",
-        "DcL8UTg-86Q", "Zq-auG9NDoQ", "HJ8aabk9kS8", "dol5x2fXmFM", "9DRB5ez99pU", "p494rUBbUtA",
-        "fpaaR6JVEWY", "AZNbKP3f8gw", "bzOWa958a0Y", "3RC2iZgeWKs", "ahNAoz-KEYs", "cD9FaMmdF3w",
-        "H5Om3s8twfY", "0-jxxYD5LMY", "9dzvhXkaNB8", "p9mL0xusCJE", "DE-geRnir4Y", "E0-v1f17FGo",
-        "T8mzzR9FG5s", "7fbxhSnxY7o", "3KWN4jcT8Bg", "-5SXpSuIQTE", "WHhCYozCCZI", "dZ33KBYjXPA",
-        "h9Y2OgfFdR4", "SIIxXrHr7BY",
-        "Z3YYkJ_rQXM", "buFHidWgdqg", "odQFavtJ9f0", "GxvW28pGg1s", "bvMGigAAtJY", "ABN447kJXCg",
-        "V08JJcDWzgY", "pUze916RPAM", "9sh4r_4_ClI", "5ByG1YYt5pU", "b-iO-jykKgU", "0pBw2ws5LWE",
-        "njJUYwAF5As", "tEDJNKNoHTM", "Cfb95gyO41g", "MTCIWzQs0aA", "GoqssRMr8QU", "G9GUY3FVYPE",
-        "Pub6PpsarLk", "Usjv7uMXSig", "OIlpEpsryLA", "CASiODulcW8", "wnLtgbmHzbw", "xsbAoutfpCM",
-        "UziNZPk-3_Y", "TqcEfBtP-Hk", "XhmCOGZbgVg", "NrHj2-IRqMc", "fnElKDZ522Q", "_Vc-eW426Dw",
-        "3yAQKbM8KxM", "UtdIF2mQF9Q", "u2kN_VEZD-4", "fb74BOAOacY", "fAwu4HlX55I", "SbSoSCviC-E",
-        "8q6K0BDuf2A", "B9nl1nojdb0", "3-jj8R93iDw", "LxgEFk65xRA", "D-p7mcvoiuQ", "do2aAIZ53GU",
-        "JfG9VKdRdCU", "cAIO5r0BSiI", "2Gaf9Jz3Og4", "f_seNRjIeb4", "r1oYxVrdzeE", "lHsup3QlUzE",
-        "r5u8Qchb2R0", "Xtzgkot0g4w",
-        "L5IJ7gjT-U0", "4ZnTlvyvxZ0", "n9vReyN3eY4", "PfY9up3fDYY", "FtQPYM4lnr0", "z2_-HfCKvWk",
-        "OUZTxRta09c", "hL16YY8-5PI", "pujvcJiKOSs", "FCcGQ0JxW1w", "V_xWGF4t7Uw", "XK9y-EIPEwg",
-        "vbuKS3EqL-4", "onnVphmlqls", "xqPCNjKLSXg", "HMlbFT4YVSo", "g2wj3314xbE", "ABs2KsT6Vdo",
-        "Yot7fe4mnfc", "2s4UTaJDgTQ", "jUrGY3UIUk4", "nw6MISOeKow", "jRG4-T3ZfIY", "0j0WgGYzzU4",
-        "5vXMKVp6mYo", "Wi5-rOfFylM", "Z499ecbBhuI", "QP2PjIsbQ84", "0EynmalvxZo", "uJYvvne0jYU",
-        "6pPQd78cRHE", "CVn_wX3KGCY", "ZhnLaF83MEo", "dEX7nXJguuA", "1NeGfe8ge6Q", "MHAnolM8w7U",
-        "Mq7cO-BtCyc", "Kmfw5KZwN_E", "PUw7AYj04BM", "dQ0brhdDhRw", "P_g7Dc3BNKY", "caS1qvYm4ws",
-        "898ijThN50E", "roFDSjMaOZA", "Ac12sJSCEdw", "I3mQ4-WvRgM", "-Id-7__lKZ0", "rguxehtgYzE",
-        "matjzYDWIqU", "Y7g_Mft27Zc", "_c2RrjNDlV0", "UyGGcVLEbmU", "_37WTvohVJw", "zEB3K-AmYU4",
-        "RhFFYfaArDo", "vMrdD4VO8Zk", "INTv694lyjU", "CoPSUW2-t1E", "mNJl0cDvok8", "scAPInJIazA",
-        "TARA0rsu36k", "FpYTJJHmnwA", "mY7NoW1D4Yw", "oA8fZf2fHtU", "Xx-EdJE8poI", "d-7ekEf9TrI",
-        "UTG0jihojUM", "NuqeJZm4gtk", "GCtyoUJz1YI", "vMQ8fz_kMco", "bVbfANVZEwo", "hd0Jg5MwFkk",
-        "ot4GIvtBjc0", "nIoJFzqPdbY", "Y8lTNuaKw2Q", "kpKO0QKW_h8", "5ed_nttqrCk", "J75lApZ_i8Y",
-        "YnTl-vytjp0", "JC4DzxYH8LA", "jSGCQBlghxk", "UMyi20Mlmg4", "yjM_rPW8ekc", "TiL5fumlgNw",
-        "orb5wGg-UQk", "zUDoFqtlpVA", "N1uz1if3G1Y", "gFWOSxeaWgU", "GDFNfG92aHg", "eqIVCyfJDis",
-        "mAhSbZOpdxo", "qk4UihZwc90", "K0LGziKXmH4", "VS6nlq-9xng", "gh9hon3ISNI", "gs_8R4RniZM",
-        "QSePnPpFd14", "GT8Z_i_W1-o", "1pTQRF4hOz4", "x7sbFAbYqco", "cElHtuEdr04", "slarXFx-1sY",
-        "7S1S28z-5IM", "-jKK7h9UU0I", "QV3-UXis6Jk", "y2jnWOCxLqo", "v6OuOnoe4p8", "WgOWdD1jfyI",
-        "986sz4yZrvI", "DiPIQ6DqCgg", "nliv7O2OXc8", "CzzY_yrpEt4", "e439v9g-_Ec", "ajXoctVZILc",
-        "sa-4Gof7Lbo", "aWtYkvbicVI", "obtkH0g8FIE", "kXgA-SHFRWE", "x5B-VRC1l3A", "_Jh4fhhSpKM",
-        "SbDdYJ57Xag", "p17qAbbnzhM", "GsjkgEArAoE", "1L7Gctgnki0", "9Iz9p3XwJ-w", "LmaIJjN7XCg",
-        "UeZABoV_5C8", "cdkg9joDTKI", "Fb5K2khACds", "sLpfdj_KnGE", "9jqWNsEMhEc", "-NdzoRsFklk",
-        "iWVHM9licjc", "7aVdA5saBHs", "0krl8BPCvsk", "VvhjbxqE2-Y", "80G2g3c2xKs", "mStBn7Ay3pQ",
-        "cDI6km7VM_s", "-oHNdfVoeRo", "NWGLirNludg", "qPGhUNd18TQ", "ZVtt2M7KSR0", "bK5lxxdIN4Q",
-        "Ao-JRFdhn7A", "AVh3SDW-XnE", "UES8AXkVItM", "pPTxmB_MEXs", "r5MreEr5zrw", "MiDn0gey9uw",
-        "pxYAVxYRA4w", "xWTlQqP0CpA", "mPXUKOotb40", "SrLE5alak38", "gXJ5oo-saTE", "9G99g9jdBxQ",
-        "JF_janSUsxc", "xZb3IiQkw14", "jU7GkJlDCZQ", "iwymY1auNf0", "JaLL2qGvVp4", "pf0E-23FNEE",
-        "Cv72G8iUbfg", "65jV-fMj-M4", "-MgehTqap-4", "4jHRtbn6oM8", "-DCA-EUNQHI", "qu7zsMTrB0c",
-        "pAgQ_9k_DGY", "EdoFf3loMPo", "XdZ3RmHOpVo", "jX4nuRjzvgA", "BEOgKbvDWrk", "Q1f-JN6WGxg",
-        "T4turET9IWQ", "yi56yavi51w", "9BpKku2kxTs", "dEYpYRxvjVE", "HLH3TxoAY_A", "EWmpyMTR_vc",
-        "B1ckmNJhd70", "Z3DSaIfftqE", "uOZvFNUesIw", "1E-yw8Z0fU8", "L1ZNN2Be474", "sVZhaznA6fM",
-        "_S4qWVZwqB8", "JQNDdrBL2zk", "Rq_dJKy1KI0", "dtJujVKBq0U", "72gWBRD7AUE", "Ohu5OoaFSpU",
-        "Zuh1VIEu5TA", "5sCj_Ah5i1s", "Qe311KfcT0w", "Pr_Wrdn6t3M", "wNBE9c266l0", "Iis4rOXZmIw",
-        "Q8_AB-pveUU", "BkMGyyCAKRg",
-        "YLh-MoIDSEA", "aYPLK4dXTcY", "rWOMV1V-XR8", "P1gFU5P-lC0", "iDFo3eqzbI4", "tgkKgHAeCGo",
-        "NJ2SNKClIc8", "A385Vs1CiMM", "hCFLJiqk2uY", "myLVWJMrjbk", "f3aoSauARCI", "iJpfLp9XNJE",
-        "K7oyvUW5TUE", "FOuDyA0XzK4", "48BLh1c9seQ", "G9vHiGjRSSc", "5A7jq-w4A4U", "CTPROgVlOJw",
-        "GYTnG-0WDvI", "hul49eczvJg", "xIqfQt0xd-M", "sotykm6nGk0", "4iHmOEf3Oiw", "3qqurTI3Kgw",
-        "2nuwjrSZH9M", "DVcUoSgIQBY", "V53tw9ZryfQ", "kBlYXb6IBl8", "UX__L2iw7yU", "z2zgn1QP0PY",
-        "gKTBgd526sc", "u4_6-jDzWws", "nhkRvQCMNng", "vCGBrBsm5ac", "vcIxgWJoG5k", "YkkyG2tA0Gg",
-        "MW_kYk0Z1fY", "P8phCdOH6cM", "8UMeAGANBHE", "tk7GH9fRPYA", "2-BpMCytHDM", "664czrphofg",
-        "mdI3Zv3yiWA", "Xk3lwefZdiI", "wK6QBEr93Eg", "riBcfJFUlEs", "3agVjLHZhZI", "VUPX6bbsvv0",
-        "RBZhOn92ruY", "5KkPwi3oB1M", "wzPotMFGmZk", "eiUVHYOyKpg", "C4aEzDcMv6I", "NuAx3XABaG8",
-        "R_HjmnFKjSA", "SKJYySATT-w", "m228fbZyZHs", "Mi-PGFi7NnU", "RjhORTXlb44", "uewEEjeB-gk",
-        "9KOHRf3mEnE", "ZfNsvMY1EBY", "ba0kGbsdpNg", "ZioJD-wmVjs", "Y7KwZEvSZdU", "UtNvBbjk23c",
-        "PTLfl_ugDuI", "zukxKp5WET4", "mgZYLuKmwiw", "0uXN3Zbyt_0", "CSeHQVG4QNc", "CH8sdV4ZcU8",
-        "eEFwxTVxjYU", "KHy2x0lQBEc", "CUkxm3aV8Gs", "J0B8vfFeaEE", "HxOcDDl4ZMU", "UvOtlEdTJdw",
-        "Q4SoBBGt_48", "en9x7vIaCp0", "zqBQVffwAPE", "U3sAwvWoCq4", "nFSQ8XYhPjc", "z4WUZ4IzVLQ",
-        "SW7w7hJg5C0", "TBovIl2FwqA", "7XNg97NSPdY", "jNhzYWqlOoo", "xT8kfol6qEg", "YEXvtrjqNYE",
-        "e4ycPzJDbmM", "hYs4gpURy8g", "O5KIPCtl5eI", "yLRP6v1kF_8", "cVeBSJ7bEmc", "DPWRzpNpLNo",
-        "JRr51fV9g6I", "EDTRHpTmtcE", "Z-dNOV-xksU", "-TJj-W0Gx3g", "BwJ-rPS3H-o", "lM1BOoVMVWI",
-        "Z8VC3mbzvrQ", "rIaJGcOCXFs", "Pv8rOsktr2E", "OPn7qlyfY9E", "5DTYBGw5dSg", "NSxx-KHoKkU",
-        "LPy_tjdUQhM", "yuB0yWa9rmU", "7mVDGAh5PPE", "nQBAbRiYJV8", "_06LUUXWduI", "3ZK-SUKT3lo",
-        "AmlPJZSyBe4", "yOHFN9aRQcM", "teePCuuK_yM", "LnLAD5aXP3Q", "ZFK5J2-TuBA", "nvUNRn0uAak",
-        "U39YBuV-_eI", "WJ-d2d7fUsk", "ZVnfLxAiVvk", "TNUaUGS7Djs", "DJx0tcvTVHw", "EiKjYKsyeIY",
-        "5l95vL1xhxo", "fr5EUV_yC5o", "TVPEGelhOeM", "YkxU2oz5vsE", "WWLPS4wOEp8", "DeaXuLtajIQ",
-        "1l7Zg7JauMw", "xcZYjGbuP-A", "M7MwR8IRd2s", "Tc6iTDlFzug", "gFRZdGQ2ElU", "3ZPnmkcJv18",
-        "AXVWWB81zsw", "rbIfmtoJxqc", "QdE3lDelHnw", "sA3IewmYd48", "Znns3eFBR5M", "LdkFutV2eu4",
-        "NQ6ewWDQyMw", "e-9Ww-qTj_g", "mh3zQ--d1b8", "Q9hSVVZ4GXY", "sx60YNbKX3Y", "HsXtx8Fe240",
-        "bxNDGVnEgKk", "RDMHtHU3Nlk", "IGbdvTlM6co", "h9m3GwyyQGI", "Mrek5VFTJkw", "Sp-aGGBm58k",
-        "L8eiDbqMgNw", "xgdROlwIT2o", "w1dLDc2K-78", "0h8uehNbWJs", "BlH5hr5r-Gk", "yDxQT0HBlxk",
-        "TOoN_IXaDMo", "8ThInAq8lVc", "luftnaSGg0Q", "d8XqSpPz6zU", "IwztvlVSaBw", "_vY96mf77u4",
-        "7VUWoloshj8", "JIduUfrvx6Q", "mPgfClVB39E", "9rASgKjeS1g", "5ln91XFdumw", "5cv8sixLNZY",
-        "ekv6xj2YShM", "j46mH1Z1E7c", "0xBTzoG94Cs", "1jEvBWesR54", "e1_UdgSwUL8", "ThmQWOHXz34",
-        "NphoZxT-hGg", "OapFMdA4LvE", "oR9t9uHPwsw", "uYZ8Ulynv5s", "K-6DyXwqfZA", "izrHlxSnNzA",
-        "bxnrFMaMFBU", "Fdr30jwMfnI", "JkjDmQ3TDH8", "NCX8vPv9Cu4", "EP_1PRe2vbA", "ZhVqnEZkdrg",
-        "G2xFEUFPoC0", "cFVZq8dVoZ0", "1e9SrsLCcpM", "WNtuR_3Mnbc", "kueYMAipQTQ", "ta7OkHKyJIc",
-        "i3X9eu3B6ac", "uu4e1JIUKpU"
-      ];
+      var RV_BUILTIN_IDS_2 = []; /* sync 292: database se aata hai (rvFetchBuiltins) */
+      var RV_BUILTIN_IDS = []; /* sync 292: database se aata hai (rvFetchBuiltins) */
       /* the vertical pool, in order: the 118 batch-2 Shorts
          first, then the original 114 Shorts in their order —
          233 verticals in all. The weave below draws from
          THIS pool, not from either list on its own. */
-      var RV_VERTICAL_POOL_IDS = RV_BUILTIN_IDS_2.concat(RV_BUILTIN_IDS);
+      var RV_VERTICAL_POOL_IDS = []; /* sync 292: rvBuildBuiltinPools banata hai */
       var RV_BORDER_KEY = "fgReelsBuiltinOrderV1";
       var RV_PBUILTIN_KEY = "fgReelsPromotedBuiltinV1";
       /* ============ T-SERIES SONGS (wide pool, second) ============
@@ -7658,57 +7544,13 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          mixed flow like any wide video, and its facade uses
          the same big maxres thumbnail with the one-time
          hqdefault fallback. */
-      var RV_TS_DANCE = [
-        "n2u81Ujc93g", "f6vY6tYvKGA", "_KhQT-LGb-4", "WIgpmoDBGss", "37GPUFucjxE", "1YBl3Zbt80A",
-        "EEX_XM6SxmY", "6wNFJIbTxNk", "yIIGQB6EMAM", "QDHsMmOvrN0", "D8I2D6VLQQc", "II2EO3Nw4m0",
-        "0WtRNGubWGA", "Jn5hsfbhWx4", "ldAgG1M4qZg", "lxB-ki-qE64", "q_0uF80IZXM", "l75z7FrYRXI",
-        "q2gICJFG6uw", "2kWLyInyjOE", "caoGNx1LF2Q", "PaDaoNnOQaM", "0gtDICWPTyA", "GBVbEaXp060",
-        "VzLG6OqOcn8", "05TA9jNnCdU", "yP9KiFTyBks", "x8F5dz8kv1w", "MXJCnccDLA0", "sYeBnmwiWzA",
-        "zF6sF85yV9s", "Mai3nNAKtd0", "_cPHiwPqbqo", "vjOKuvBjkS8", "xeqJU7PLseg", "GOkJguI8kYc",
-        "ruEQPQX90fI", "p6D8u6lEDjQ", "zE7Pwgl6sLA", "5XjpV9n25Yk", "dv_Qjzca56k", "Vkcki2dRCxM",
-        "_c5B2I5k7KM", "6DfaBq2rVoE", "vhErOKIjzQg", "1xYZeDReUz4", "mXkbWKr5ovU", "FF_RF7mrbkY",
-        "W9mrvDWUR9g", "-ASKgzrmDtc", "gSaaNGMPl_g",
-        "NbyHNASFi6U", "TvngY4unjn4", "NDJ-1FK1c_k", "KhnVcAC5bIM", "XO8wew38VM8", "iX4qQlm-0NY",
-        "k89egJyAlDE", "LfqQ7v0sprY", "xycd6Kgk27c", "lL5bJHRj2yM", "wjk7lV4PwAo",
-        "NTHz9ephYTw", "PV4LMYstfnI", "J1rOfVst-EQ", "xUkroAWdTnM", "75JsfrRP28M", "bTw7tT82W2k",
-        "MXEMx_48G_k", "UKA31XLzsNA", "ow77NqggH-0", "9u-r5W4WVO4", "r03GO2AlNUo", "EkxOXF9J77w",
-        "0VwgpYJ4q38", "-pvt6tQsOqQ", "GvXDq-P1NB8", "zpsVpnvFfZQ", "SD4Z8dlZPd8", "HqUeSjsYLNU",
-        "OzI9M74IfR0", "U3vONIizYG8", "kw2M0zM2pjo", "l4BSJZnEX_c", "gVrCNEiRypk", "slM5s55Jz0k",
-        "qE3DfF66DNA", "iVKEcznDqDg"
-      ];
-      var RV_TS_ROMANTIC = [
-        "BBAyRBTfsOU", "sCbbMZ-q4-I", "IJq0yyWug1k", "hoNb6HuNmU0", "hejXc_FSYb8", "jIqRbFQl-ds",
-        "NYKazZTTRRU", "eHRrZ5DQCV4", "VdyBtGaspss", "bXNhPOMgavI", "krJsyb_yf7A", "3Dg006VuOMk",
-        "bhVH0C-6f8Q", "5V04DETPF0o", "NNqLB7znMLU", "RemShT6JAHw", "TmRgK-pXH9c", "7qNz2b2qJZ4",
-        "abCXAUnQfYU", "HrnrqYxYrbk", "_P9YXESg5Es", "mQiiw7uRngk", "QYO6AlxiRE4", "mt9xg0mmt28",
-        "V8zXLMIjlcw", "LrQarGrjC68", "sAjDONNZp_0", "T94PHkuydcw", "nCD2hj6zJEc", "PVxc5mIHVuQ",
-        "atVof3pjT-I", "K-Ts-NFR62o", "MRtRcTfszjY", "tyxswccv-VU", "1gqBb4Y7LJA", "AWrhU13nm_g",
-        "D8XFTglfSMg", "y2O44HDZWws", "FxAG_11PzCk", "fdubeMFwuGs", "VqFn3FvVjk4", "2mWaqsC3U7k",
-        "qTxpIeyo-_g", "0KozfDYK1EU", "-d9nvq3402M", "OX-h7MtkeOI", "Skp5roPkjys", "WRQHV3kDcyo",
-        "Njq4A5DAqRw", "B7SkAq_94J8", "6fBz-GMMhzg", "DIJW7rWPkSw", "ttIKsnxPrMY",
-        "YKcmMmJlKNk", "ZmcBC9-wAXM", "uCMYzolEbO0", "1ac9FLyQo88", "dx4Teh-nv3A", "vdbP_3o73qI",
-        "UBBHpoW3AKA", "PMCu0JtizCk", "PzmNssVLcLQ",
-        "8HDTS80dlr4", "wO5j3lv_9Fs", "w4ClQO0FFQg", "zXLgYBSdv74", "BkA0lq-0f14", "gIOea2pgfIo",
-        "nFKteKPVU5E", "fV4x7OCqFLA", "Z3m0eWcP8n8", "k7c2YGsW2vs", "FkLh8KJrrBc", "BYJmcXkI8a4",
-        "FGNc3BibU3o", "ZAkr0KFFLLs", "d0x2UbhbdmY", "Qvd-I7lTecI", "SKMdX-TwYCg", "lz1-1Q8Gync",
-        "PGv2khQzE-Q", "tucWbkH5WX0", "pXZFuJKhBKA", "vJCnDUlb5GI", "cZkYaSk2ZMk", "W_1taX0Pvh4",
-        "dCXBfKs3UI8",
-        "2pIRdpQhvpU", "hw_HpTI_Wkw", "BPZkZpGMpXA", "ZsAOnmByy38", "0bAVd9jJE2Q", "uSibwB2TQC4"
-      ];
+      var RV_TS_DANCE = []; /* sync 292: database se aata hai (rvFetchBuiltins) */
+      var RV_TS_ROMANTIC = []; /* sync 292: database se aata hai (rvFetchBuiltins) */
       /* the T-Series sequence: D1, R1, D2, R2, ... — once the
          dance list ends, the romantic list's remaining entries
          (R52, R53) close it in their listed order */
-      var RV_TSERIES_IDS = (function(){
-        var out = [];
-        var n = Math.max(RV_TS_DANCE.length, RV_TS_ROMANTIC.length);
-        for (var i = 0; i < n; i++){
-          if (i < RV_TS_DANCE.length) out.push(RV_TS_DANCE[i]);
-          if (i < RV_TS_ROMANTIC.length) out.push(RV_TS_ROMANTIC[i]);
-        }
-        return out;
-      })();
+      var RV_TSERIES_IDS = []; /* sync 292: rvBuildBuiltinPools banata hai */
       var RV_TS_SET = {};
-      RV_TSERIES_IDS.forEach(function(id){ RV_TS_SET[id] = 1; });
       /* ============ NCS SONGS (wide pool, first) ============
          111 NoCopyrightSounds full-track videos — full 16:9
          videos, NOT Shorts — the owner's verified list
@@ -7718,157 +7560,15 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          maxres facade with the one-time hqdefault fallback),
          only wide. In the wide pool below they come FIRST,
          ahead of the T-Series sequence. */
-      var RV_NCS_IDS = [
-        "J2X5mJ3HDYE", "TW9d8vYrVFQ", "p7ZsBPK656s", "__CRWE-L45k", "QglaLzo_aPk", "q1ULJ92aldE",
-        "x_OwcYTNbHs", "8xlDwukxjnA", "fzNMd3Tu1Zw", "9rujCfYXhQc", "6FNHe3kf8_s", "9iHM6X6uUH8",
-        "C6IaUMAg3Dc", "Tv6WImqSuxA", "13ARO0HDZsQ", "K4DyBUG242c", "3nQNiWdeH2Q", "yJg-Y5byMMw",
-        "jK2aIUmmdP4", "zyXmsVwZqX4", "S19UcWdOA-I", "LHvYrn3FAgI", "L7kF4MXXCoA", "bdE_SyHad90",
-        "C5fLxtJH2Qs", "U9pGr6KMdyg", "AlXfbVpDUdo", "vBGiFtb8Rpw", "tcHJodG5hX8", "PTF5xgT-pm8",
-        "u1I9ITfzqFs", "bLZHcnuqscU", "mSLuJYtl89Y", "NJNp6DnAAIo", "u6RJv7f__Mg", "rdD-DMTWqU4",
-        "mj9KRKSvdbk", "RX7fZ5I709Y", "8Yue9YYdNLM", "CLiXUT3MS34", "2jwj9wVx3mg", "A_AtqKMqPUE",
-        "AEVaK0e1kTE", "aCH1eyWq9B0", "bzehQ60b3XI", "XEymPGxopmg", "UHbDJ1oPuGo", "MqUCDzom5Xw",
-        "Y2Lu0o3S2sU", "cvl8e2se8Q4", "kddC4gi72UE", "j5DCb1ycXyA", "3wjb3HtD32c", "fugQAnzL1uk",
-        "dXYFK-jEr8Y", "-M60_YUvA5o", "VoQcGrSYQXI", "gDwVGS75sUA", "SE_8DxZLmLk", "0E6KXgWuaHo",
-        "5pfDp6Wrf6Y", "YGLA_V_yZXo", "UDEpRK8WL_I", "BEvkowdXijA", "i1jSCpo1Vq0", "OtzIeRvDvrg",
-        "ZWOA6lQiETk", "PUpS-ZrrZnU", "pGMojZB0Lm0", "1TJsN58hv74", "T-zcs6yDM3k", "2UeMLPCL1Cs",
-        "wmgrnv0-oUc", "IHtL_BKO804", "LY1ik-Do_MU", "besNDPvEwQw", "8VDjPYcL-oU", "aPPbFcg38MM",
-        "EFE7ZkHbSKA", "2DGxm1csQQM", "YDCDemLIUO0", "q1jqaK49SgU", "r9OWmGwbRG0", "PbIjuqd4ENY",
-        "eipHfzNEn2o", "yPPuloAGvwA", "HSF3PneTBDU", "iScT5IfgG-Q", "NVy0L4CxCVo", "pxEKoZKpCew",
-        "lm4OJxGQm_E", "sIqx8ajdShU", "QfhF0V9VlJA", "OgtJ8_wQXi0", "UhVbNDEDc1k", "UkUweq5FAcE",
-        "JiF3pbvR5G0", "lG6HVrrXup8", "TN_8D-79BZg", "42N-FeSAql4", "gH9L98XWmiQ", "4gdkWbYy-aw",
-        "dOo2jWb73JY", "i3vrV-WNmsc", "SeyweGHLxSg", "Hn4sfC2PbhI", "f2xGxd9xPYA", "ztvIhqVtrrw",
-        "ulPvZFgoGYk", "5-vMcPR7Bws", "S6RWY8OYwbk",
-        "n4tK7LYFxI0", "JSY6vBPunpY", "cNcy3J4x62M", "_XspQUK22-U", "sA_p0rQtDXE", "IIwiM777OzQ",
-        "OJBxNA8cX-E", "lEHM9HZf0IA", "SHFTHDncw0g", "yHLtE1wFeRQ", "lTEzfj8IAR0", "Lq2UrnDsI_s",
-        "iqoNoU-rm14", "K8DUjObr_tU", "h-nHdqC3pPs", "SvRFNNbxuAk", "n79aphwhpW0", "1WP_YLn1D1c",
-        "PwJVaJJ664g", "YnmOmNqBWtM", "LJeiQw2RmSg", "rgW_I8saK1o", "htV2wG5rWHw", "PXf4rkguwDI",
-        "v4Za061pQac", "qrmc7KVIoKQ", "CLEWmT_8ppM", "xYfn7MWU7TQ", "5LI5QZVUU98", "iaKgF1Vf5bQ",
-        "8uSx3DyJjk0", "A2AydJcUKR8", "xgcLwtGlgLU", "MEkaqZecpUQ", "xzyRoshFFaA", "QHoqD47gQG8",
-        "aCyQu00rZrM", "JNl1_hRwpXE", "aifDMH1p3zw", "ZLohS_HScwc", "7wNb0pHyGuI", "OFWT4yfPdjo",
-        "YJTae5ScvQA", "yZfyQ0MAMmo", "gEbRqpFkTBk", "3PS5jAMkCmU", "otD-XbAhMbU", "AHBnM1Jin9A",
-        "9Va88Kt0NN0", "1lcc21RQx_A", "yH88qRmgkGI", "7RU1l8GtGOc", "HoCw_gaCHXE", "FkKjZz2vpy4",
-        "8ciZGNmlWgo", "OhX8GC3mm74", "4ZvnbsfXRk0", "ACFvhTR__OI", "vb3ks4WllXA", "kHLQF8_NFrM",
-        "pIzq5BmcKF4", "cmVdgWL5548", "Q_ojhcx-wrk", "beDFafObkFw", "0ewGL1NpD84", "gUQDq9ezuJQ",
-        "dVWlxP_Iu-4", "S0STHSOPPSM", "V-mP3VU0DCg", "w9WwDddpHrg", "Nvc0hgt9I1g", "ZhECyz85FMc",
-        "HpaHvUOk3F0", "tua4SVV-GSE", "MM0lWsvieaE", "_95eFs4sHZs", "Yw9-WYvv4y8", "pytdWKT-NV4",
-        "LO9vChXMBp8", "pZzSq8WfsKo", "VrDD2GSNs_I", "8Tu0lcl75yg", "ZRnrjxDKv6Q", "LfDfb-87F_s",
-        "rWVjht-MIto", "ANygbRCuwZo", "4EDOIftYA4A", "d7JoJcEJYzY", "OJhqsUnKUWw", "Fmf-G9fpwto",
-        "-7fuHEEmEjs", "Au6fH-6xrEU", "hgXZQfHySDw", "FseAiTb8Se0", "ZynbJWCjJxg", "pXppQviIKCc",
-        "KbC5_JEhqL8", "XnouxUYJRRo", "bXHfrdi_fsU", "ZGrWry_4Q8s",
-        "pqYWDvV0I28", "QSJljnPhiHI", "AbIqBZWWiQQ", "DdISOatomY4", "yHU6g3-35IU", "PhzDIABahyc",
-        "odThebFOFVg", "6CQHm0jvgkw", "cXLadJlS_nA", "vbXl-Ne-eMM", "L-VMCv4Y9l8", "_T5AccWyBqE",
-        "t2Ti8d992RM", "B-m7X1-T1hQ", "U7gDB634iAA", "dML91GqvjSQ", "eT0tYnWX2sQ", "ZpsV5SGa5R4",
-        "lP6mK2-nLIk", "MRwmxS1AL6E", "H81DzDMdCLI", "g-PtIjywmac", "kF6lrNkC9bo", "gBt9kSpQCBk",
-        "T4Gq9pkToS8", "HdOCXC8ZwAw", "CyD8hAjj8L8", "Sxcqo4iQwzc", "MqyOPyBPlns", "v4h-JW22YhM",
-        "KCpQBB22Xwc", "yQYFNdyS3fc", "R0QkZOyuqIs", "ReBDW-4mtyo", "shw7xIzGX5o", "UFEi2FOMXVs",
-        "agi-FWTLMh0", "EnuGdwI0W1g", "Nl_4MWNh08I", "B9rPUaRn-rU", "0gxIZLHBxBQ", "dRJCwSrStZA",
-        "IS9azbb9hSA", "geOGWGe0aB8", "RrtAC7UZOh0", "M4_ivwYfWFo", "qLYmtdi-GzA", "z_m0wtLMfdU",
-        "WfluodjOkOk", "4-BtZWGaPNY", "-KHmQUWCrYk", "vAMexKKYaG8", "ix1nKNZfr0s", "z3d77MqAeY8",
-        "5H4XVwnrmo4", "dMnWZ8tAUkU", "bwrCCc6hWKo", "Pdtij_jkK0o", "MkMTJAGwLQc", "WWtpK0hwVdk",
-        "Z2E_32dkoWU", "czUB6bVwwDg", "tRHk-DavCjc", "oW3GwO3VCVo", "1jnA7keAlo4", "GpoYRPA7YFw",
-        "p4M3Gle4NQ4", "yDTvvOTie0w", "52R3Xy82nFc", "ZevEW7zwslA", "-_K5WZ-vYx4", "oqxicYw-6PU",
-        "L-pqDqfQf1k", "gKFyuuXwxBU", "_wgDPGBbfjU", "OYYjov81x44", "CkC5igeV_tM", "2Nv5juZKhKo",
-        "tb0DXZaS1iU", "mmE9jmX6Tpk", "jmpRflEHdqs", "HbYXIMFDoRg", "Jp1Ka8ZmNFQ", "lc4Tt-CU-i0",
-        "iv7ZJecuu_o", "Np-Y8ClGgRk", "_RdMzr-xdmA", "89IUAznfjqE", "bKKi8HDWQKo", "S81bLqpstUE",
-        "xFoGtSiqins", "gU-VTxg2pxw", "jxrorclF18Y", "-ygqbaRx3qo", "q5mdZxtko0A", "yUXJjIvhZz8",
-        "DP-pHcwIy8A", "NN9upfPLD0U", "ZPuvoDZj2hM", "LVh4PFKNzMA",
-        "icXOx14Obuo", "m0ZXoiIZ40U", "xvDTAHJy3r4", "NfuTWnIXad0", "EpREvrcOKjQ", "dRe_rS19E04",
-        "DqUQW3xyQ1c", "WtaKxxZGCKc", "A7E-jPMolJ0", "TdEo002K2GQ", "7t8lRdpv5IQ", "9azD56YzqJE",
-        "uaQ2dtgCKKk", "EVoN5LnipXw", "vpvytpRa_tQ", "QW4H_JIZmss", "PbEGWtcUnK0", "Lr-hsWcL_ag",
-        "9qnRTwfIjE4", "4otiQvkQG1c", "7mghPZOCvKk", "KeU2pyfBz1E", "nnXvo3ouJjQ", "5z_SPHwspo8",
-        "rJxVgyMI-Pw", "HkbjsbwziZY", "KhSyOp2YrWI", "hr-VVwgglUE", "7GhO2lncvBg", "dM2hrLwdaoU",
-        "6alVa-dwBoY", "pk-5aS9G9I4", "C80tanFMX5I", "eBaGlo1b3ZY", "qvQGMSWJm74", "p0Bpkwvjeco",
-        "xahgjUd9nx4", "4ukOvwQmJvE", "9Lcj3XLL3Sw", "6TFfIgMeYQ0", "Jc_DxpL6boI", "a--V2nZBtXM",
-        "B2p-jLTmFJ0", "TbDyQuMJ5QI", "SKTQDNVDApU", "gQjAEbWZEgU", "_Bs2dUtjDSI", "pMarN41uJqE",
-        "Hwl8d5Fp-Jk", "--76GiSUEyQ", "DUJbtoGOeRU", "HiM2VWFUom0", "li_tpwcMEQQ", "XY28M0dIx6o",
-        "iNs3atB_J88", "-xKKo7t72Tg", "4S0shEqJ8Vc", "KBtmHyfOMNU", "D-TQB-T-UJ4", "ke-uyk8qylU",
-        "i_q8_Kcjl3s", "n1ddqXIbpa8", "icpSOBey7tk", "L-nYQ0ZlfWc", "qq7TmDw32oo", "QMxUCfGiZ9Q",
-        "SA1ESPFd3LQ", "Hois2F0Jy2Y", "M72NxJQdDHI", "Bs-vvOAWXqs", "6nCSYh8vwv0", "U6Cb6-EdaF8",
-        "7TsLBmXNKeo", "2hz668UNTE4", "E4u2CnxAu-8", "_8Em605BQz4", "Ji6DuevDUCM", "lSqnqSSXTUI",
-        "oDdR6Tm-U0c", "1iDTrK2EAfI", "lIOcVJGd1Sk", "HV7mLcsUp5U", "rc5SMO5bvx0", "e7usHTy8J-g",
-        "Ged81jWDE7Q", "EZUPEoj3Qjs", "Wz5ZVnzYZWk", "klTBagBYXpk", "I8TyTCZ_5jI", "5bj44xI2oWw",
-        "V42iRj0Toq0", "kLkhKjR9_A8", "VuSbd-N0z8c", "f0J2lyVy9_8", "rbrbibxzarg", "zlT81XS9iqQ",
-        "wf3XPionPXE", "vIE6cuAhR4o", "CmrG4Kvzf7I", "y_oYnDqYPtw",
-        "MvTYrjX4ve4", "uDmgZlkOQ5w", "68MDl02vrWU", "g04nYW6Y7wE", "FZC-XgLk8O4", "ngrzvApO1Ek",
-        "63kmMcHBQlA", "0C7d76j1dzU", "mDulNkJC1CE", "oZfLJKuAB1Y", "ZMCP4xIsmAw", "A9lImW4wUiU",
-        "lj62iuaKAhU", "7dw8wphQ118", "5eR1iOEp1oU", "Pipf2X6bHYI", "yzirKVtSERU", "uEiDBFu8FIw",
-        "5ZZei-ySy3M", "xN1WOlptE58", "l6IcWZHico8", "SxfSpqFWJAg", "cjdJLgVAaWY", "XVNPdmwOfKI",
-        "jrnUNG9vgZM", "grPLD-LUgRU", "cexPpgmaXhI", "jbYCZamoWyg", "SKI1P2gEK54", "r2Ig85ycGKQ",
-        "o8Y_uR6ZDxo", "Nn3HpAuiHh0", "nLru93KPMjc", "vVblNX7YSdU", "1YRWKGBiwTw", "VEyTsJQGYqM",
-        "0ksoRaeynzc", "TPvfaASfL5E", "BWdZjZV6bEk", "0Tp-GokRxeQ", "uPjgyzWVblA", "41M0zJjcpCg",
-        "_nXSUURG4kM", "ohymkBe4zhg", "UZrgVfa8Jzc", "86aHZNYEUjw", "4nbLR9mCOXA", "A5UM2RCs63c",
-        "-XxZTgMWKV0", "5MAmis6pMig", "FA9vqPWR0Ks", "fCODoi9feMo", "OqsMdYqxcUw", "KPdPJr20loE",
-        "o_v9WSImGIU", "y5QaCpZhgzs", "bqbctutaRmQ", "gdnzYaTcypw", "9EHXqi0ez54", "aRWKi18SuHk",
-        "FvDXQqX5z_c", "npG_UUUnwjI", "71AMtQLi-74", "TLZNQ6aWy4U", "6Fg8733eOkg", "xpPoUZ2Y2co",
-        "le7HOQHrN2s", "1TdFHbzu0CY", "vKAHowm3Ry0", "-9Z5Nhsm7GA", "0Ztp4ej5Q_4", "8cuMg3Hqxzo",
-        "iL64TKAHL2k", "KLtn2qA7WxE", "nhjGKgI0ZGw", "3gM612nH8Yo", "0hNdLnEbS68", "BHm6nBZ2I5o",
-        "-cWkoBJuu-k", "exV_Sf_Afso", "fSCnYNAswpk", "5FvBg_9BDkY", "tDOffPd81YI", "3fIKSo1NL0I",
-        "uzjNgWav3nk", "11R9Hmzxg-k", "t4IOgVatNLI", "K8mYKBWLdnQ", "mDu9fnZ4YrY", "NDhxjHP77sU",
-        "0oq2Ej36nlY", "6bTBBtQzSz8", "BoI6g46zuU4", "RfoA1aAiQAE", "MktSE45zlrI", "geW8xN7grpg",
-        "6NKZ7mscEyY", "WwNsKseeBWU", "XDNFAujgJb0", "abYP-NPLTbw", "ZmffvCIAGTY", "OX3xtVPRh8c", "s-ZUU_cE_AQ", "dWOj02nPyxk", "jRcpVIG4Ds0",
-        "HaqotBNvGT0", "WxWIFYEnQFU", "RJHKmEu0tIQ", "6rVnflBzMuI", "86-v00qC-zk", "sRjBFf0zi3Y",
-        "NxpmN_f7AbY", "rEkHrIRgjIg", "6vS9ZlY4FzM", "1KSiW3GT72c", "2mcwNXVHqlI", "AnF_VOliv0E",
-        "FmzR8tslno4", "q-ooKjw43w8", "B-Jj017-2pQ", "0FWsl37Mcak", "AFmXC8I13yY", "CCIfMWt6JSA",
-        "oSYgIJDqo_8", "JRCO7eG1NJE", "JZlTj7qqKOw", "DYJtKAlRs44", "7Mxzk_IlE-c", "BE3kh6sM7-s",
-        "NY6f4HnPgqc", "82FyrLo5N4Y", "MI3t3PV9FRI", "pWAKZ-6xIxQ", "_H5UO3c4YtM", "MBN5HN3o7FE",
-        "9wHi4KYT6rk", "XSBlQ8PJ42E", "Iz9OjD_BGdM", "L6ZSUyI9tx4", "-75iPhLpCZ0", "R_NsDmpu-Wc",
-        "w8xmc7TrX-c", "qVAFNx1WRWE", "YQM6Gpyo6U8", "thVhDpBuxtI", "Qz6AOcQp7WI", "BXuiGkthhxY",
-        "paGOde3BO1Q", "-WZfSSoaL8A", "4EYp7VPa__8", "uSpVIx6JnyQ", "Egg-0YwPR30", "8YSSRxsB8xg",
-        "Cn0ltDyWDow", "oRXB1FQC34M", "3xOdAuPCByc", "pKKSdiDuSDY", "VQ-thOWn-pw", "Sqz8Hr7Sz54",
-        "h11VGG-ElpI", "q_mWaeZu9GU", "5Dj66BaklmU", "KX4i8XMTNmE", "nulzVedhSRE", "n2kldFRUCpM",
-        "X5n9OwR6taQ", "jo1FHQrdasY", "A90BbPbOwMs", "Rgh9Lz3BYyY", "_z1mdKOw6PQ", "S6in4zJgRJQ",
-        "UbL0R8Sb56c", "TH6jeGrmoVs", "e3TEd3LnBbc", "k0Fz9FXos-U", "hnVGqi9O_SY", "-mJ7sxF92YQ",
-        "QBkh8TRL194", "PZ6wrLpBgVQ", "RBPuDWzZUiA", "Tci64rGWr50", "vFQ1EcdTdrI", "_2oVvLVZMHU",
-        "wJ0VVutDj4I", "VqaBmK4u0JI", "Q7E4Hiqe1s4", "BG_W8Z74nG8", "MReNmBOspAg", "hm0POP-uUY4",
-        "ZTwCDpFJEZ4", "unDpp7Z9mMw", "2TGVPj4YVfk", "eUb4XPIMdkg", "wHHSN6tdeZI", "AP3PXMRo4DI",
-        "mmr6MVhycws", "6PLWDsSZ_UE", "KmwpogFtb4Q", "FOpWXPuo7_c", "h-jxgXxRgnM", "wh3sbXkZq48",
-        "aWJJEaod34U", "yPp9grAKDek", "xO_x0DAhUT4", "-Z2WtkAjfmo", "ZBd323bBg5c", "7TFoiA8rNLc",
-        "mSEIigOpJmM", "vLGrVfN6WBk", "xwwtjjpLAS8", "ZvQyeqeAkkw", "0dgMHYThYXw", "4Q5qSfVTpqw",
-        "KIMWgaH3sW0", "QBpZD6rgk3g", "yL6KLRwfhQg", "VLoxVbPqBCw", "tAHs5GVIjh0", "P8JDwcKMp_U",
-        "Hj5oPx_FiYk", "z-ch-M0ON2M", "gZzVH2Ro66A", "kaAm6mNaqk0", "K5T2CQ6hYtQ", "SrKsLk0FnY4",
-        "AUEdtwct0ac", "EVdNpo8Aneo", "BLO6LRPMUp8", "62f19GoAYgw", "6v9DXwKcDrE", "y2ewoCflHhY",
-        "f-YsVDJ9Vs8", "Do9oV1ZS7YU", "cHxJiXou7ek", "aXlBUL6NEtI", "KkdJ9iKFJ0U", "rf_fSzuom6o",
-        "Huhp23Imxtk", "I4zyeMxYvOg", "ep9a-R_VgoY", "NlLaMri0Fow", "hBcQoB5eDYo", "9fHjcTKV-kg",
-        "tAAUoLcf05k", "ldDCHrBeOlg", "4m9qzHyWPQo", "XnvqUTLuHyM", "hZNfyHM12-c", "4tIY99xrulA",
-        "qzoHRNMVXns", "M7B6k2Tsh5w", "_s7iMASihSQ", "RInypZYiiDM", "I_ZD2cdhaKU", "3rkKiyG7nKU",
-        "S086etZ3Tq8", "QVKwpSRr3oY", "8K877veHuI8", "Jo_o0J3yFPM", "v93q6YIi6_I", "n3VO9FnueHI",
-        "qA8JM2EE6j4", "NIMlmq6jpnI", "7yitxFDUVf0", "8W45hw6mApI", "L14hxW2SN68", "f1bsZkXP24k",
-        "PTRnymby_D4", "EhhSmX1m-KE", "yZMEOUAVAWw", "QnL5P0tFkwM", "jzhs91KOlgQ", "4KBQIPdqm68",
-        "lBcdnwjvwKA", "DFyIA76BvD0", "VmoLYmAXrAk", "UhaU1ZVu9v0", "ac1yOGIPxRs", "Pww31vN_1QY",
-        "7S85apx0_EI", "vTLrfrkBDp8", "F5onIgMSyVg", "bcXBfv-U4YU", "xzX4PWZT3A0", "fcYazsR6w-k",
-        "RdAPevFwfmE", "56cURJQVAw0", "QlocqB3dgp0", "DusljS8XLlY", "cGkv5RcPRuo", "1VgdNG3CI_E",
-        "sms4FmPjctU", "8F6IXhwxBqY", "LvhK6pV1c3o", "RneBp8Ir4tE", "bITDZRzrznc", "gy9IbepHACk",
-        "JwfHoUiUmlY", "ySaUSrLilUY", "nFnNRYKeFWI", "4ptq4CE2pxA", "7CxvF9F4fwk", "aDgkpyfVlfE",
-        "9V5wqRFpWWc", "BDA_HP0eVAo", "qTG2KAiuoSA", "cG9bM4nqK9w", "HipT91U3ujA", "zfglpSSzvqg",
-        "y2hIBmhR9J4", "q2D4-fuv67U",
-        "c3Xai7WRZQQ", "ZLhfr8mpzxU", "q6IoyXUNmEk", "cnEJ52709m0", "9fBNAml4rQo", "aP8Heap5L6Y",
-        "rd2zXBqVzMc", "ooVXKdPPFdE", "tUKnYvOEJlw", "shQhNtJ8_Ts", "LSZb70G33M8", "3spvrQtyWxI",
-        "TPaleNR9eis", "-ESKXhaPGCw", "l-JX_anWc4Q", "5AyY2yMQTgQ", "zg_Al8XoQeo", "SD2XIHkK9l0",
-        "aDQ3Ycyq44Q", "9gMu5-DMvK0", "Bby0aBNPxlY", "I-hGQd8cLAI", "Qsq3coJsT1I", "QcrNL_jBuQY",
-        "88Om5rahZXU", "jbASHe0h9wA", "n4RKVUsovwM", "C6Y_BLOkkUc", "9Oa2__5Yr3o", "_VYxYCcIZBg",
-        "xdVknLqOM9A", "Oc8TjDG8NjE", "5SKdAT5u3Hw", "FavAXc5-HVc", "94FztJeCh9A", "PDvnsLyprus",
-        "9H8_gtxR3q0", "RZjbPx2nzMw", "qpcz3-iDUP8", "P9kyXPdwJyI", "KBtk5FUeJbk", "wZTIdnooV-s",
-        "zNrKoWG7Cj0", "dBeHh8XC8yc", "XXU2-JQVeLE", "YAULk2F_8W0", "kmn7MqQXzqA", "lOYMau0Hy9Q",
-        "wBhD3O6kRH8", "bPAC6zt_1ZM", "Dze8ei8KUNE", "cYIrN_7ZT68", "n5o74gI-taQ", "0Pyu9LxakE4",
-        "jVwxLygdlIQ", "QD3uUQSY3w8", "halvqqghCcs", "qLmP9qjTOGI", "a-dLcj8nZpg", "TXPyZr_6xk0",
-        "BlJXk4-fA8U", "sJXrCyL0eMQ", "sNLKcDhDYbM", "CJIj6wKsKhc", "PtjSWdpY5pU", "k0BWlvnBmIE",
-        "FhLmxSK0DLA", "T4SimnaiktU", "iKLA-EiWjek", "wzL1IloTEaU", "yv1ZhtqGsAk", "4wHZTc0V8o0",
-        "9IlJj6JU5f0", "v1ArPhvO-4I", "CR79uWjRMfM", "bFRFV_EyAP8", "atmtN7LqO7s", "ZT_xss417yA",
-        "jkK8JGH157E", "nNXfmiTIjf8", "Hc4LkuCEL24", "ewU6Y1dr3d4", "X_9BivgtLbI", "1A-L4pf6L6o",
-        "7CGbq5Yt71k", "hTO6qbHpMWs", "bC4HuWSQ3Og", "7uEsitge7o0", "fANwLNPhgSk", "15GyosDGLKg",
-        "jlrg9ACW2u0", "vaeaV5QXgPc", "Jq2T5n24kEo", "haMtqZ2-908", "jWy7WrrQICg"
-      ];
-      var RV_NCS_SET = {};
-      RV_NCS_IDS.forEach(function(id){ RV_NCS_SET[id] = 1; });
+      var RV_NCS_IDS = []; /* sync 292: database se aata hai (rvFetchBuiltins) */
+      var RV_NCS_SET = {}; /* sync 292: rvBuildBuiltinPools banata hai */
       /* every wide built-in id (NCS + T-Series) — the record
          factory below uses this to give a song its wide 16:9
          record with a normal watch link */
-      var RV_WIDE_SET = {};
-      RV_NCS_IDS.forEach(function(id){ RV_WIDE_SET[id] = 1; });
-      RV_TSERIES_IDS.forEach(function(id){ RV_WIDE_SET[id] = 1; });
+      var RV_WIDE_SET = {}; /* sync 292: rvBuildBuiltinPools banata hai */
       /* the wide pool, in order: the 111 NCS videos first,
          then the 104 T-Series songs in their sequence order */
-      var RV_WIDE_POOL_IDS = RV_NCS_IDS.concat(RV_TSERIES_IDS);
+      var RV_WIDE_POOL_IDS = []; /* sync 292: rvBuildBuiltinPools banata hai */
       /* the woven library order — the owner's "teen aur ek"
          rhythm: cycles of three vertical Shorts then one wide
          song, drawing from the two pools in order; when the
@@ -7878,7 +7578,29 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
          songs sit scattered through the whole library,
          beech-beech mein, never in one block of their own.
          This is the built-ins' baked-in order. */
-      var RV_WOVEN_IDS = (function(){
+      var RV_WOVEN_IDS = []; /* sync 292: rvBuildBuiltinPools banata hai */
+      /* rebuilds every derived built-in pool from the five
+         source lists — once at startup (lists empty until
+         the database answers) and again when rvFetchBuiltins
+         lands, so the feed rebuild that follows sees the
+         exact same woven library the file used to bake in */
+      function rvBuildBuiltinPools(){
+        RV_VERTICAL_POOL_IDS = RV_BUILTIN_IDS_2.concat(RV_BUILTIN_IDS);
+        var ts = [];
+        var n = Math.max(RV_TS_DANCE.length, RV_TS_ROMANTIC.length);
+        for (var i = 0; i < n; i++){
+          if (i < RV_TS_DANCE.length) ts.push(RV_TS_DANCE[i]);
+          if (i < RV_TS_ROMANTIC.length) ts.push(RV_TS_ROMANTIC[i]);
+        }
+        RV_TSERIES_IDS = ts;
+        RV_TS_SET = {};
+        RV_TSERIES_IDS.forEach(function(id){ RV_TS_SET[id] = 1; });
+        RV_NCS_SET = {};
+        RV_NCS_IDS.forEach(function(id){ RV_NCS_SET[id] = 1; });
+        RV_WIDE_SET = {};
+        RV_NCS_IDS.forEach(function(id){ RV_WIDE_SET[id] = 1; });
+        RV_TSERIES_IDS.forEach(function(id){ RV_WIDE_SET[id] = 1; });
+        RV_WIDE_POOL_IDS = RV_NCS_IDS.concat(RV_TSERIES_IDS);
         var out = [];
         var vi = 0, wi = 0;
         while (vi < RV_VERTICAL_POOL_IDS.length){
@@ -7892,8 +7614,9 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
         while (wi < RV_WIDE_POOL_IDS.length){
           out.push(RV_WIDE_POOL_IDS[wi]); wi++;
         }
-        return out;
-      })();
+        RV_WOVEN_IDS = out;
+      }
+      rvBuildBuiltinPools();
       /* ================= end T-SERIES + NCS SONGS ================= */
       var rvBuiltinCards = {};
       /* one built-in video as a feed record in the same shape
@@ -11066,6 +10789,39 @@ const SHOP_PRODUCTS=[["76v4n1","Urban Style Men's Black Fleece Hoodie",600,"http
           }
         }).catch(function(){})
         .then(function(){ rvTrailersLoading = false; });
+      }
+      /* ALL FEED BUILT-INS from the database (sync 292):
+         the same migration — the 2,375 dance/NCS/T-Series
+         built-ins live in the feed_videos table now. Fetched
+         once when the reels view opens; when they land, the
+         pools are rebuilt and the feed is rebuilt with them
+         (the All mix is emptied first — the stale-mix rule
+         from sync 287). Before they land, All simply shows
+         the Dil card and this phone's own reels. */
+      var rvBuiltinsLoading = false;
+      var rvBuiltinsLoaded = false;
+      function rvFetchBuiltins(){
+        if (rvBuiltinsLoading || rvBuiltinsLoaded || typeof fetch !== "function") return;
+        rvBuiltinsLoading = true;
+        fetch("/api/products?action=feed", { cache:"no-store" }).then(function(r){
+          if (!r.ok) throw new Error("feed");
+          return r.json();
+        }).then(function(data){
+          if (!data || !data.ok || !data.pools) throw new Error("feed");
+          var p = data.pools;
+          if (!p.tall2 || !p.tall || !p.tsd || !p.tsr || !p.ncs) throw new Error("feed");
+          if (!p.tall2.length && !p.tall.length && !p.ncs.length) throw new Error("feed");
+          RV_BUILTIN_IDS_2 = p.tall2;
+          RV_BUILTIN_IDS = p.tall;
+          RV_TS_DANCE = p.tsd;
+          RV_TS_ROMANTIC = p.tsr;
+          RV_NCS_IDS = p.ncs;
+          rvBuildBuiltinPools();
+          rvBuiltinsLoaded = true;
+          rvAllMix = [];
+          rvRebuildFeed();
+        }).catch(function(){})
+        .then(function(){ rvBuiltinsLoading = false; });
       }
       /* a shared card's ✕: with the owner's code saved on
          this phone the video is deleted on the server, so
