@@ -240,6 +240,47 @@ async function insertMovieVideos(connString, list) {
   return added;
 }
 
+// ---- Gym (sync 290) ----
+// Same migration: the 28,190 gym videos (10,233 tall reels +
+// 17,957 wide) live in the gym_videos table, split by fit.
+// GET returns both id lists; growth goes through committed
+// batches in gym-batches.json, applied once each via
+// gym_grow_log.
+const GYM_FITS = ["tall", "wide"];
+let GYM_BATCHES = {};
+try {
+  GYM_BATCHES = require("./gym-batches.json") || {};
+} catch (e) {
+  GYM_BATCHES = {};
+}
+
+async function insertGymVideos(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 12000).forEach(function (s) {
+    if (!s || GYM_FITS.indexOf(s.f) === -1 || !YTID_RE.test(s.id || "")) return;
+    clean.push({ f: s.f, id: s.id });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 2;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ")");
+      params.push(s.f, s.id);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO gym_videos (fit, ytid) VALUES " + values.join(",") +
+        " ON CONFLICT (fit, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -276,6 +317,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS movie_videos (seq SERIAL PRIMARY KEY, genre_code TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (genre_code, ytid))",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS gym_videos (seq SERIAL PRIMARY KEY, fit TEXT NOT NULL, ytid TEXT NOT NULL, UNIQUE (fit, ytid))",
       []
     );
 
@@ -539,6 +585,68 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM movie_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Gym: whole library (public) ----
+    if (req.method === "GET" && action === "gym") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT fit, ytid FROM gym_videos ORDER BY seq ASC",
+        []
+      );
+      const out = { tall: [], wide: [] };
+      rows.forEach(function (r) {
+        if (out[r.fit]) out[r.fit].push(r.ytid);
+      });
+      send(res, 200, { ok: true, total: rows.length, tall: out.tall, wide: out.wide });
+      return;
+    }
+
+    // ---- Gym: apply a committed batch (once per batch) ----
+    if (action === "gym-grow") {
+      const u7 = new URL(req.url, "http://localhost");
+      let batchId = u7.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = GYM_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS gym_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM gym_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertGymVideos(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO gym_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM gym_videos",
         []
       );
       send(res, 200, {
