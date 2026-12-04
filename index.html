@@ -10603,6 +10603,40 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }).catch(function(){})
         .then(function(){ rvSharedLoading = false; });
       }
+      /* EK CALL (sync 300, Shiva's order 2026-12-04): the
+         reels libraries used to arrive in seven separate
+         server calls, one after another, and the feed was
+         rebuilt after every single one — on a slow phone
+         that meant half-built grids and a black frame for
+         many seconds. Now ONE call (action=all) brings
+         every library together and the sections below hand
+         each fetcher its own slice of that one reply, so
+         everything lands in the same moment. If the bundle
+         call ever fails, each fetcher falls back to its own
+         old single call — the site can never end up worse
+         than before. */
+      var rvBundleP = null;
+      function rvBundleSection(name, fallbackUrl){
+        if (!rvBundleP){
+          rvBundleP = fetch("/api/products?action=all", { cache:"no-store" }).then(function(r){
+            if (!r.ok) throw new Error("bundle");
+            return r.json();
+          }).then(function(d){
+            if (!d || !d.ok) throw new Error("bundle");
+            return d;
+          });
+        }
+        return rvBundleP.then(function(d){
+          var sec = d && d[name];
+          if (!sec || !sec.ok) throw new Error("bundle-section");
+          return sec;
+        }).catch(function(){
+          return fetch(fallbackUrl, { cache:"no-store" }).then(function(r){
+            if (!r.ok) throw new Error("fallback");
+            return r.json();
+          });
+        });
+      }
       /* WILD EXPLORE from the database (sync 287): the
          library lives in the wild_videos table now, not in
          this file. Fetched once when the reels view opens;
@@ -10613,10 +10647,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchWild(){
         if (rvWildLoading || rvWildLoaded || typeof fetch !== "function") return;
         rvWildLoading = true;
-        fetch("/api/products?action=wild", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("wild");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("wild", "/api/products?action=wild").then(function(data){
           if (!data || !data.ok || !data.channels) throw new Error("wild");
           var ids = {}, titles = {}, n = 0;
           RV_WILD_CHANNELS.forEach(function(c){
@@ -10652,10 +10683,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchCartoon(){
         if (rvCartoonLoading || rvCartoonLoaded || typeof fetch !== "function") return;
         rvCartoonLoading = true;
-        fetch("/api/products?action=cartoon", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("cartoon");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("cartoon", "/api/products?action=cartoon").then(function(data){
           if (!data || !data.ok || !data.shows) throw new Error("cartoon");
           var ids = {}, titles = {}, n = 0;
           RV_CARTOON_SHOWS.forEach(function(s){
@@ -10688,10 +10716,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchMovies(){
         if (rvMoviesLoading || rvMoviesLoaded || typeof fetch !== "function") return;
         rvMoviesLoading = true;
-        fetch("/api/products?action=movies", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("movies");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("movies", "/api/products?action=movies").then(function(data){
           if (!data || !data.ok || !data.genres) throw new Error("movies");
           var ids = {}, n = 0;
           RV_MOVIE_GENRES.forEach(function(g){
@@ -10740,10 +10765,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchGym(){
         if (rvGymLoading || rvGymLoaded || typeof fetch !== "function") return;
         rvGymLoading = true;
-        fetch("/api/products?action=gym", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("gym");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("gym", "/api/products?action=gym").then(function(data){
           if (!data || !data.ok || !data.tall || !data.wide) throw new Error("gym");
           if (!data.tall.length && !data.wide.length) throw new Error("gym");
           RV_GYM_REEL_IDS = data.tall.join(" ");
@@ -10791,10 +10813,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchTrailers(){
         if (rvTrailersLoading || rvTrailersLoaded || typeof fetch !== "function") return;
         rvTrailersLoading = true;
-        fetch("/api/products?action=trailers", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("trailers");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("trailers", "/api/products?action=trailers").then(function(data){
           if (!data || !data.ok || !data.tall || !data.wide) throw new Error("trailers");
           if (!data.tall.length && !data.wide.length) throw new Error("trailers");
           RV_TRAILER_REEL_IDS = data.tall.join(" ");
@@ -10825,10 +10844,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchBuiltins(){
         if (rvBuiltinsLoading || rvBuiltinsLoaded || typeof fetch !== "function") return;
         rvBuiltinsLoading = true;
-        fetch("/api/products?action=feed", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("feed");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("feed", "/api/products?action=feed").then(function(data){
           if (!data || !data.ok || !data.pools) throw new Error("feed");
           var p = data.pools;
           if (!p.tall2 || !p.tall || !p.tsd || !p.tsr || !p.ncs) throw new Error("feed");
@@ -10862,10 +10878,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvFetchSongs(){
         if (rvSongsLoading || rvSongsLoaded || typeof fetch !== "function") return;
         rvSongsLoading = true;
-        fetch("/api/products?action=hindi", { cache:"no-store" }).then(function(r){
-          if (!r.ok) throw new Error("hindi");
-          return r.json();
-        }).then(function(data){
+        rvBundleSection("hindi", "/api/products?action=hindi").then(function(data){
           if (!data || !data.ok || !Array.isArray(data.songs) || !data.songs.length) throw new Error("hindi");
           RV_SONGS = data.songs.map(function(s, i){
             return { id: s.id, title: s.title, artist: s.artist || "",
