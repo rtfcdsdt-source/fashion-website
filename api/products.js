@@ -408,6 +408,54 @@ async function insertHindiSongs(connString, list) {
   return added;
 }
 
+// ---- Shop catalogue (sync 294) ----
+// Same migration: the 215 Meesho hoodies that were baked
+// into the site file live in the shop_products table now.
+// GET returns them in the exact row shape the page has
+// always used ([id, name, price, image, [colours]]), so the
+// shop renders unchanged. Growth goes through committed
+// batches in shop-batches.json, applied once each via
+// shop_grow_log.
+let SHOP_BATCHES = {};
+try {
+  SHOP_BATCHES = require("./shop-batches.json") || {};
+} catch (e) {
+  SHOP_BATCHES = {};
+}
+
+async function insertShopProducts(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 5000).forEach(function (p) {
+    if (!Array.isArray(p) || p.length < 4) return;
+    const id = String(p[0] || "").trim();
+    const name = String(p[1] || "").trim();
+    const price = Number(p[2]);
+    const img = String(p[3] || "").trim();
+    if (!id || !name || !(price > 0) || !img) return;
+    const colors = Array.isArray(p[4]) ? p[4].map(function (c) { return String(c).slice(0, 60); }) : [];
+    clean.push({ id: id, name: name.slice(0, 300), price: price, img: img.slice(0, 500), colors: colors });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 5;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ",$" + (b + 4) + ",$" + (b + 5) + ")");
+      params.push(s.id, s.name, s.price, s.img, JSON.stringify(s.colors));
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO shop_products (pid, name, price, img, colors) VALUES " + values.join(",") +
+        " ON CONFLICT (pid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -464,6 +512,11 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS hindi_songs (seq SERIAL PRIMARY KEY, ytid TEXT NOT NULL UNIQUE, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '')",
+      []
+    );
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS shop_products (seq SERIAL PRIMARY KEY, pid TEXT NOT NULL UNIQUE, name TEXT NOT NULL, price INT NOT NULL, img TEXT NOT NULL, colors TEXT NOT NULL DEFAULT '[]')",
       []
     );
 
@@ -977,6 +1030,72 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM hindi_songs",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Shop catalogue: whole list (public) ----
+    if (req.method === "GET" && action === "shop") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT pid, name, price, img, colors FROM shop_products ORDER BY seq ASC",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        total: rows.length,
+        products: rows.map(function (r) {
+          let colors = [];
+          try { colors = JSON.parse(r.colors || "[]"); } catch (e) { colors = []; }
+          return [r.pid, r.name, r.price, r.img, colors];
+        }),
+      });
+      return;
+    }
+
+    // ---- Shop catalogue: apply a committed batch (once per batch) ----
+    if (action === "shop-grow") {
+      const u11 = new URL(req.url, "http://localhost");
+      let batchId = u11.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = SHOP_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS shop_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM shop_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertShopProducts(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO shop_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM shop_products",
         []
       );
       send(res, 200, {
