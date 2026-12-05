@@ -2369,7 +2369,7 @@
 
             <label class="rv-field-label" for="rvAdminCode">Secret Code</label>
             <input id="rvAdminCode" type="password" placeholder="Secret code (sirf owner ke liye)" autocomplete="off">
-            <p class="rv-note">Code daloge to video SABKO dikhegi; khali chhoda to sirf tumhare phone par rahegi.</p>
+            <p class="rv-note">Video add karte hi SABKO dikhegi. Secret Code sirf owner ke liye hai — code se add ki video par owner ka pura control rehta hai.</p>
 
             <div class="rv-message" id="rvMessage" role="status"></div>
 
@@ -7674,11 +7674,61 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rec = { type:"instagram", src:igSrc, url:url, channel:channel, title:title, fit:fitPick };
         }
 
-        /* no Secret Code: the video stays on this phone only,
-           exactly as the form has always behaved */
+        /* no Secret Code: a PUBLIC add (sync 320, owner's
+           "turant dikhe" order 2026-12-06) — the video goes to
+           the shared list without a code, so it shows to every
+           visitor at once. If the public route refuses it (the
+           video cannot play on websites) or is unreachable, the
+           video is never lost: it is added on this phone only,
+           exactly as the form behaved before, and the form
+           says why */
         if (!code){
-          rvAddLocalVideo(rec);
-          rvFinishAdd();
+          rvSubmitting = true;
+          rvShowMessage("Video sabke liye add ho raha hai…");
+          fetch("/api/reels", {
+            method:"POST", cache:"no-store",
+            headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify({ url:url, size:fitPick })
+          }).then(function(r){
+            return r.json().catch(function(){ return null; }).then(function(data){
+              return { status:r.status, data:data };
+            });
+          }).then(function(out){
+            rvSubmitting = false;
+            if (out.data && out.data.ok && out.data.reel){
+              var srec = rvSharedRecord(out.data.reel);
+              if (srec){
+                if (!rvSharedCards[srec.sid]){
+                  rvSharedRecs.push(srec);
+                  var pref = rvSharedOrderPref();
+                  if (pref.indexOf(srec.sid) === -1){
+                    pref.push(srec.sid);
+                    rvLsSet(RV_SORDER_KEY, pref);
+                  }
+                  rvSharedCards[srec.sid] = rvAddVideoCard(srec.src, srec.type, channel, title, srec.url, srec);
+                }
+                rvSharedShownKey = rvOrderedSharedRecs().map(function(r){ return r.sid; }).join(",");
+                rvFinishAdd();
+                return;
+              }
+            }
+            rvAddLocalVideo(rec);
+            rvClearPromotions();
+            if (out.data && out.data.error === "not_embeddable"){
+              rvShowMessage("Ye video website par nahi chal sakti — sirf tumhare phone par add hui hai");
+            } else if (out.data && out.data.error === "list_full"){
+              rvShowMessage("Public list bhar gayi hai — video sirf tumhare phone par add hui hai");
+            } else {
+              rvShowMessage("Public add nahi ho paya — video sirf tumhare phone par add hui hai");
+            }
+            rvVideoUrl.value = "";
+          }).catch(function(){
+            rvSubmitting = false;
+            rvAddLocalVideo(rec);
+            rvClearPromotions();
+            rvShowMessage("Public add nahi ho paya — video sirf tumhare phone par add hui hai");
+            rvVideoUrl.value = "";
+          });
           return;
         }
 
