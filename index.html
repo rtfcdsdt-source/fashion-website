@@ -6852,15 +6852,78 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          of movie cards than rvOrder holds), the fixed
          order is used instead, so a stale shuffle can
          never show a wrong or missing video. */
+      /* ----- sync 308: All me sirf library — is phone ke apne
+         add/save kiye videos All ki list se bahar (Shiva ka
+         order 2026-12-05) -----
+         Uske phone me save kiye videos (fgReelsVideosV1 wali
+         list) har visit All ke sabse upar aa jate the — sabse
+         naya wala bada frame bhi le leta tha — isiliye site
+         use baar-baar purani lagti thi. Ab All ki list me
+         sirf site ki library aayegi: Dil, built-ins aur
+         shared reels. Uske save videos DELETE nahi hote —
+         phone me waise hi rahenge, Meri List me milenge, ✕
+         se hataye bhi ja sakenge; sirf All me nahi dikhenge.
+         Ek chhoot: jo video USI visit me haath se add ya
+         Meri List/CW se chalaaya gaya ho, woh is visit me
+         dikhta rahega (warna lagega video gaya hi nahi);
+         agle visit se woh bhi All se bahar. ----- */
+      var rvLiveAddedRecs = [];
+      var rvDilSessionAllow = false;
+      function rvAllAllowSessionRec(rec){
+        if (!rec) return;
+        if (!(rec.lid || rvSavedVideos.indexOf(rec) !== -1)) return;
+        if (rvLiveAddedRecs.indexOf(rec) === -1) rvLiveAddedRecs.push(rec);
+      }
+      function rvAllEligible(card){
+        if (!card) return false;
+        /* sync 309: Dil De Mohalle bhi All se bahar (Shiva
+           ka order 2026-12-05) — ye baked-in card hai,
+           isliye sync 308 me library me gin kar reh gaya
+           tha; ab All me sirf 2,375 built-in library videos
+           hain. Dil kahin delete nahi hota — search ya Meri
+           List se haath se chalaya jaye to is visit ke liye
+           aa jayega (rvDilSessionAllow), apne save videos
+           wali chhoot ki tarah. */
+        if (typeof rvDilCardEl !== "undefined" && rvDilCardEl && card === rvDilCardEl) return rvDilSessionAllow;
+        var rec = card._rvRecord;
+        if (rec && (rec.movie || rec.cartoon || rec.wild)) return false;
+        if (rec && rvLiveAddedRecs.indexOf(rec) !== -1) return true;
+        if (rec && (rec.lid || rvSavedVideos.indexOf(rec) !== -1)) return false;
+        return true;
+      }
+      var rvEffStamp = 0;
       function rvEffectiveOrder(){
-        if (typeof rvCatState !== "undefined" && rvCatState === "all" &&
-            rvAllMix.length){
-          var restCount = 0, i0;
-          for (i0 = 0; i0 < rvOrder.length; i0++){
-            var rr = rvOrder[i0]._rvRecord;
-            if (!(rr && (rr.movie || rr.cartoon || rr.wild))) restCount++;
+        if (typeof rvCatState !== "undefined" && rvCatState === "all"){
+          /* the All order: the per-visit mix first, in its
+             own random order; then any eligible card the mix
+             does not hold yet — one added or played this
+             session — in plain order at the tail, so the
+             newest still takes the big frame. A mix card
+             that has left rvOrder, and every ineligible card
+             (this phone's own saved videos, movies, cartoons,
+             wild), never reaches the layout. */
+          rvEffStamp++;
+          var oi, oc;
+          for (oi = 0; oi < rvOrder.length; oi++){
+            rvOrder[oi]._rvEffMark = rvEffStamp;
+            rvOrder[oi]._rvEffIn = 0;
           }
-          if (rvAllMix.length === restCount) return rvAllMix;
+          var out = [];
+          for (oi = 0; oi < rvAllMix.length; oi++){
+            oc = rvAllMix[oi];
+            if (oc._rvEffMark === rvEffStamp && rvAllEligible(oc)){
+              oc._rvEffIn = rvEffStamp;
+              out.push(oc);
+            }
+          }
+          for (oi = 0; oi < rvOrder.length; oi++){
+            oc = rvOrder[oi];
+            if (oc._rvEffIn !== rvEffStamp && rvAllEligible(oc)){
+              oc._rvEffIn = rvEffStamp;
+              out.push(oc);
+            }
+          }
+          return out;
         }
         if (typeof rvCatState === "undefined" || rvCatState !== "movies" ||
             !rvMovieShuffle.length) return rvOrder;
@@ -6966,6 +7029,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvOrder.forEach(function(card){
           if (card.parentNode) card.remove();
         });
+        /* sync 308: jo card is layout me jagah nahi paya
+           (jaise All se bahar rakhe gaye apne save videos),
+           uski zone "flow" rahe — "big" sirf usi card ki hai
+           jo sach me frame me baitha hai; warna haath se
+           chalane (Meri List / search) par uski purani "big"
+           zone use rok degi aur wo chalega hi nahi */
+        rvOrder.forEach(function(card){ card._rvZone = "flow"; });
         var stale = rvFeed.querySelectorAll(".rv-flow-block");
         for (var s = 0; s < stale.length; s++) stale[s].remove();
         var stalePh = rvFeed.querySelectorAll(".rv-ph");
@@ -7160,6 +7230,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
         var rec = card._rvRecord || null;
+        /* sync 308: apna save video haath se chalaya gaya
+           (Meri List / CW / search se) to is visit ke liye
+           All me jagah do, warna wo chalega hi nahi */
+        if (rec) rvAllAllowSessionRec(rec);
         if (rec && rec.shared){
           /* a SHARED video: its id becomes the last in this
              phone's own shared arrangement, and it is
@@ -7200,6 +7274,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           /* the baked-in Dil card has no saved entry — the
              small flag remembers its promotion instead */
           rvPromotedDil = true;
+          rvDilSessionAllow = true; /* sync 309: haath se chalaya gaya — is visit ke liye All me jagah do */
           rvLsSet(RV_PSHARED_KEY, null);
           rvLsSet(RV_PBUILTIN_KEY, null);
         }
@@ -7402,8 +7477,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!rvEmptyEl) return;
         /* while the not-yet-filled category (Music) is
            selected, ITS "Coming soon" line is the empty
-           state — the no-videos hint stays hidden */
-        rvEmptyEl.hidden = rvIsSoonCat() || !!rvFeed.querySelector(".rv-card");
+           state — the no-videos hint stays hidden.
+           sync 310: taiyaari chal rahi ho ya library abhi
+           aayi hi na ho, tab bhi ye "koi nahi hai" wali line
+           NAHI dikhegi — wo sirf tab ke liye hai jab sach
+           me feed khaali ho */
+        rvEmptyEl.hidden = rvIsSoonCat() || !!rvFeed.querySelector(".rv-card") ||
+          (typeof rvRebuildBusy !== "undefined" && rvRebuildBusy) ||
+          (typeof rvBuiltinsLoaded !== "undefined" && !rvBuiltinsLoaded);
       }
 
       /* add a video to this phone's own local list, exactly
@@ -7415,6 +7496,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!rec.lid) rec.lid = "v" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
         rvSavedVideos.push(rec);
         rvPersist();
+        /* sync 308: haath se add kiya video is visit me All
+           me dikhta rahe — agle visit se bahar */
+        rvAllAllowSessionRec(rec);
         return rvAddVideoCard(rec.src, rec.type, rec.channel, rec.title, rec.url, rec);
       }
       /* the shared tail of every successful add: a freshly
@@ -10427,8 +10511,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvBuildAllMix(){
         var talls = [], wides = [];
         rvOrder.forEach(function(card){
-          var rec = card._rvRecord;
-          if (rec && (rec.movie || rec.cartoon || rec.wild)) return;
+          if (!rvAllEligible(card)) return;
           if (card._rvFit === "wide") wides.push(card); else talls.push(card);
         });
         var sh = function(a){
@@ -10573,6 +10656,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         });
         var idx = 0;
+        var earlyShown = false;
         function addOne(job){
           var rec = job.rec;
           if (job.k === "b"){
@@ -10659,6 +10743,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (gen !== rvRebuildGen) return;
           var end = Math.min(idx + 250, jobs.length);
           for (; idx < end; idx++) addOne(jobs[idx]);
+          /* sync 310: PEHLA DIKHAWA — dheeme phone par poori
+             taiyaari (6,880 cards) me 40-60 second lag jate
+             the aur tab tak screen par "Abhi koi nahi hai"
+             wali khaali jagah khadi rehti thi (Shiva ki video
+             2026-12-05). Ab agar screen par ek bhi card nahi
+             hai aur kuch cards ban chuke hain, to taiyaari ke
+             beech me hi woh dikha do — baaki peeche-peeche
+             bhar jayenge, finish par poora mix lag jayega. */
+          if (!earlyShown && rvOrder.length && rvFeed && !rvFeed.querySelector(".rv-card")){
+            earlyShown = true;
+            rvFlowSuspend--;
+            try { rvRelayout(); } catch(e){}
+            rvFlowSuspend++;
+            rvSyncEmpty();
+          }
           if (idx < jobs.length) setTimeout(step, 0);
           else finish();
         }
