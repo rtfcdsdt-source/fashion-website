@@ -2185,7 +2185,12 @@
            poster cards ki grid; list database (hd_movies) se
            aati hai, cards 90-90 karke bante hain -->
       <div class="rv-catview" id="rvHdView" hidden>
-        <div class="rv-hd-frame">
+        <div class="rv-subbar" id="rvHdBar">
+          <button class="rv-cat is-active" type="button" data-hdmode="movies">🎬 Movies</button>
+          <button class="rv-cat" type="button" data-hdmode="series">📺 Web Series</button>
+        </div>
+        <p class="rv-hd-count" id="rvHdNote" hidden>📺 Series ka player is website ke andar nahi chalta — card dabane par unki site khulegi, wahan saare episodes milenge।</p>
+        <div class="rv-hd-frame" id="rvHdFrameWrap">
           <iframe id="rvHdFrame" title="HD Movies player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
           <div class="rv-hd-ph" id="rvHdPh">🎬 Neeche se koi movie chuno — yahin chalegi</div>
         </div>
@@ -8257,7 +8262,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          cards 90-90 karke bante hain (paged — phone par
          bojh nahi); card dabane par playdrive player upar
          wale frame me chalta hai. */
-      var rvHdList = null, rvHdShown = 0, rvHdFilter = "", rvHdObs = null, rvHdLoading = false;
+      var rvHdList = null, rvHdSeries = null, rvHdMode = "movies", rvHdShown = 0, rvHdFilter = "", rvHdObs = null, rvHdLoading = false;
       function rvHdEnsure(){
         if (!rvHdEnsure._wired){
           rvHdEnsure._wired = true;
@@ -8265,6 +8270,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (si) si.addEventListener("input", function(){
             rvHdFilter = si.value.trim();
             rvHdRenderMore(true);
+          });
+          var bar = document.getElementById("rvHdBar");
+          if (bar) bar.addEventListener("click", function(e){
+            var b = e.target && e.target.closest ? e.target.closest("[data-hdmode]") : null;
+            if (b) rvHdSetMode(b.getAttribute("data-hdmode"));
           });
         }
         if (rvHdList){ if (!rvHdShown) rvHdRenderMore(true); return; }
@@ -8275,6 +8285,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fetch("/api/products?action=hd").then(function(r){ return r.json(); }).then(function(d){
           rvHdLoading = false;
           rvHdList = (d && d.movies) || [];
+          rvHdSeries = (d && d.series) || [];
           rvHdShown = 0;
           rvHdRenderMore(true);
         }).catch(function(){
@@ -8282,11 +8293,34 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (cnt) cnt.textContent = "Movies nahi aayi — net check karke phir kholo";
         });
       }
+      function rvHdSetMode(mode){
+        if (mode !== "movies" && mode !== "series") mode = "movies";
+        rvHdMode = mode;
+        /* mode badalne par search saaf — nayi list poori dikhe */
+        rvHdFilter = "";
+        var si2 = document.getElementById("rvHdSearch");
+        if (si2) si2.value = "";
+        var btns = document.querySelectorAll("#rvHdBar .rv-cat");
+        for (var i = 0; i < btns.length; i++){
+          btns[i].classList.toggle("is-active", btns[i].getAttribute("data-hdmode") === mode);
+        }
+        var wrap = document.getElementById("rvHdFrameWrap");
+        if (wrap) wrap.style.display = mode === "series" ? "none" : "";
+        var tt = document.getElementById("rvHdTitle");
+        if (tt) tt.style.display = mode === "series" ? "none" : "";
+        var note = document.getElementById("rvHdNote");
+        if (note) note.hidden = mode !== "series";
+        if (mode === "series") rvHdStop();
+        rvHdShown = 0;
+        rvHdRenderMore(true);
+        if (rvView) rvView.scrollTo({ top: 0 });
+      }
       function rvHdFiltered(){
-        if (!rvHdList) return [];
-        if (!rvHdFilter) return rvHdList;
+        var src = rvHdMode === "series" ? rvHdSeries : rvHdList;
+        if (!src) return [];
+        if (!rvHdFilter) return src;
         var f = rvHdFilter.toLowerCase();
-        return rvHdList.filter(function(m){ return m.title.toLowerCase().indexOf(f) !== -1; });
+        return src.filter(function(m){ return m.title.toLowerCase().indexOf(f) !== -1; });
       }
       function rvHdRenderMore(reset){
         var grid = document.getElementById("rvHdGrid");
@@ -8304,16 +8338,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             img.alt = m.title;
             var t = document.createElement("div");
             t.className = "t";
-            t.textContent = m.title;
+            t.textContent = rvHdMode === "series" ? (m.title + (m.year ? " (" + m.year + ")" : "")) : m.title;
             card.appendChild(img);
             card.appendChild(t);
-            card.addEventListener("click", function(){ rvHdPlay(m, card); });
+            card.addEventListener("click", function(){
+              if (rvHdMode === "series"){
+                window.open("https://hdplay4u.tv/series/" + m.id, "_blank");
+              } else {
+                rvHdPlay(m, card);
+              }
+            });
             grid.appendChild(card);
           })(list[i]);
         }
         rvHdShown = end;
         var cnt = document.getElementById("rvHdCount");
-        if (cnt) cnt.textContent = "Kul " + list.length + " movies" + (rvHdFilter ? " mili" : "") + " — poster dabao, movie chalegi";
+        if (cnt) cnt.textContent = rvHdMode === "series"
+          ? "Kul " + list.length + " web series" + (rvHdFilter ? " mili" : "") + " — card dabane par unki site khulegi"
+          : "Kul " + list.length + " movies" + (rvHdFilter ? " mili" : "") + " — poster dabao, movie chalegi";
         var more = document.getElementById("rvHdMore");
         if (more){
           more.hidden = rvHdShown >= list.length;
