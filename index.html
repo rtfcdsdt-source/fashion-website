@@ -4383,9 +4383,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              always-present hqdefault — the listener is
              attached before the src is set and fires only
              once, so it can never loop and the card never
-             sits with a broken image. Other cards (Dil,
-             shared, local) keep hqdefault exactly as before. */
-          var rvBuiltinFacade = !!(card._rvRecord && (card._rvRecord.builtin || card._rvRecord.movie || card._rvRecord.cartoon || card._rvRecord.wild || card._rvRecord.trailer || card._rvRecord.music));
+             sits with a broken image. Since sync 321 the
+             SHARED/public and phone-local cards take the same
+             big thumbnail (owner's order 2026-12-06: "add wale
+             cards bhi 1280x720 kar do"); Dil keeps hqdefault. */
+          var rvBuiltinFacade = !!(card._rvRecord && (card._rvRecord.builtin || card._rvRecord.movie || card._rvRecord.cartoon || card._rvRecord.wild || card._rvRecord.trailer || card._rvRecord.music || card._rvRecord.shared || card._rvRecord.lid));
           if (rvBuiltinFacade){
             var rvHqSrc = "https://i.ytimg.com/vi/" + card._rvYtId + "/hqdefault.jpg";
             var rvMaxSrc = "https://i.ytimg.com/vi/" + card._rvYtId + "/maxresdefault.jpg";
