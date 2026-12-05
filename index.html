@@ -1398,6 +1398,7 @@
       .rv-wgrid>.rv-flow-wide{grid-column:1/-1}
       .rv-wgrid>.rv-ph{width:100%;min-width:0}
       .rv-ph{position:relative;background:#111;border:1px solid #252525;border-radius:12px;overflow:hidden;cursor:pointer}
+      .rv-flow-more{padding:20px 0 30px;text-align:center;color:#999;font-size:13px}
       .rv-ph-badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;z-index:2;pointer-events:none}
       /* a WIDE video in the mixed flow: the card sits directly
          in the feed as its own full-width block at its exact
@@ -5326,6 +5327,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvSelEnter(){
         if (rvSelMode) return;
         if (rvCatState !== "all") return;
+        /* sync 317: select mode me saare wide cards chahiye
+           (har ek par gola banta hai) — paged feed ki saari
+           kataar pehle jagah par le aao */
+        if (typeof rvFlowShowAll === "function") rvFlowShowAll();
         rvSelMode = true;
         rvSelEnsureUi();
         rvSelEnsurePicks();
@@ -5816,6 +5821,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            playing video's own place in the fixed grid (its
            placeholder marks that place); at the last place it
            wraps around to the first video */
+        /* sync 317: paged feed me aage ki kataar jagah par
+           na ho to pehle bhar lo — frame ki jagah (placeholder)
+           hi na mili ho to saari kataar, mili ho aur kinara
+           paas ho to agli kataar */
+        if (typeof rvFlowList !== "undefined" && rvFlowList && rvFlowShown < rvFlowList.length){
+          var ph2 = rvFeed.querySelector(".rv-ph");
+          var phi2 = ph2 ? rvFlowList.indexOf(ph2) : -1;
+          if (phi2 === -1) rvFlowShowAll();
+          else if (rvFlowShown - phi2 < 40) rvFeedMore();
+        }
         var nodes = rvFeed.querySelectorAll(".rv-card, .rv-ph");
         var fromIdx = -1;
         for (var j = 0; j < nodes.length; j++){
@@ -7040,6 +7055,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         for (var s = 0; s < stale.length; s++) stale[s].remove();
         var stalePh = rvFeed.querySelectorAll(".rv-ph");
         for (var sp = 0; sp < stalePh.length; sp++) stalePh[sp].remove();
+        var staleMore = rvFeed.querySelectorAll(".rv-flow-more");
+        for (var sm = 0; sm < staleMore.length; sm++) staleMore[sm].remove();
         /* the big top frame first — ahead of the action bar,
            which rvActionSync keeps tucked directly under it */
         if (big){
@@ -7071,6 +7088,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           else card.classList.remove("rv-flow-wide");
           entries.push(card);
         });
+        rvFlowList = null;
+        rvFlowBlock = null;
+        rvFlowShown = 0;
         if (entries.length){
           var block = rvNewColsBlock();
           rvFeed.appendChild(block);
@@ -7085,8 +7105,68 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
           while (trow.length) ordered.push(trow.shift());
           while (heldWides.length) ordered.push(heldWides.shift());
-          ordered.forEach(function(el){ block.appendChild(el); });
+          if (typeof rvCatState !== "undefined" && rvCatState === "all"){
+            /* sync 317 (Shiva ka demo-approved tareeka):
+               PAGED FEED — All me saare 2,375 cards ek saath
+               DOM me NAHI aate; pehle sirf 150 jagah par aate
+               hain, scroll neeche pahunche to agle 150 peeche
+               se bhar jate hain. Isiliye khulna turant hota
+               hai aur phone par bojh nahi padta — database me
+               lakhon hon tab bhi yahi tareeka chalega. Baaki
+               categories pehle jaise hi poori aati hain. */
+            rvFlowList = ordered;
+            rvFlowBlock = block;
+            rvFlowShown = Math.min(RV_FLOW_PAGE, ordered.length);
+            for (var pi = 0; pi < rvFlowShown; pi++) block.appendChild(ordered[pi]);
+            if (rvFlowShown < ordered.length) rvFlowArm();
+          } else {
+            rvFlowList = null;
+            rvFlowBlock = null;
+            rvFlowShown = 0;
+            ordered.forEach(function(el){ block.appendChild(el); });
+          }
         }
+      }
+      /* ============ PAGED FEED (sync 317) ============
+         Upar rvRelayout All ke liye pehli kataar rakhta
+         hai; ye hisse scroll par agli kataar bharte hain,
+         aur kisi khaas kaam (search se chalana, select
+         mode, TV ka aakhri kinara) par saari kataar ek
+         saath le aate hain. */
+      var RV_FLOW_PAGE = 150;
+      var rvFlowList = null, rvFlowBlock = null, rvFlowShown = 0, rvFlowObs = null;
+      function rvFlowArm(){
+        var s = document.getElementById("rvFlowMore");
+        if (!s){
+          s = document.createElement("div");
+          s.id = "rvFlowMore";
+          s.className = "rv-flow-more";
+          s.textContent = "Aur videos aa rahe hain…";
+        }
+        rvFeed.appendChild(s);
+        if (!rvFlowObs){
+          rvFlowObs = new IntersectionObserver(function(es){
+            if (es[0] && es[0].isIntersecting) rvFeedMore();
+          }, { root: rvView, rootMargin: "900px" });
+        } else {
+          rvFlowObs.disconnect();
+        }
+        rvFlowObs.observe(s);
+      }
+      function rvFeedMore(){
+        if (!rvFlowList || !rvFlowBlock || rvFlowShown >= rvFlowList.length) return;
+        if (typeof rvRebuildBusy !== "undefined" && rvRebuildBusy) return;
+        var end = Math.min(rvFlowShown + RV_FLOW_PAGE, rvFlowList.length);
+        for (var i = rvFlowShown; i < end; i++) rvFlowBlock.appendChild(rvFlowList[i]);
+        rvFlowShown = end;
+        if (rvFlowShown >= rvFlowList.length){
+          var s = document.getElementById("rvFlowMore");
+          if (s){ if (rvFlowObs) rvFlowObs.unobserve(s); s.remove(); }
+        }
+      }
+      function rvFlowShowAll(){
+        var guard = 0;
+        while (rvFlowList && rvFlowShown < rvFlowList.length && guard++ < 40) rvFeedMore();
       }
       /* detach a card from the feed entirely: out of the
          order list, out of the DOM — the mixed flow simply
@@ -7229,6 +7309,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
+        /* sync 317: jo card paged feed me abhi jagah par
+           aaya hi nahi (search / Meri List / Continue
+           Watching se aaya tap), use chalane se pehle
+           saari kataar jagah par le aao */
+        if (card && !card.parentNode && typeof rvFlowShowAll === "function") rvFlowShowAll();
         var rec = card._rvRecord || null;
         /* sync 308: apna save video haath se chalaya gaya
            (Meri List / CW / search se) to is visit ke liye
