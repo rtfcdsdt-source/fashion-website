@@ -2480,5 +2480,999 @@
     "code": "AQEK4xgAAGB_Cg"
    }
   ]
+ },
+ "hd2": {
+  "series": [
+   {
+    "id": "tt13016388",
+    "title": "3 Body Problem",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/ykZ7hlShkdRQaL2aiieXdEMmrLb.jpg"
+   },
+   {
+    "id": "tt30412869",
+    "title": "56 Days",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/sdJLbucggwGj8NdX0UN2zt1Vwmn.jpg"
+   },
+   {
+    "id": "tt28118211",
+    "title": "A Good Girl's Guide to Murder",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/pVV62HbgLP7JsZv096XmjPZtjdP.jpg"
+   },
+   {
+    "id": "tt43736405",
+    "title": "A Love Other Than Yours",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/iKgdhgBPi1cCRRqsUgaxUDRuFP6.jpg"
+   },
+   {
+    "id": "tt41090249",
+    "title": "Absolute Value of Romance",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/wY4rhPE90jJ4bp1JZOFY0MeRJQX.jpg"
+   },
+   {
+    "id": "tt29059394",
+    "title": "Aema",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/jD8uwm1fvt6y2yxjSO6R9IOFwQQ.jpg"
+   },
+   {
+    "id": "tt29625288",
+    "title": "Akka",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/cF0Ao5K99yDAWU1UFR72IbIc3OD.jpg"
+   },
+   {
+    "id": "tt10795658",
+    "title": "Alice in Borderland",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/Ac8ruycRXzgcsndTZFK6ouGA0FA.jpg"
+   },
+   {
+    "id": "tt14169960",
+    "title": "All of Us Are Dead",
+    "year": "2022",
+    "poster": "https://image.tmdb.org/t/p/w342/pTEFqAjLd5YTsMD6NSUxV6Dq7A6.jpg"
+   },
+   {
+    "id": "tt11126994",
+    "title": "Arcane",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/87C0wecB8bHb1PsrKBI4kJiEkgV.jpg"
+   },
+   {
+    "id": "tt9018736",
+    "title": "Avatar: The Last Airbender",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/lzZpWEaqzP0qVA5nkCc5ASbNcSy.jpg"
+   },
+   {
+    "id": "tt39957390",
+    "title": "Bass X Machina",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/q7eWmFOfdHqm15YrKiYmR8XEVRx.jpg"
+   },
+   {
+    "id": "tt14681596",
+    "title": "Batman: Caped Crusader",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/zCHmmoqtLsIsou866osiWtIWmoA.jpg"
+   },
+   {
+    "id": "tt35934755",
+    "title": "Below",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/vgLqqhMUbljp585qPp1EFCyJtcz.jpg"
+   },
+   {
+    "id": "tt32063523",
+    "title": "Bet",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/e3ENTAEDEO949khpVkJWgcWnwGG.jpg"
+   },
+   {
+    "id": "tt37660730",
+    "title": "Beyond the Bar",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/nN6mZZxJBPZXBjLxnjgpnoRvswk.jpg"
+   },
+   {
+    "id": "tt1281973",
+    "title": "Bigg Boss",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/AspHixRhWg5q8sOER7BoZ3U6xsn.jpg"
+   },
+   {
+    "id": "tt27995113",
+    "title": "Black Doves",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/srlsyEfIBz2MNWBndVc3opOaNGS.jpg"
+   },
+   {
+    "id": "tt18224594",
+    "title": "Blade Runner 2099",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/qAcXaAoJiYry9nGEyxTirnJ82Jj.jpg"
+   },
+   {
+    "id": "tt26315487",
+    "title": "Bloodhounds",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/uSQzD7TXsL96J5ggDrJFdUs8uXU.jpg"
+   },
+   {
+    "id": "tt35848827",
+    "title": "Boyfriend on Demand",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/1WSuH8eK44KDavNggmWhKS5zUCF.jpg"
+   },
+   {
+    "id": "tt0903747",
+    "title": "Breaking Bad",
+    "year": "2012",
+    "poster": "https://image.tmdb.org/t/p/w342/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg"
+   },
+   {
+    "id": "tt8317568",
+    "title": "Broken but Beautiful",
+    "year": "2018",
+    "poster": "https://image.tmdb.org/t/p/w342/2AOgDAKZYdUaxpKHYAV5I0dmcWG.jpg"
+   },
+   {
+    "id": "tt26672404",
+    "title": "Butterfly",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/8x1W0TR2VIe7ORaRI9zwDqeJn9q.jpg"
+   },
+   {
+    "id": "tt15295490",
+    "title": "Campus Diaries",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/6qqSKYXHI8lwgIBztBCZqgvw5u6.jpg"
+   },
+   {
+    "id": "tt39943756",
+    "title": "Campus Drivers",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/br6TrAPctmobu6QM730sBEC18eH.jpg"
+   },
+   {
+    "id": "tt11540908",
+    "title": "Carrie",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/6mUMquPQBFJGqTACS3Azkwwrx8d.jpg"
+   },
+   {
+    "id": "tt40856820",
+    "title": "Chaar Yaar",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/z6WSxbaMdFQ9OLeHihaPJyVND4D.jpg"
+   },
+   {
+    "id": "tt7366338",
+    "title": "Chernobyl",
+    "year": "2019",
+    "poster": "https://image.tmdb.org/t/p/w342/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg"
+   },
+   {
+    "id": "tt40828245",
+    "title": "Chiraiya",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/cNoZPewe859o7JAI1Qde4lrZjrN.jpg"
+   },
+   {
+    "id": "tt9794044",
+    "title": "Citadel",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/5MHtxPEfmN4b0rHzfEZRcm6v9WI.jpg"
+   },
+   {
+    "id": "tt22459586",
+    "title": "Criminal Code",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/fDu0T5WE0QAoX2yAqZ1RtlWBn6I.jpg"
+   },
+   {
+    "id": "tt36509275",
+    "title": "Crushology 101",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/rWe7VuLKqJZSe1uwPRblLuOgIBB.jpg"
+   },
+   {
+    "id": "tt23148340",
+    "title": "Crystal Lake",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/3ENhExiD2fcjk5FX0AcAXcvLu9N.jpg"
+   },
+   {
+    "id": "tt15340954",
+    "title": "Dabba Cartel",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/ezT0x7ZdAjrR5mFtkNjWxOFcTIB.jpg"
+   },
+   {
+    "id": "tt18923754",
+    "title": "Daredevil: Born Again",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/xDUoAsU8lQHOOoRkFiBuarmACDN.jpg"
+   },
+   {
+    "id": "tt5753856",
+    "title": "Dark",
+    "year": "2017",
+    "poster": "https://image.tmdb.org/t/p/w342/mTNtzdhe4KNuySkTwTY1rHoniEz.jpg"
+   },
+   {
+    "id": "tt36458668",
+    "title": "Dead-End Job",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/1yobke0bpfNOazuF9wW7QbM2GER.jpg"
+   },
+   {
+    "id": "tt33043892",
+    "title": "Dexter: Resurrection",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/o2Oyi3boT100bY5kCP4MBiTeetO.jpg"
+   },
+   {
+    "id": "tt41496092",
+    "title": "Dhai Chaal",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/5qYjU9VXOv5rPJi4qS7Ehas5iWB.jpg"
+   },
+   {
+    "id": "tt14650074",
+    "title": "Dhindora",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/cVaqEhiRPtnWzZVNZu9iaJHsoVE.jpg"
+   },
+   {
+    "id": "tt10466872",
+    "title": "Dune: Prophecy",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/oWVohNsxkxA3u92EzRo8fTuXIS0.jpg"
+   },
+   {
+    "id": "tt21097264",
+    "title": "East of Eden",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/axdUor6gLMTrrB1UF4Qfy0TTSyX.jpg"
+   },
+   {
+    "id": "tt35495063",
+    "title": "Elite Force",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/ymjYmuHG4Af93fcoF0NKwx9Rovb.jpg"
+   },
+   {
+    "id": "tt31510539",
+    "title": "Family Matters",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/h5OFsjZCPyoTjLyWarFyPzMrZQp.jpg"
+   },
+   {
+    "id": "tt27951663",
+    "title": "Fatal Seduction",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/qV9DjDIMUu7ieCQTQkEe9R83Ooa.jpg"
+   },
+   {
+    "id": "tt49692512",
+    "title": "Final Table",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/uaMjtALuvZC7dGkYllGKKWEWW1J.jpg"
+   },
+   {
+    "id": "tt37180305",
+    "title": "Friends Sex and Games",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/zijeb3WqqTIYJm3mmp1sb0uNGUj.jpg"
+   },
+   {
+    "id": "tt9813792",
+    "title": "FROM",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/pRtJagIxpfODzzb0T0NAvZSzErC.jpg"
+   },
+   {
+    "id": "tt0944947",
+    "title": "Game of Thrones",
+    "year": "2019",
+    "poster": "https://image.tmdb.org/t/p/w342/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg"
+   },
+   {
+    "id": "tt32409807",
+    "title": "Genie, Make a Wish",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/opop2u7Jav6lMNL8fSBTzOeFBDz.jpg"
+   },
+   {
+    "id": "tt35668375",
+    "title": "Glory",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/juAQ7fFQGu2n3A2gW5tfNub1cW8.jpg"
+   },
+   {
+    "id": "tt9696162",
+    "title": "He Is Psychometric",
+    "year": "2019",
+    "poster": "https://image.tmdb.org/t/p/w342/lCWNdVLOXGFCEP9em00aKA0DLh9.jpg"
+   },
+   {
+    "id": "tt33083249",
+    "title": "Human Vapor",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/gSYPd4icODc7QdRA7BK0VqBxBYp.jpg"
+   },
+   {
+    "id": "tt44934375",
+    "title": "Hunkkaar: The Roar",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/uL2qCVBou6WYMRxMbP5olmBpTjD.jpg"
+   },
+   {
+    "id": "tt36104233",
+    "title": "If Wishes Could Kill",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/2CfTNVaR8kZQkWtWWE3Cntaiq33.jpg"
+   },
+   {
+    "id": "tt40857820",
+    "title": "Isakapatnam",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/cs42BHvNNWw74fct04gAzijTtBQ.jpg"
+   },
+   {
+    "id": "tt19244304",
+    "title": "IT: Welcome to Derry",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/nyy3BITeIjviv6PFIXtqvc8i6xi.jpg"
+   },
+   {
+    "id": "tt28756872",
+    "title": "Jo Bachay Hain Sang Samait Lo",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/yXkFw3wMBGV9rQeAVSJ2KMxOtQN.jpg"
+   },
+   {
+    "id": "tt29921070",
+    "title": "Karma",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/nZ7SFBgEhgSCaQFFActjcBQeIV1.jpg"
+   },
+   {
+    "id": "tt0445883",
+    "title": "Koffee with Karan",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/xyaDqO917xzA0iQwtdMPHC5oJVV.jpg"
+   },
+   {
+    "id": "tt26545992",
+    "title": "Lanterns",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/rb94rKVIzLyfWufIN7WqLvadBDH.jpg"
+   },
+   {
+    "id": "tt9140554",
+    "title": "Loki",
+    "year": "2023",
+    "poster": "https://image.tmdb.org/t/p/w342/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg"
+   },
+   {
+    "id": "tt5232792",
+    "title": "Lost in Space",
+    "year": "2021",
+    "poster": "https://image.tmdb.org/t/p/w342/y8NJnTXzb4rio9uvVYFVrXEMofU.jpg"
+   },
+   {
+    "id": "tt19851552",
+    "title": "Love All Play",
+    "year": "2022",
+    "poster": "https://image.tmdb.org/t/p/w342/mjLO7N8N9nudOCMwEGzGYEUHMYk.jpg"
+   },
+   {
+    "id": "tt47743462",
+    "title": "Love Always",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/kvI67uAmIG9EnPXVRwslORKPhVl.jpg"
+   },
+   {
+    "id": "tt45246384",
+    "title": "Love in Disguise",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/c9DEtqCDZBPL9i06WmbDrcndrBy.jpg"
+   },
+   {
+    "id": "tt32909469",
+    "title": "Lovesick",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/91s80WxRqIirFSpGVtiXJoS1GA5.jpg"
+   },
+   {
+    "id": "tt4052886",
+    "title": "Lucifer",
+    "year": "2020",
+    "poster": "https://image.tmdb.org/t/p/w342/ekZobS8isE6mA53RAiGDG93hBxL.jpg"
+   },
+   {
+    "id": "tt2531336",
+    "title": "Lupin",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/h6Z2oogE4mJk2uffdtIlLhb0EHx.jpg"
+   },
+   {
+    "id": "tt39695941",
+    "title": "Mad Concrete Dreams",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/vX5dzW0qmFvrhTsTQj4IPZHnbpt.jpg"
+   },
+   {
+    "id": "tt35674465",
+    "title": "Made in India: A Titan Story",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/zAWOvPc6gdA9WvssVrxaOkuSHOx.jpg"
+   },
+   {
+    "id": "tt47661704",
+    "title": "Make Me Tingle",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/e4MlbtE02So4D5DJy197DbiAxqs.jpg"
+   },
+   {
+    "id": "tt50526708",
+    "title": "Mangolik",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/sWOgeRESScrewpSQxrNNeqHsYHR.jpg"
+   },
+   {
+    "id": "tt36849871",
+    "title": "Marshals",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/zV1MRb6eqx6Uj3NSXquZFfz75pa.jpg"
+   },
+   {
+    "id": "tt5675620",
+    "title": "Marvel's The Punisher",
+    "year": "2017",
+    "poster": "https://image.tmdb.org/t/p/w342/tM6xqRKXoloH9UchaJEyyRE9O1w.jpg"
+   },
+   {
+    "id": "tt27792190",
+    "title": "Maxton Hall – The World Between Us",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/slKAbvY2CjAIyJFqoLSh1WICzg6.jpg"
+   },
+   {
+    "id": "tt6473300",
+    "title": "Mirzapur",
+    "year": "2018",
+    "poster": "https://image.tmdb.org/t/p/w342/p0qM8hhlMF5DuxHBzl2EZR6TehX.jpg"
+   },
+   {
+    "id": "tt31510819",
+    "title": "MobLand",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg"
+   },
+   {
+    "id": "tt17220216",
+    "title": "Monarch: Legacy of Monsters",
+    "year": "2023",
+    "poster": "https://image.tmdb.org/t/p/w342/7LBbaEaLSbqdviBYaSS1rRPMnrs.jpg"
+   },
+   {
+    "id": "tt13207736",
+    "title": "Monster: The Lizzie Borden Story",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/57XScX1aYtKi1LvHYFQLPUxVhTG.jpg"
+   },
+   {
+    "id": "tt10234724",
+    "title": "Moon Knight",
+    "year": "2022",
+    "poster": "https://image.tmdb.org/t/p/w342/9K3lbMf8TKvL9xGEbzi7TggWCNQ.jpg"
+   },
+   {
+    "id": "tt36996011",
+    "title": "Mousetrap",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/2mwgHfOyrFrmvozjFoEXHRdfGhv.jpg"
+   },
+   {
+    "id": "tt39665097",
+    "title": "Musafir Cafe",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/1SbKjtoRKIpVQG5iYnumnfQIqhd.jpg"
+   },
+   {
+    "id": "tt39151086",
+    "title": "Muthu Alias Kaattaan",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/koXT0LCCwjfLosNyyFLdDJt67L9.jpg"
+   },
+   {
+    "id": "tt8323628",
+    "title": "My Life with the Walter Boys",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/dQOwpTpBQEqRUcev4423LrU32G6.jpg"
+   },
+   {
+    "id": "tt18261546",
+    "title": "Nacho",
+    "year": "2023",
+    "poster": "https://image.tmdb.org/t/p/w342/bcfpovydjIs6PnIPrc04A1SVCcx.jpg"
+   },
+   {
+    "id": "tt33539520",
+    "title": "Neagley",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/lKOPmO0ah17ogQ9hWg7lSd40kIr.jpg"
+   },
+   {
+    "id": "tt37506062",
+    "title": "Nice to Not Meet You",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/h14bGZcVxYQzLoxC8KYqUVWvYfU.jpg"
+   },
+   {
+    "id": "tt41743360",
+    "title": "Nine to Six",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/1iVlL2Prt9Q5BWMfeZQ6d1ZAZBy.jpg"
+   },
+   {
+    "id": "tt35933285",
+    "title": "O Saathi Re",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/eX2DKTgy9BFD0YWqUShhJsDf14P.jpg"
+   },
+   {
+    "id": "tt33546863",
+    "title": "Off Campus",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/tcPc5ZMBO4y2BtCJMe3o2nwZb2B.jpg"
+   },
+   {
+    "id": "tt11737520",
+    "title": "ONE PIECE",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/blWCPEqDGLBuLB9u89CxP9ORQP4.jpg"
+   },
+   {
+    "id": "tt36643714",
+    "title": "Operation Safed Sagar: The Untold Story of the Kargil War",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/f56PHAGbUFPmHMRippWWNpRgSao.jpg"
+   },
+   {
+    "id": "tt36955608",
+    "title": "Our Sticky Love",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/tSZ4aFpTGc8Oj52SuzPUUZ7WKL0.jpg"
+   },
+   {
+    "id": "tt5071412",
+    "title": "Ozark",
+    "year": "2020",
+    "poster": "https://image.tmdb.org/t/p/w342/pCGyPVrI9Fzw6rE1Pvi4BIXF6ET.jpg"
+   },
+   {
+    "id": "tt12004706",
+    "title": "Panchayat",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/8ivTX5q2otqXvH815BcOhxVkTPW.jpg"
+   },
+   {
+    "id": "tt36475261",
+    "title": "Pride and Prejudice",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/aqJpnEB4Vo6ergqMD7Sc2G7T1pe.jpg"
+   },
+   {
+    "id": "tt35870921",
+    "title": "Raakh",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/r6SEQaSUmtl6S076AEDd5qkLaAD.jpg"
+   },
+   {
+    "id": "tt15471900",
+    "title": "Rana Naidu",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/4kUF7cO76W4vEx70KVfwmju6Vud.jpg"
+   },
+   {
+    "id": "tt9288030",
+    "title": "Reacher",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/f1VCQIG2iCyOookdgOzwtUpwWC0.jpg"
+   },
+   {
+    "id": "tt20883126",
+    "title": "Red Queen",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/lk7LVXYSOO5rReR2jzLo8Le3cO1.jpg"
+   },
+   {
+    "id": "tt36056620",
+    "title": "S Line",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/7TGolwcia6AI6uvInBOoedAi9Il.jpg"
+   },
+   {
+    "id": "tt35665851",
+    "title": "Saare Jahan Se Accha: The Silent Guardians",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/p4moj0PXeFILF3mNBJywHqmfBm7.jpg"
+   },
+   {
+    "id": "tt36742714",
+    "title": "Santita",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/qVC23ZONOn7rEI2s1NqX5jzKQ8T.jpg"
+   },
+   {
+    "id": "tt30263074",
+    "title": "Sapne vs Everyone",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/ajBMZ9JNpfrecj4xpZz49tCONBm.jpg"
+   },
+   {
+    "id": "tt11280740",
+    "title": "Severance",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg"
+   },
+   {
+    "id": "tt14688458",
+    "title": "Silo",
+    "year": "2023",
+    "poster": "https://image.tmdb.org/t/p/w342/r2QXomqKjkKHVtYGGtkf2l2Y7go.jpg"
+   },
+   {
+    "id": "tt39303992",
+    "title": "Siren's Kiss",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/8r8YU97YfSf6QtMKfePmTqhFTeQ.jpg"
+   },
+   {
+    "id": "tt31429675",
+    "title": "Sirens",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/mezbwX9gFWTXl0XiicS5ZMcdXVx.jpg"
+   },
+   {
+    "id": "tt40247521",
+    "title": "Spooky in Love",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/acVOH8Pr5LEZ7WKZCbzwNuHVr9x.jpg"
+   },
+   {
+    "id": "tt39137681",
+    "title": "Spring Fever",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/50e9qtv8rKmcayAQSgB9P9XELpQ.jpg"
+   },
+   {
+    "id": "tt10919420",
+    "title": "Squid Game",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/1QdXdRYfktUSONkl1oD5gc6Be0s.jpg"
+   },
+   {
+    "id": "tt12327578",
+    "title": "Star Trek: Strange New Worlds",
+    "year": "2023",
+    "poster": "https://image.tmdb.org/t/p/w342/97TTJuqiSMfU0DuXx1B4NG5QNP7.jpg"
+   },
+   {
+    "id": "tt28450216",
+    "title": "Student of the Year: After Dark",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/xhCYEdoYL8yl7ijzYUopYO0r6MC.jpg"
+   },
+   {
+    "id": "tt35304338",
+    "title": "Study Group",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/nZDeIfKCzp0qhu4N3HxrcKWN59J.jpg"
+   },
+   {
+    "id": "tt11612120",
+    "title": "Sweet Home",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/owGb1SExjoEZWOvPx6hAVAi2B7D.jpg"
+   },
+   {
+    "id": "tt37737331",
+    "title": "Take Charge of My Heart",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/ecRrKGXfflZmDZBD4irdkybClT.jpg"
+   },
+   {
+    "id": "tt13759970",
+    "title": "Taxi Driver",
+    "year": "2021",
+    "poster": "https://image.tmdb.org/t/p/w342/lghfb8beej1aH9ML8QyeSixniom.jpg"
+   },
+   {
+    "id": "tt34809853",
+    "title": "Teach You a Lesson",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/fMECSPrTmRClSViMsXFYmiYIcWP.jpg"
+   },
+   {
+    "id": "tt50943841",
+    "title": "Teen Tigada",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/3RdK0k5nbh0PHQeX2A54Fcf3Wm1.jpg"
+   },
+   {
+    "id": "tt36786185",
+    "title": "The Altruists",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/foTyGlJ1jJh8QID5KwjsMytsJTV.jpg"
+   },
+   {
+    "id": "tt43357366",
+    "title": "The Apartment Job",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/qFxbrHvNq5tn9SCBq3aKPgaGfyO.jpg"
+   },
+   {
+    "id": "tt35149250",
+    "title": "The Art of Sarah",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/8hZqZB4DAC1Ebzbk80zc0H80SNa.jpg"
+   },
+   {
+    "id": "tt38336631",
+    "title": "The Blue Road",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/cVbilrgtgKi7gN74KK4voyV7iDR.jpg"
+   },
+   {
+    "id": "tt8014982",
+    "title": "The Body",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/zksg8e0GZAmg1nLhVP5tKso3QRs.jpg"
+   },
+   {
+    "id": "tt1190634",
+    "title": "The Boys",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/in1R2dDc421JxsoRWaIIAqVI2KE.jpg"
+   },
+   {
+    "id": "tt24053860",
+    "title": "The Day of the Jackal",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/tYLecM3WSEjlkKhkGiH5G68Dprm.jpg"
+   },
+   {
+    "id": "tt27995115",
+    "title": "The Devil's Plan",
+    "year": "2023",
+    "poster": "https://image.tmdb.org/t/p/w342/jNY6UVgvKz03yrSgCflkF5NF25K.jpg"
+   },
+   {
+    "id": "tt17491088",
+    "title": "The Diplomat",
+    "year": "2024",
+    "poster": "https://image.tmdb.org/t/p/w342/cUy0ZYme43lop08nOtbQLWL0dX.jpg"
+   },
+   {
+    "id": "tt35051401",
+    "title": "The East Palace",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/yfYohBszGqoAW8oM0qydOtJ4kPh.jpg"
+   },
+   {
+    "id": "tt9544034",
+    "title": "The Family Man",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/tE1NUJqw9gV6AVjQ1GTK78LbWJ9.jpg"
+   },
+   {
+    "id": "tt13210838",
+    "title": "The Gentlemen",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/tw3tzfXaSpmUZIB8ZNqNEGzMBCy.jpg"
+   },
+   {
+    "id": "tt6470478",
+    "title": "The Good Doctor",
+    "year": "2020",
+    "poster": "https://image.tmdb.org/t/p/w342/luhKkdD80qe62fwop6sdrXK9jUT.jpg"
+   },
+   {
+    "id": "tt30003786",
+    "title": "The Great Indian Kapil Show",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/3KMCmGDlYLlJ8zGOhCs6f3FZcnj.jpg"
+   },
+   {
+    "id": "tt21906554",
+    "title": "The Hunting Party",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/mjJMOLr966Q78YUPu0pVA0ydBIP.jpg"
+   },
+   {
+    "id": "tt31038430",
+    "title": "The Hunting Wives",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/iKL02GmejLCGBJr7XHU82vvqA1C.jpg"
+   },
+   {
+    "id": "tt13854248",
+    "title": "The Legend of Hanuman",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/5PBsrG43twpomowfSHjNfug7FWF.jpg"
+   },
+   {
+    "id": "tt7631058",
+    "title": "The Lord of the Rings: The Rings of Power",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/bMXWXKM9ydUmMTNvDnYo9QtCBRt.jpg"
+   },
+   {
+    "id": "tt1196946",
+    "title": "The Mentalist",
+    "year": "2011",
+    "poster": "https://image.tmdb.org/t/p/w342/acYXu4KaDj1NIkMgObnhe4C4a0T.jpg"
+   },
+   {
+    "id": "tt1399664",
+    "title": "The Night Manager",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/1MccRnw41qQjREuZkovqP2UX1i3.jpg"
+   },
+   {
+    "id": "tt44072314",
+    "title": "The Ordinary Jackpot",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/3jLoiPorNssIfLlEuw8Om7ujca6.jpg"
+   },
+   {
+    "id": "tt31938062",
+    "title": "The Pitt",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/kvFSpESyBZMjaeOJDx7RS3P1jey.jpg"
+   },
+   {
+    "id": "tt38589437",
+    "title": "The Pyramid Scheme",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/34sjPzz8xZCORirlywAJp1gUUyJ.jpg"
+   },
+   {
+    "id": "tt10048342",
+    "title": "The Queen's Gambit",
+    "year": "2020",
+    "poster": "https://image.tmdb.org/t/p/w342/zU0htwkhNvBQdVSIKB9s6hgVeFK.jpg"
+   },
+   {
+    "id": "tt31924802",
+    "title": "The Revolutionaries",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/5fLyYAxXWP4BxZCBN79NV1eiT4d.jpg"
+   },
+   {
+    "id": "tt33098081",
+    "title": "The Royals",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/nnD4364ToXZwDpFWEnY94xzykIs.jpg"
+   },
+   {
+    "id": "tt36347588",
+    "title": "The Scandal",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/4TU0PcHBIl0wPW5B6aVRGExOnHE.jpg"
+   },
+   {
+    "id": "tt39245629",
+    "title": "The Scarecrow",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/4buHiyaXkkzIdFDu66GOhvXEqbK.jpg"
+   },
+   {
+    "id": "tt11743610",
+    "title": "The Terminal List",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/xyFAzP7RKK8cARCSalIZ9A9T0jV.jpg"
+   },
+   {
+    "id": "tt36470958",
+    "title": "The Trap",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/dkLTaC44QqnCAgzCf180TxMmmG5.jpg"
+   },
+   {
+    "id": "tt34498121",
+    "title": "Thukra Ke Mera Pyaar",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/AnWyFmAGQaUdi1kISvXqy20HHoR.jpg"
+   },
+   {
+    "id": "tt27898511",
+    "title": "Trigger",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/9eDF8Z4iFFCmQROiuej54rSK9LT.jpg"
+   },
+   {
+    "id": "tt37433759",
+    "title": "Trinity",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/d5n8wccPZ9UVr4Qx8SpYvXCER4R.jpg"
+   },
+   {
+    "id": "tt33364760",
+    "title": "Undercover High School",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/vXAWUI1pYrBvZoUarGxWj1mtlXp.jpg"
+   },
+   {
+    "id": "tt21908550",
+    "title": "Vadhandhi",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/2EgR5kgv4yHbJpR3GutxzbGd4rw.jpg"
+   },
+   {
+    "id": "tt13433812",
+    "title": "Vincenzo",
+    "year": "2021",
+    "poster": "https://image.tmdb.org/t/p/w342/qbkSS1cTjT4DzIwD44bdhTuYgdT.jpg"
+   },
+   {
+    "id": "tt39400589",
+    "title": "Viral Hit",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/kllmJ1DdzuRszNNwFFu0M7V55Fg.jpg"
+   },
+   {
+    "id": "tt23112594",
+    "title": "VisionQuest",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/WGyAyBPncfuu8MZhLY9RtfZPM0.jpg"
+   },
+   {
+    "id": "tt40617568",
+    "title": "Waiting Hai",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/6jBdFWwgKgkcrAGaDfTC9bpudaN.jpg"
+   },
+   {
+    "id": "tt20234568",
+    "title": "Weak Hero",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/hS9VVF5ffTVWNoC9B48QNsZFGy9.jpg"
+   },
+   {
+    "id": "tt13443470",
+    "title": "Wednesday",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/9PFonBhy4cQy7Jz20NpMygczOkv.jpg"
+   },
+   {
+    "id": "tt14490706",
+    "title": "XO, Kitty",
+    "year": "2026",
+    "poster": "https://image.tmdb.org/t/p/w342/hxvTdKAwv27PUfpXOQp6AwWr6V.jpg"
+   },
+   {
+    "id": "tt7335184",
+    "title": "You",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/oANi0vEE92nuijiZQgPZ88FSxqQ.jpg"
+   },
+   {
+    "id": "tt31014107",
+    "title": "You and Everything Else",
+    "year": "2025",
+    "poster": "https://image.tmdb.org/t/p/w342/bFHooGj9D87pMp7xQK8VhSAfUo8.jpg"
+   }
+  ]
  }
 }
