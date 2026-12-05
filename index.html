@@ -1399,6 +1399,18 @@
       .rv-wgrid>.rv-ph{width:100%;min-width:0}
       .rv-ph{position:relative;background:#111;border:1px solid #252525;border-radius:12px;overflow:hidden;cursor:pointer}
       .rv-flow-more{padding:20px 0 30px;text-align:center;color:#999;font-size:13px}
+      .rv-hd-frame{position:relative;margin:10px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid #2a2a2a}
+      .rv-hd-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+      .rv-hd-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:15px;text-align:center;padding:20px}
+      .rv-hd-title{padding:2px 14px 6px;font-size:16px;font-weight:700}
+      .rv-hd-search{margin:4px 10px 2px;display:flex}
+      .rv-hd-search input{flex:1;background:#161616;border:1px solid #333;color:#fff;border-radius:999px;padding:10px 16px;font-size:15px;outline:none}
+      .rv-hd-count{padding:4px 14px;color:#999;font-size:13px}
+      .rv-hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:8px 10px 26px}
+      .rv-hd-card{cursor:pointer}
+      .rv-hd-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#161616;display:block}
+      .rv-hd-card.on img{outline:2px solid #E7000C}
+      .rv-hd-card .t{font-size:12px;line-height:1.35;margin-top:5px;color:#ddd;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .rv-ph-badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;z-index:2;pointer-events:none}
       /* a WIDE video in the mixed flow: the card sits directly
          in the feed as its own full-width block at its exact
@@ -1976,6 +1988,7 @@
           <button class="rv-cat" type="button" data-cat="music">Music</button>
           <button class="rv-cat" type="button" data-cat="games">Games</button>
           <button class="rv-cat" type="button" data-cat="cartoon">Cartoon</button>
+          <button class="rv-cat" type="button" data-cat="hd">HD Movies</button>
           <button class="rv-histbtn rv-savedbtn" id="rvSavedBtn" type="button">🔖 Meri List</button>
           <button class="rv-histbtn" id="rvHistBtn" type="button" aria-pressed="true">History</button>
         </nav>
@@ -2166,6 +2179,21 @@
         <div class="rv-stage" id="rvMusicStage"></div>
         <div class="rv-tgrid" id="rvMusicGrid"></div>
         <p id="rvLangNote" hidden style="margin:0;padding:20px 14px 26px;color:#bbb;text-align:center;font-size:15px"></p>
+      </div>
+      <!-- the HD Movies view (sync 318): hdplay4u catalog ki
+           movies — upar playdrive player ka frame, neeche
+           poster cards ki grid; list database (hd_movies) se
+           aati hai, cards 90-90 karke bante hain -->
+      <div class="rv-catview" id="rvHdView" hidden>
+        <div class="rv-hd-frame">
+          <iframe id="rvHdFrame" title="HD Movies player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
+          <div class="rv-hd-ph" id="rvHdPh">🎬 Neeche se koi movie chuno — yahin chalegi</div>
+        </div>
+        <div class="rv-hd-title" id="rvHdTitle"></div>
+        <div class="rv-hd-search"><input id="rvHdSearch" type="search" placeholder="Movie ka naam khojo…"></div>
+        <p class="rv-hd-count" id="rvHdCount"></p>
+        <div class="rv-hd-grid" id="rvHdGrid"></div>
+        <div class="rv-flow-more" id="rvHdMore" hidden>Aur movies aa rahi hain…</div>
       </div>
       <!-- the Games view: shown INSTEAD of the feed while
            the Games box is selected — six playable game
@@ -4135,6 +4163,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            mode + selection saaf (dubara khulne par strip
            wapas apne-aap wali) */
         if (typeof rvSelClearAll === "function") rvSelClearAll();
+        /* HD Movies ka player bhi band (sync 318) */
+        if (typeof rvHdStop === "function") rvHdStop();
         rvCloseUpload();
         /* the search page never outlives the reels view:
            leaving for the shop closes it too */
@@ -8221,6 +8251,98 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          sync funnel put the right cards, the right big frame
          and the right single player on screen, and the view
          starts again from the top */
+      /* ============ HD MOVIES (sync 318) ============
+         hdplay4u catalog ki movies: list database se ek
+         baar aati hai (/api/products?action=hd), poster
+         cards 90-90 karke bante hain (paged — phone par
+         bojh nahi); card dabane par playdrive player upar
+         wale frame me chalta hai. */
+      var rvHdList = null, rvHdShown = 0, rvHdFilter = "", rvHdObs = null, rvHdLoading = false;
+      function rvHdEnsure(){
+        if (!rvHdEnsure._wired){
+          rvHdEnsure._wired = true;
+          var si = document.getElementById("rvHdSearch");
+          if (si) si.addEventListener("input", function(){
+            rvHdFilter = si.value.trim();
+            rvHdRenderMore(true);
+          });
+        }
+        if (rvHdList){ if (!rvHdShown) rvHdRenderMore(true); return; }
+        if (rvHdLoading) return;
+        rvHdLoading = true;
+        var cnt = document.getElementById("rvHdCount");
+        if (cnt) cnt.textContent = "Movies load ho rahi hain…";
+        fetch("/api/products?action=hd").then(function(r){ return r.json(); }).then(function(d){
+          rvHdLoading = false;
+          rvHdList = (d && d.movies) || [];
+          rvHdShown = 0;
+          rvHdRenderMore(true);
+        }).catch(function(){
+          rvHdLoading = false;
+          if (cnt) cnt.textContent = "Movies nahi aayi — net check karke phir kholo";
+        });
+      }
+      function rvHdFiltered(){
+        if (!rvHdList) return [];
+        if (!rvHdFilter) return rvHdList;
+        var f = rvHdFilter.toLowerCase();
+        return rvHdList.filter(function(m){ return m.title.toLowerCase().indexOf(f) !== -1; });
+      }
+      function rvHdRenderMore(reset){
+        var grid = document.getElementById("rvHdGrid");
+        if (!grid || !rvHdList) return;
+        var list = rvHdFiltered();
+        if (reset){ grid.innerHTML = ""; rvHdShown = 0; }
+        var end = Math.min(rvHdShown + 90, list.length);
+        for (var i = rvHdShown; i < end; i++){
+          (function(m){
+            var card = document.createElement("div");
+            card.className = "rv-hd-card";
+            var img = document.createElement("img");
+            img.loading = "lazy";
+            img.src = m.poster;
+            img.alt = m.title;
+            var t = document.createElement("div");
+            t.className = "t";
+            t.textContent = m.title;
+            card.appendChild(img);
+            card.appendChild(t);
+            card.addEventListener("click", function(){ rvHdPlay(m, card); });
+            grid.appendChild(card);
+          })(list[i]);
+        }
+        rvHdShown = end;
+        var cnt = document.getElementById("rvHdCount");
+        if (cnt) cnt.textContent = "Kul " + list.length + " movies" + (rvHdFilter ? " mili" : "") + " — poster dabao, movie chalegi";
+        var more = document.getElementById("rvHdMore");
+        if (more){
+          more.hidden = rvHdShown >= list.length;
+          if (!more.hidden){
+            if (!rvHdObs){
+              rvHdObs = new IntersectionObserver(function(es){
+                if (es[0] && es[0].isIntersecting) rvHdRenderMore(false);
+              }, { root: rvView, rootMargin: "800px" });
+            }
+            rvHdObs.observe(more);
+          }
+        }
+      }
+      function rvHdPlay(m, card){
+        var fr = document.getElementById("rvHdFrame");
+        if (fr) fr.src = "https://playdrive.vip/e/" + m.code;
+        var ph = document.getElementById("rvHdPh");
+        if (ph) ph.style.display = "none";
+        var tt = document.getElementById("rvHdTitle");
+        if (tt) tt.textContent = "▶ " + m.title;
+        var ons = document.querySelectorAll(".rv-hd-card.on");
+        for (var i = 0; i < ons.length; i++) ons[i].classList.remove("on");
+        if (card) card.classList.add("on");
+        if (rvView) rvView.scrollTo({ top: 0 });
+      }
+      function rvHdStop(){
+        var fr = document.getElementById("rvHdFrame");
+        if (fr && fr.src && fr.src.indexOf("playdrive") !== -1) fr.src = "about:blank";
+      }
       function rvApplyCat(){
         if (typeof rvRotateExit === "function") rvRotateExit();
         rvRelayout();
@@ -8269,10 +8391,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var gview = document.getElementById("rvGymView");
         var mview = document.getElementById("rvMusicView");
         var gv = document.getElementById("rvGamesView");
+        var hview = document.getElementById("rvHdView");
         /* leaving Games closes any open game and stops
            its loops, whichever category takes over */
         if (cat !== "games" && typeof rvGamesClose === "function") rvGamesClose();
         if (gv && cat !== "games") gv.hidden = true;
+        /* HD Movies se bahar jaate hi uska view chhupo aur
+           player band karo (sync 318) */
+        if (hview && cat !== "hd"){ hview.hidden = true; if (typeof rvHdStop === "function") rvHdStop(); }
         if (cat === "trailers"){
           if (typeof rvGymStop === "function") rvGymStop();
           if (typeof rvMusicStop === "function") rvMusicStop();
@@ -8303,6 +8429,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (gview) gview.hidden = true;
           if (mview) mview.hidden = true;
           if (gv) gv.hidden = false;
+        } else if (cat === "hd"){
+          if (typeof rvTrailerStop === "function") rvTrailerStop();
+          if (typeof rvGymStop === "function") rvGymStop();
+          if (typeof rvMusicStop === "function") rvMusicStop();
+          if (rvFeed) rvFeed.hidden = true;
+          if (tview) tview.hidden = true;
+          if (gview) gview.hidden = true;
+          if (mview) mview.hidden = true;
+          if (hview){ hview.hidden = false; if (typeof rvHdEnsure === "function") rvHdEnsure(); }
         } else {
           if (typeof rvTrailerStop === "function") rvTrailerStop();
           if (typeof rvGymStop === "function") rvGymStop();
