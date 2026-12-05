@@ -6843,6 +6843,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          separate shuffles, untouched by this. */
       var rvMovieShuffle = [];
       var rvAllMix = [];
+      /* sync 315: pehle dikhai hui kataar (frozen head) —
+         jo videos pehle dikh jayen, wahi aage bhi rehte
+         hain; poora bharne par grid dobara nahi badalti */
+      var rvFrozenHead = null;
       /* the order rvRelayout renders for the category on
          screen: the fixed rvOrder for All (and every other
          feed category), and — while Movies is on screen —
@@ -10509,9 +10513,36 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              keeps its newest video, and only what flows
              below them changes places. */
       function rvBuildAllMix(){
+        /* sync 315 (Shiva ka order 2026-12-05 — "jo pehle
+           dikhe wahi rahe"): agar pehle dikhai hui kataar
+           pakki ho chuki hai (rvFrozenHead = un videos ki
+           keys, unke dikhe hue kram me), to mix waisa hi
+           banega: kataar ke videos apne kram me sabse aage,
+           baaki unke peeche mix hokar, aur kataar ka AAKHRI
+           video sabse aakhir me — kyunki bade frame me
+           kataar ka aakhri video hi baithta hai (rvRelayout
+           ka niyam), isiliye frame bhi nahi badlega. Har
+           rebuild me cards naye bante hain, isiliye pehchan
+           card se nahi, video ki key se hoti hai. */
+        var headCards = [];
+        if (rvFrozenHead && rvFrozenHead.length){
+          var byKey = {};
+          rvOrder.forEach(function(card){ byKey[rvVideoKey(card)] = card; });
+          var seenK = {};
+          rvFrozenHead.forEach(function(key){
+            var card = byKey[key];
+            if (card && rvAllEligible(card) && !seenK[key]){
+              seenK[key] = 1;
+              headCards.push(card);
+            }
+          });
+        }
+        var headSet = new Set(headCards);
+        var frameCard = headCards.length ? headCards[headCards.length - 1] : null;
         var talls = [], wides = [];
         rvOrder.forEach(function(card){
           if (!rvAllEligible(card)) return;
+          if (headSet.has(card)) return;
           if (card._rvFit === "wide") wides.push(card); else talls.push(card);
         });
         var sh = function(a){
@@ -10521,11 +10552,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         };
         sh(talls); sh(wides);
-        var out = [], ti = 0, wi = 0;
+        var mid = [], ti = 0, wi = 0;
         while (ti < talls.length || wi < wides.length){
           var take = 3 + Math.floor(Math.random() * 3);
-          while (take-- > 0 && ti < talls.length) out.push(talls[ti++]);
-          if (wi < wides.length) out.push(wides[wi++]);
+          while (take-- > 0 && ti < talls.length) mid.push(talls[ti++]);
+          if (wi < wides.length) mid.push(wides[wi++]);
+        }
+        var out;
+        if (frameCard){
+          out = headCards.slice(0, headCards.length - 1).concat(mid);
+          out.push(frameCard);
+        } else {
+          out = mid;
         }
         rvAllMix = out;
       }
@@ -10753,6 +10791,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              bhar jayenge, finish par poora mix lag jayega. */
           if (!earlyShown && rvOrder.length && rvFeed && !rvFeed.querySelector(".rv-card")){
             earlyShown = true;
+            /* sync 315 (Shiva ka order 2026-12-05): pehla
+               dikhawa hi pakka — bane hue cards ka mix abhi
+               bana kar usi kataar ko pakki kar do, taaki
+               poora bharne par na bada frame badle, na grid */
+            if (typeof rvCatState !== "undefined" && rvCatState === "all" && !rvFrozenHead){
+              try { rvBuildAllMix(); } catch(e){}
+              rvFrozenHead = rvAllMix.map(function(c){ return rvVideoKey(c); });
+            }
             rvFlowSuspend--;
             try { rvRelayout(); } catch(e){}
             rvFlowSuspend++;
