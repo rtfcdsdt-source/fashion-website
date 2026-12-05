@@ -3963,25 +3963,54 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       });
 
       /* ----- scroll-aware chrome: scroll down → the top bar slides
-         away for a fully clean page; scroll up → it slides back ----- */
+         away for a fully clean page; scroll up → it slides back -----
+         sync 307 (Shiva's video, 2026-12-05): tez scroll ke baad top ke
+         paas rukne par header gayab reh jata tha — rAF-sampled lastY
+         bounce/anchoring ke chhote neeche-jhatkon ko "scroll down"
+         padh leta tha, aur top-zone sirf 80px tha. Ab: har scroll
+         event par direction banta hai, chhupna sirf 48px se zyada
+         asal neeche-movement par (aur 260px ke neeche) hota hai,
+         upar ka ilaaka 160px tak hamesha dikhta hai, aur scroll
+         rukne ke 280ms baad ek safety reconcile top ke paas header
+         ko wapas le aata hai. */
       var lastY = window.scrollY || 0;
-      var scrollTicking = false;
-      function onScrollChrome(){
-        var y = window.scrollY || 0;
-        if (y <= 80){
-          document.body.classList.remove("ui-hidden");
-        } else if (y - lastY > 6){
-          document.body.classList.add("ui-hidden");
-          closeMenu();
-        } else if (lastY - y > 6){
+      var chromeDir = 0;        /* 1 = neeche ja raha, -1 = upar */
+      var chromeAcc = 0;        /* is direction me jama movement */
+      var chromeTimer = 0;
+      function chromeShow(){
+        if (document.body.classList.contains("ui-hidden")){
           document.body.classList.remove("ui-hidden");
         }
-        if (Math.abs(y - lastY) > 6) lastY = y;
-        scrollTicking = false;
       }
-      window.addEventListener("scroll", function(){
-        if (!scrollTicking){ scrollTicking = true; requestAnimationFrame(onScrollChrome); }
-      }, { passive:true });
+      function chromeHide(){
+        if (!document.body.classList.contains("ui-hidden")){
+          document.body.classList.add("ui-hidden");
+          closeMenu();
+        }
+      }
+      function chromeReconcile(){
+        var y = window.scrollY || 0;
+        if (y <= 160 || chromeDir < 0) chromeShow();
+      }
+      function onScrollChrome(){
+        var y = window.scrollY || 0;
+        var dy = y - lastY;
+        lastY = y;
+        if (y <= 160){ chromeShow(); chromeDir = 0; chromeAcc = 0; }
+        else if (dy > 0){
+          if (chromeDir < 0){ chromeDir = 1; chromeAcc = 0; }
+          chromeAcc += dy;
+          if (y > 260 && chromeAcc >= 48) chromeHide();
+        } else if (dy < 0){
+          if (chromeDir > 0){ chromeDir = -1; chromeAcc = 0; }
+          chromeAcc += -dy;
+          if (chromeAcc >= 8) chromeShow();
+        }
+        if (chromeTimer) clearTimeout(chromeTimer);
+        chromeTimer = setTimeout(chromeReconcile, 280);
+      }
+      window.addEventListener("scroll", onScrollChrome, { passive:true });
+      window.addEventListener("scrollend", chromeReconcile, { passive:true });
       /* ----- Video Reels view (in-page; opened from the bottom
          clapperboard logo dock) -----
          The user's own Video Reels code, adapted to live inside this
