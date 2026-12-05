@@ -6868,6 +6868,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          dikhta rahega (warna lagega video gaya hi nahi);
          agle visit se woh bhi All se bahar. ----- */
       var rvLiveAddedRecs = [];
+      var rvDilSessionAllow = false;
       function rvAllAllowSessionRec(rec){
         if (!rec) return;
         if (!(rec.lid || rvSavedVideos.indexOf(rec) !== -1)) return;
@@ -6875,7 +6876,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvAllEligible(card){
         if (!card) return false;
-        if (typeof rvDilCardEl !== "undefined" && rvDilCardEl && card === rvDilCardEl) return true;
+        /* sync 309: Dil De Mohalle bhi All se bahar (Shiva
+           ka order 2026-12-05) — ye baked-in card hai,
+           isliye sync 308 me library me gin kar reh gaya
+           tha; ab All me sirf 2,375 built-in library videos
+           hain. Dil kahin delete nahi hota — search ya Meri
+           List se haath se chalaya jaye to is visit ke liye
+           aa jayega (rvDilSessionAllow), apne save videos
+           wali chhoot ki tarah. */
+        if (typeof rvDilCardEl !== "undefined" && rvDilCardEl && card === rvDilCardEl) return rvDilSessionAllow;
         var rec = card._rvRecord;
         if (rec && (rec.movie || rec.cartoon || rec.wild)) return false;
         if (rec && rvLiveAddedRecs.indexOf(rec) !== -1) return true;
@@ -7265,6 +7274,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           /* the baked-in Dil card has no saved entry — the
              small flag remembers its promotion instead */
           rvPromotedDil = true;
+          rvDilSessionAllow = true; /* sync 309: haath se chalaya gaya — is visit ke liye All me jagah do */
           rvLsSet(RV_PSHARED_KEY, null);
           rvLsSet(RV_PBUILTIN_KEY, null);
         }
