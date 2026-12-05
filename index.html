@@ -10933,6 +10933,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (rvRebuildBusy){ rvRebuildAgain = true; return; }
         rvRebuildBusy = true;
         var gen = ++rvRebuildGen;
+        /* sync 322 (Shiva ka order 2026-12-06: "tum khud check
+           karke theek karo"): taiyaari ke dauraan jo video bade
+           frame me chal raha hai, taiyaari khatm hone par bhi
+           WAHI rahe — frame apne aap dusre video se na badle.
+           Uska key yahan pakad lo; finish() use wapas baithayega.
+           (Sync 315 se fark: mix aur kataar bilkul nahi badalti,
+           sirf frame pakka rehta hai.) */
+        var keepFrameKey = null;
+        try {
+          var fc0 = rvFrameCard();
+          if (fc0 && fc0 !== rvDilCardEl && rvOrder.indexOf(fc0) !== -1) keepFrameKey = rvVideoKey(fc0);
+        } catch(e){}
         /* the adds below are replayed with the relayout
            suspended; the mixed flow is laid out once, at
            the end, from the finished order */
@@ -10987,6 +10999,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         }
         function finish(){
+          /* sync 322b: har taiyaari me cards NAYE bante hain —
+             pin kiya hua card (rvPinnedCard) pichli taiyaari ka
+             object bankar reh jata hai, aur rvRelayout use
+             kataar me na pakar frame kisi aur ko de deta tha
+             (frame badalne ki asal wajah yahi nikli). Pin ko
+             uske KEY se nayi kataar ke usi card par wapas
+             baitha do; card hi na bacha ho to pin hata do,
+             taaki neeche wala keepFrameKey anchor kaam kare. */
+          if (rvPinnedCard && rvOrder.indexOf(rvPinnedCard) === -1){
+            var pk = null;
+            try { pk = rvVideoKey(rvPinnedCard); } catch(e){}
+            rvPinnedCard = null;
+            if (pk){
+              for (var pi3 = 0; pi3 < rvOrder.length; pi3++){
+                if (rvVideoKey(rvOrder[pi3]) === pk){ rvPinnedCard = rvOrder[pi3]; break; }
+              }
+            }
+          }
           /* purane woh cards jo nayi taiyaari me nahi
              hain, ab hata do (Dil jaisi saajhi cheez
              nayi kataar me hai, woh bach jayegi) */
@@ -11039,6 +11069,31 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               if (rvOrder[di]._rvYtId === rvDailyCard._rvYtId){ rvDailyCard = rvOrder[di]; break; }
             }
           }
+          /* sync 322: taiyaari khatm — beech me koi tap ya
+             promotion nahi hua (rvPinnedCard khaali hai) to
+             bade frame me WAHI video rakho jo taiyaari se pehle
+             ya pehle dikhawe me chal raha tha. Mix aur kataar
+             apni jagah rahenge, sirf frame nahi badlega. */
+          if (keepFrameKey && !rvPinnedCard){
+            for (var ki = 0; ki < rvOrder.length; ki++){
+              if (rvVideoKey(rvOrder[ki]) === keepFrameKey && rvCardInCat(rvOrder[ki])){
+                rvPinnedCard = rvOrder[ki];
+                rvRelayout();
+                break;
+              }
+            }
+          }
+          /* sync 322c: pin sirf taiyaari ke dauraan ke liye tha —
+             ab use chhod do, warna Add jaise aam relayout bhi
+             hamesha usi purane card ko frame me baithayenge aur
+             naya add kiya video kabhi upar aayega hi nahi (ye
+             gadbad pehle check me pakdi gayi). Frame wahi rahega
+             (wo pehle hi baitha hai); agli taiyaari keepFrameKey
+             se use phir pakad legi. User ke tap wala pin (uski
+             key alag hogi) aise hi rehta hai. */
+          if (keepFrameKey && rvPinnedCard){
+            try { if (rvVideoKey(rvPinnedCard) === keepFrameKey) rvPinnedCard = null; } catch(e){}
+          }
           rvRebuildBusy = false;
           if (rvRebuildAgain){
             /* kataar wali taiyaari turant nahi, 400ms
@@ -11070,6 +11125,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             earlyShown = true;
             rvFlowSuspend--;
             try { rvRelayout(); } catch(e){}
+            /* sync 322: pehla frame kisi ek card par pakka kar
+               do — kataar ke aakhir wala card har baar wahi
+               aayega, isliye bane hue cards me se ek RANDOM
+               chuno aur use hi frame bana do; finish() bhi yahi
+               rakhega, mix wala dusra video beech me nahi
+               ghusega. Har visit naya random — "har visit naya
+               opener" wala purana niyam bhi bana raha. */
+            try {
+              var pool = [];
+              for (var pi2 = 0; pi2 < rvOrder.length; pi2++){
+                var pc2 = rvOrder[pi2];
+                if (pc2 !== rvDilCardEl && rvCardInCat(pc2) &&
+                    (typeof rvCatState === "undefined" || rvCatState !== "all" || rvAllEligible(pc2))) pool.push(pc2);
+              }
+              if (pool.length){
+                var pick = pool[Math.floor(Math.random() * pool.length)];
+                keepFrameKey = rvVideoKey(pick);
+                rvPinnedCard = pick;
+                rvRelayout();
+              }
+            } catch(e){}
             rvFlowSuspend++;
             rvSyncEmpty();
           }
