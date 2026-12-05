@@ -7477,8 +7477,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!rvEmptyEl) return;
         /* while the not-yet-filled category (Music) is
            selected, ITS "Coming soon" line is the empty
-           state — the no-videos hint stays hidden */
-        rvEmptyEl.hidden = rvIsSoonCat() || !!rvFeed.querySelector(".rv-card");
+           state — the no-videos hint stays hidden.
+           sync 310: taiyaari chal rahi ho ya library abhi
+           aayi hi na ho, tab bhi ye "koi nahi hai" wali line
+           NAHI dikhegi — wo sirf tab ke liye hai jab sach
+           me feed khaali ho */
+        rvEmptyEl.hidden = rvIsSoonCat() || !!rvFeed.querySelector(".rv-card") ||
+          (typeof rvRebuildBusy !== "undefined" && rvRebuildBusy) ||
+          (typeof rvBuiltinsLoaded !== "undefined" && !rvBuiltinsLoaded);
       }
 
       /* add a video to this phone's own local list, exactly
@@ -10650,6 +10656,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         });
         var idx = 0;
+        var earlyShown = false;
         function addOne(job){
           var rec = job.rec;
           if (job.k === "b"){
@@ -10736,6 +10743,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (gen !== rvRebuildGen) return;
           var end = Math.min(idx + 250, jobs.length);
           for (; idx < end; idx++) addOne(jobs[idx]);
+          /* sync 310: PEHLA DIKHAWA — dheeme phone par poori
+             taiyaari (6,880 cards) me 40-60 second lag jate
+             the aur tab tak screen par "Abhi koi nahi hai"
+             wali khaali jagah khadi rehti thi (Shiva ki video
+             2026-12-05). Ab agar screen par ek bhi card nahi
+             hai aur kuch cards ban chuke hain, to taiyaari ke
+             beech me hi woh dikha do — baaki peeche-peeche
+             bhar jayenge, finish par poora mix lag jayega. */
+          if (!earlyShown && rvOrder.length && rvFeed && !rvFeed.querySelector(".rv-card")){
+            earlyShown = true;
+            rvFlowSuspend--;
+            try { rvRelayout(); } catch(e){}
+            rvFlowSuspend++;
+            rvSyncEmpty();
+          }
           if (idx < jobs.length) setTimeout(step, 0);
           else finish();
         }
