@@ -6894,34 +6894,26 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvEffStamp = 0;
       function rvEffectiveOrder(){
         if (typeof rvCatState !== "undefined" && rvCatState === "all"){
-          /* the All order: the per-visit mix first, in its
-             own random order; then any eligible card the mix
-             does not hold yet — one added or played this
-             session — in plain order at the tail, so the
-             newest still takes the big frame. A mix card
-             that has left rvOrder, and every ineligible card
-             (this phone's own saved videos, movies, cartoons,
-             wild), never reaches the layout. */
-          rvEffStamp++;
-          var oi, oc;
-          for (oi = 0; oi < rvOrder.length; oi++){
-            rvOrder[oi]._rvEffMark = rvEffStamp;
-            rvOrder[oi]._rvEffIn = 0;
-          }
+          /* sync 311 (Shiva ka order 2026-12-05): All me ab
+             koi MIX nahi hai — videos apne seedhe kram me
+             dikhenge, har visit waisa hi kram, koi ulta-pulta
+             nahi. Sirf ek khaas baat: upar (bade frame) me
+             SIRF 16:9 wala video aayega, isliye kataar ka
+             sabse pehla wide card sabse aage rakha jata hai.
+             Ineligible cards (is phone ke apne save videos,
+             movies, cartoons, wild) All me aate hi nahi —
+             sync 308/309 wala niyam barkarar hai. */
           var out = [];
-          for (oi = 0; oi < rvAllMix.length; oi++){
-            oc = rvAllMix[oi];
-            if (oc._rvEffMark === rvEffStamp && rvAllEligible(oc)){
-              oc._rvEffIn = rvEffStamp;
-              out.push(oc);
-            }
-          }
+          var oi, oc, firstWide = -1;
           for (oi = 0; oi < rvOrder.length; oi++){
             oc = rvOrder[oi];
-            if (oc._rvEffIn !== rvEffStamp && rvAllEligible(oc)){
-              oc._rvEffIn = rvEffStamp;
-              out.push(oc);
-            }
+            if (!rvAllEligible(oc)) continue;
+            if (firstWide === -1 && oc._rvFit === "wide") firstWide = out.length;
+            out.push(oc);
+          }
+          if (firstWide > 0){
+            var wc = out.splice(firstWide, 1)[0];
+            out.unshift(wc);
           }
           return out;
         }
@@ -10711,7 +10703,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              and the fixed order itself, Dil at its head and
              the newest video at its tail, is left untouched
              for the All view */
-          rvBuildAllMix();
+          /* sync 311: All ka mix ab banta hi nahi (upar
+             rvEffectiveOrder dekho) — rvBuildAllMix purana
+             function yun hi pada hai, bulaya nahi jata */
           rvShuffleMovieOrder();
           rvRelayout();
           rvSyncEmpty();
