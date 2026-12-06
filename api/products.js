@@ -711,6 +711,51 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // ---- ALL-MIX (sync 323): the whole site's YouTube videos as
+    // one seeded river for the All section. Every table contributes
+    // its ids; the seed fixes the shuffle for one visit so pages
+    // never repeat, and a fresh seed reshuffles on the next visit.
+    // HD movies/series are NOT here — their player is a different
+    // one (playdrive), they keep their own HD Movies section. ----
+    if (req.method === "GET" && action === "allmix") {
+      const u2 = new URL(req.url, "http://localhost");
+      let seed = parseInt(u2.searchParams.get("seed") || "1", 10);
+      if (!(seed >= 0)) seed = 1;
+      let offset = parseInt(u2.searchParams.get("offset") || "0", 10);
+      if (!(offset >= 0)) offset = 0;
+      let limit = parseInt(u2.searchParams.get("limit") || "150", 10);
+      if (!(limit >= 1)) limit = 150;
+      if (limit > 200) limit = 200;
+      const UNION =
+        "SELECT ytid, '' AS title, CASE WHEN pool = 'tsd' THEN 'wide' ELSE 'tall' END AS fit, 'feed' AS kind FROM feed_videos " +
+        "UNION ALL SELECT ytid, '', 'wide', 'movie' FROM movie_videos " +
+        "UNION ALL SELECT ytid, title, 'wide', 'cartoon' FROM cartoon_videos " +
+        "UNION ALL SELECT ytid, title, 'wide', 'wild' FROM wild_videos " +
+        "UNION ALL SELECT ytid, '', fit, 'gym' FROM gym_videos " +
+        "UNION ALL SELECT ytid, '', fit, 'trailer' FROM trailer_videos " +
+        "UNION ALL SELECT ytid, title, CASE WHEN seq <= (SELECT MIN(seq) + 189 FROM hindi_songs) THEN 'tall' ELSE 'wide' END, 'hindi' FROM hindi_songs " +
+        "UNION ALL SELECT ytid, title, 'wide', 'lang' FROM lang_songs";
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM (SELECT ytid FROM (" + UNION + ") u GROUP BY ytid) g",
+        []
+      );
+      const total = countRows.length ? countRows[0].n : 0;
+      const rows = await neonQuery(
+        connString,
+        "SELECT ytid, MAX(title) AS title, MAX(fit) AS fit, MAX(kind) AS kind FROM (" + UNION + ") u GROUP BY ytid ORDER BY md5($1 || ':' || ytid) LIMIT $2 OFFSET $3",
+        [String(seed), limit, offset]
+      );
+      send(res, 200, {
+        ok: true,
+        total: total,
+        items: rows.map(function (r) {
+          return { id: r.ytid, t: r.title, f: r.fit, k: r.kind };
+        }),
+      });
+      return;
+    }
+
     // ---- Language songs: apply a committed growth batch (once per batch) ----
     if (action === "songs-grow") {
       const u3 = new URL(req.url, "http://localhost");
