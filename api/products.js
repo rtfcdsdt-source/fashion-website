@@ -227,6 +227,51 @@ async function insertWildVideos(connString, list) {
   return added;
 }
 
+// ---- Turkish Drama videos (sync 326) ----
+// Shiva ka order (2026-12-07): Wild Explore jaisi hi ek aur
+// category — Turkish dramas, SIRF Urdu dubbed ya Hindi dubbed,
+// koi teesri bhasha nahi. Poore episodes hi chune gaye hain
+// (20 min se 3 ghante), har ek oEmbed se embed-check kiya hua.
+// GET poori library channel code ke hisaab se deta hai; growth
+// turkish-batches.json ke committed batches se, turkish_grow_log
+// se har batch sirf ek baar lagta hai (wild wala hi pattern).
+const TURKISH_CHANS = ["TU", "U1", "T1", "HU", "TH"];
+let TURKISH_BATCHES = {};
+try {
+  TURKISH_BATCHES = require("./turkish-batches.json") || {};
+} catch (e) {
+  TURKISH_BATCHES = {};
+}
+
+async function insertTurkishVideos(connString, list) {
+  const clean = [];
+  (list || []).slice(0, 5000).forEach(function (s) {
+    if (!s || TURKISH_CHANS.indexOf(s.c) === -1 || !YTID_RE.test(s.id || "")) return;
+    const title = String(s.t || "").slice(0, 300);
+    if (!title) return;
+    clean.push({ c: s.c, id: s.id, title: title });
+  });
+  let added = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const values = [];
+    const params = [];
+    chunk.forEach(function (s, j) {
+      const b = j * 3;
+      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ")");
+      params.push(s.c, s.id, s.title);
+    });
+    await neonQuery(
+      connString,
+      "INSERT INTO turkish_videos (chan, ytid, title) VALUES " + values.join(",") +
+        " ON CONFLICT (chan, ytid) DO NOTHING",
+      params
+    );
+    added += chunk.length;
+  }
+  return added;
+}
+
 // ---- Cartoon episodes (sync 288) ----
 // Same migration as Wild Explore: the 1,166 episodes live in
 // the cartoon_videos table now, grouped by show code, in
@@ -1041,6 +1086,79 @@ module.exports = async (req, res) => {
       const countRows = await neonQuery(
         connString,
         "SELECT COUNT(*)::int AS n FROM wild_videos",
+        []
+      );
+      send(res, 200, {
+        ok: true,
+        batch: batchId,
+        added: added,
+        total: countRows.length ? countRows[0].n : 0,
+      });
+      return;
+    }
+
+    // ---- Turkish Drama: whole library (public) ----
+    if (req.method === "GET" && action === "turkish") {
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS turkish_videos (seq SERIAL PRIMARY KEY, chan TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, UNIQUE (chan, ytid))",
+        []
+      );
+      const rows = await neonQuery(
+        connString,
+        "SELECT chan, ytid, title FROM turkish_videos ORDER BY seq ASC",
+        []
+      );
+      const channels = {};
+      TURKISH_CHANS.forEach(function (c) { channels[c] = []; });
+      rows.forEach(function (r) {
+        if (channels[r.chan]) channels[r.chan].push({ id: r.ytid, title: r.title });
+      });
+      send(res, 200, { ok: true, total: rows.length, channels: channels });
+      return;
+    }
+
+    // ---- Turkish Drama: apply a committed batch (once per batch) ----
+    if (action === "turkish-grow") {
+      const u5 = new URL(req.url, "http://localhost");
+      let batchId = u5.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = TURKISH_BATCHES[batchId];
+      if (!Array.isArray(batch)) {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS turkish_videos (seq SERIAL PRIMARY KEY, chan TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, UNIQUE (chan, ytid))",
+        []
+      );
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS turkish_grow_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const done = await neonQuery(
+        connString,
+        "SELECT batch FROM turkish_grow_log WHERE batch = $1",
+        [batchId]
+      );
+      if (done.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const added = await insertTurkishVideos(connString, batch);
+      await neonQuery(
+        connString,
+        "INSERT INTO turkish_grow_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      const countRows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS n FROM turkish_videos",
         []
       );
       send(res, 200, {
