@@ -1399,6 +1399,7 @@
       .rv-wgrid>.rv-ph{width:100%;min-width:0}
       .rv-ph{position:relative;background:#111;border:1px solid #252525;border-radius:12px;overflow:hidden;cursor:pointer}
       .rv-flow-more{padding:20px 0 30px;text-align:center;color:#999;font-size:13px}
+      .rv-allmore{padding:20px 0 30px;text-align:center;color:#999;font-size:13px}
       .rv-hd-frame{position:relative;margin:10px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid #2a2a2a}
       .rv-hd-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
       .rv-hd-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:15px;text-align:center;padding:20px}
@@ -4162,6 +4163,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* the logo greets the visitor at the exact spot it was
            last dropped, never back at the default corner */
         rvRestoreLogoPos();
+        /* sync 323: reels All par khule aur river band ho to
+           use shuru karo (pehli baar / band karke kholne par) */
+        if (typeof rvCatState !== "undefined" && rvCatState === "all" &&
+            typeof rvAllSrvActive !== "undefined" && !rvAllSrvActive &&
+            typeof rvAllSrvStart === "function") rvAllSrvStart();
         document.getElementById("rvBack").focus();
       }
       function rvCloseReels(){
@@ -4169,6 +4175,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            mode + selection saaf (dubara khulne par strip
            wapas apne-aap wali) */
         if (typeof rvSelClearAll === "function") rvSelClearAll();
+        /* sync 323: view band = All-mix river bhi band (khulne
+           par nayi guthli ke saath phir shuru hoga) */
+        if (typeof rvAllSrvStop === "function") rvAllSrvStop();
         /* HD Movies ka player bhi band (sync 318) */
         if (typeof rvHdStop === "function") rvHdStop();
         rvCloseUpload();
@@ -6939,6 +6948,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            wali chhoot ki tarah. */
         if (typeof rvDilCardEl !== "undefined" && rvDilCardEl && card === rvDilCardEl) return rvDilSessionAllow;
         var rec = card._rvRecord;
+        if (rec && rec.srv) return false; /* sync 323: river cards purane local mix me nahi — unki apni kataar hai */
         if (rec && (rec.movie || rec.cartoon || rec.wild)) return false;
         if (rec && rvLiveAddedRecs.indexOf(rec) !== -1) return true;
         if (rec && (rec.lid || rvSavedVideos.indexOf(rec) !== -1)) return false;
@@ -6946,6 +6956,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       var rvEffStamp = 0;
       function rvEffectiveOrder(){
+        /* sync 323: All-mix river chal raha ho to All ki kataar
+           sirf river ke cards hain (server se mile hue, usi kram
+           me) — purana local mix us samay nahi lagta */
+        if (typeof rvAllSrvActive !== "undefined" && rvAllSrvActive && rvAllSrvCards.length &&
+            typeof rvCatState !== "undefined" && rvCatState === "all"){
+          return rvAllSrvCards.slice();
+        }
         if (typeof rvCatState !== "undefined" && rvCatState === "all"){
           /* the All order: the per-visit mix first, in its
              own random order; then any eligible card the mix
@@ -7071,6 +7088,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var effOrder = rvEffectiveOrder();
         var big = null;
         if (rvPinnedCard && rvOrder.indexOf(rvPinnedCard) !== -1 && effOrder.indexOf(rvPinnedCard) !== -1 && rvCardInCat(rvPinnedCard)) big = rvPinnedCard;
+        /* sync 323: river me bada frame kataar ka PEHLA card hai
+           (aakhri nahi) — nadi upar se behti hai, aur agle page
+           aane par bhi frame wahi pehla wala rehta hai */
+        if (!big && typeof rvAllSrvActive !== "undefined" && rvAllSrvActive && rvAllSrvCards.length){
+          for (var fi = 0; fi < effOrder.length; fi++){
+            if (rvCardInCat(effOrder[fi])){ big = effOrder[fi]; break; }
+          }
+        }
         if (!big){
           for (var bi = effOrder.length - 1; bi >= 0; bi--){
             if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
@@ -7206,6 +7231,108 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var guard = 0;
         while (rvFlowList && rvFlowShown < rvFlowList.length && guard++ < 40) rvFeedMore();
       }
+      /* ============ ALL-MIX RIVER (sync 323) ============
+         Shiva ka order (demo pasand karke, 2026-12-06): All me
+         AB SAARI site ke YouTube videos ek mili-juli nadi ki
+         tarah aayenge — reels, movies, cartoons, wild, gym,
+         trailers, Hindi + saari bhashaon ke gaane. 82 hazaar
+         cards phone par pehle se NAHI bante: server har baar
+         150 bhejta hai (seeded shuffle — ek visit me koi video
+         dobara nahi, agli visit me nayi guthli), scroll neeche
+         pahunche to agle 150 aa jate hain. HD Movies isme NAHI
+         hain — unka player (playdrive) alag hai, wo apne
+         "HD Movies" chip me hi rahenge. River sirf All me
+         chalta hai; koi rebuild (naya shared list waghera) use
+         rok deta hai aur purana local All wapas aa jata hai —
+         All chip dobara dabane par river phir shuru. */
+      var rvAllSrvActive = false, rvAllSrvCards = [], rvAllSrvSeed = 0,
+          rvAllSrvOffset = 0, rvAllSrvTotal = 0, rvAllSrvLoading = false,
+          rvAllSrvObs = null, rvAllSrvRetries = 0;
+      function rvAllSrvStart(){
+        rvAllSrvActive = true;
+        rvAllSrvCards = [];
+        rvAllSrvOffset = 0;
+        rvAllSrvTotal = 0;
+        rvAllSrvLoading = false;
+        rvAllSrvRetries = 0;
+        rvAllSrvSeed = Math.floor(Math.random() * 1000000000);
+        rvAllSrvFetch();
+      }
+      /* river ka page na aaye (net/server ki gadbad) to do
+         baar phir koshish; phir bhi na aaye to river band —
+         purana local All hi chalega, khaali screen kabhi nahi.
+         Kuch cards aa chuke hon to wahi chalte rahenge. */
+      function rvAllSrvFail(){
+        if (!rvAllSrvActive) return;
+        if (rvAllSrvCards.length){ rvAllSrvArm(); return; }
+        rvAllSrvRetries++;
+        if (rvAllSrvRetries <= 2){
+          setTimeout(function(){ if (rvAllSrvActive) rvAllSrvFetch(); }, 2500);
+        } else {
+          rvAllSrvStop();
+          rvRelayout();
+        }
+      }
+      function rvAllSrvStop(){
+        if (typeof rvAllSrvActive === "undefined" || !rvAllSrvActive) return;
+        rvAllSrvActive = false;
+        rvAllSrvCards = [];
+        var s = document.getElementById("rvAllSrvMore");
+        if (s) s.remove();
+        if (rvAllSrvObs) rvAllSrvObs.disconnect();
+      }
+      function rvAllSrvFetch(){
+        if (!rvAllSrvActive || rvAllSrvLoading) return;
+        if (rvAllSrvTotal && rvAllSrvOffset >= rvAllSrvTotal){ rvAllSrvArm(); return; }
+        rvAllSrvLoading = true;
+        fetch("/api/products?action=allmix&seed=" + rvAllSrvSeed + "&offset=" + rvAllSrvOffset + "&limit=150", { cache: "no-store" })
+          .then(function(r){ return r.json(); })
+          .then(function(data){
+            rvAllSrvLoading = false;
+            if (!rvAllSrvActive) return;
+            if (!data || !data.ok || !Array.isArray(data.items)){ rvAllSrvFail(); return; }
+            rvAllSrvTotal = data.total || 0;
+            rvFlowSuspend++;
+            data.items.forEach(function(it){
+              var emb = "https://www.youtube.com/embed/" + it.id;
+              var rec = { srv: true, kind: it.k, ytid: it.id, fit: it.f,
+                          title: it.t || "", type: "youtube", src: emb,
+                          url: "https://youtu.be/" + it.id,
+                          movie: it.k === "movie", cartoon: it.k === "cartoon",
+                          wild: it.k === "wild" };
+              var card = rvAddVideoCard(emb, "youtube", "", it.t || "", rec.url, rec);
+              rvAllSrvCards.push(card);
+            });
+            rvAllSrvOffset += data.items.length;
+            rvFlowSuspend--;
+            rvRelayout();
+            if (typeof rvFlowShowAll === "function") rvFlowShowAll();
+            rvAllSrvArm();
+          })
+          .catch(function(){ rvAllSrvLoading = false; rvAllSrvFail(); });
+      }
+      function rvAllSrvArm(){
+        var s = document.getElementById("rvAllSrvMore");
+        if (!rvAllSrvActive || (rvAllSrvTotal && rvAllSrvOffset >= rvAllSrvTotal)){
+          if (s) s.remove();
+          return;
+        }
+        if (!s){
+          s = document.createElement("div");
+          s.id = "rvAllSrvMore";
+          s.className = "rv-allmore";
+          s.textContent = "Aur videos aa rahe hain…";
+        }
+        if (rvFeed) rvFeed.appendChild(s);
+        if (!rvAllSrvObs){
+          rvAllSrvObs = new IntersectionObserver(function(es){
+            if (es[0] && es[0].isIntersecting) rvAllSrvFetch();
+          }, { root: rvView, rootMargin: "900px" });
+        } else {
+          rvAllSrvObs.disconnect();
+        }
+        rvAllSrvObs.observe(s);
+      }
       /* detach a card from the feed entirely: out of the
          order list, out of the DOM — the mixed flow simply
          closes up around the gap — and if it held the big
@@ -7218,6 +7345,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (mi !== -1) rvMovieShuffle.splice(mi, 1);
         var ai = rvAllMix.indexOf(card);
         if (ai !== -1) rvAllMix.splice(ai, 1);
+        if (typeof rvAllSrvCards !== "undefined"){
+          var si = rvAllSrvCards.indexOf(card);
+          if (si !== -1) rvAllSrvCards.splice(si, 1);
+        }
         if (card === rvPinnedCard){
           rvPinnedCard = null;
           try{ window.localStorage.removeItem(RV_FRAME_KEY); }catch(e){}
@@ -8266,6 +8397,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          simply lives in All, exactly as it always did —
          no video was removed, only the separate filter */
       function rvCardInCat(card){
+        /* sync 323: server-river (All-mix) cards sirf All me,
+           aur sirf jab river chal raha ho — baaki sections me
+           kabhi nahi (unke apne asli cards hi rahenge) */
+        var srvRec = card._rvRecord || null;
+        if (srvRec && srvRec.srv) return rvCatState === "all" && typeof rvAllSrvActive !== "undefined" && rvAllSrvActive;
         if (rvCatState === "all") return true;
         var rec = card._rvRecord || null;
         var isMovie = !!(rec && rec.movie);
@@ -8451,6 +8587,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            apne-aap wali par (owner ka approved sujhav:
            ✕ dabana lazmi nahi, site khud sambhal legi) */
         if (cat !== rvCatState && typeof rvSelClearAll === "function") rvSelClearAll();
+        /* sync 323: All se bahar jaate hi river band — warna
+           uska "aur videos" wala nishaana dusre sections ke
+           neeche dikhta rahega aur page peeche-peeche aate
+           rahenge */
+        if (cat !== "all" && typeof rvAllSrvStop === "function") rvAllSrvStop();
         rvCatState = cat;
         if (cat !== "movies") rvGenreState = "";
         if (cat !== "cartoon") rvShowState = "";
@@ -8533,6 +8674,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (gview) gview.hidden = true;
           if (mview) mview.hidden = true;
           if (hview){ hview.hidden = false; if (typeof rvHdEnsure === "function") rvHdEnsure(); }
+        } else if (cat === "all"){
+          if (typeof rvTrailerStop === "function") rvTrailerStop();
+          if (typeof rvGymStop === "function") rvGymStop();
+          if (typeof rvMusicStop === "function") rvMusicStop();
+          if (rvFeed) rvFeed.hidden = false;
+          if (tview) tview.hidden = true;
+          if (gview) gview.hidden = true;
+          if (mview) mview.hidden = true;
+          /* sync 323: All khulte hi mili-juli river shuru —
+             pehla page aane tak purana local All dikhta rahega,
+             khaali screen kabhi nahi */
+          if (typeof rvAllSrvStart === "function") rvAllSrvStart();
         } else {
           if (typeof rvTrailerStop === "function") rvTrailerStop();
           if (typeof rvGymStop === "function") rvGymStop();
@@ -10999,6 +11152,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         }
         function finish(){
+          /* sync 323: All-mix river ke cards is taiyaari me
+             nahi bante — unhe nayi kataar me wapas jod do,
+             taaki river har taiyaari ke baad bhi chalta rahe
+             (uske card objects wahi ke wahi rehte hain, isliye
+             pin aur frame bhi bane rehte hain) */
+          if (typeof rvAllSrvActive !== "undefined" && rvAllSrvActive && rvAllSrvCards.length){
+            rvAllSrvCards.forEach(function(c){
+              if (rvOrder.indexOf(c) === -1) rvOrder.push(c);
+            });
+          }
           /* sync 322b: har taiyaari me cards NAYE bante hain —
              pin kiya hua card (rvPinnedCard) pichli taiyaari ka
              object bankar reh jata hai, aur rvRelayout use
@@ -11719,6 +11882,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!card) return null;
         if (card === rvDilCardEl) return "dil";
         var rec = card._rvRecord || null;
+        if (rec && rec.srv) return "srv-" + (rec.kind || "x") + "-" + (rec.ytid || card._rvYtId || "");
         if (rec && rec.shared) return "shared-" + rec.sid;
         if (rec && rec.builtin) return "builtin-" + rec.ytid;
         if (rec && rec.movie) return "movie-" + rec.ytid;
