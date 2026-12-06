@@ -7604,14 +7604,26 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            a movie added outside a rebuild */
         if (record && record.movie) rvMovieShuffle.push(card);
         rvRelayout();
-        rvSyncEmpty();
-        /* every feed render re-applies the logo's saved spot, so
-           adding or restoring cards can never reset it either */
-        rvRestoreLogoPos();
-        /* TAP-TO-PROMOTE: the tap layers follow the rotation —
-           the card that just took the big frame loses its layer
-           and the one that dropped down gains it */
-        rvSyncPromoteLayers();
+        /* sync 328: taiyaari (rebuild) ke dauraan ye teeno
+           poori-list wale sync HAR card ke saath chal rahe the —
+           rvSyncPromoteLayers akele hi har baar saare 7,360
+           cards ko phir se ghoomta tha (kariban 27 crore ke
+           bajaye ~2.7 crore chhote kaam, ek taiyaari me kul
+           ~27 second) — yahi site ke hang ki asli wajah thi.
+           Taiyaari ke ant me finish() teeno ko EK baar chalata
+           hai, isliye taiyaari ke beech me inhe chhod do; haath
+           se add kiye gaye ek card par ye pehle jaise hi
+           chalenge. */
+        if (typeof rvRebuildBusy === "undefined" || !rvRebuildBusy){
+          rvSyncEmpty();
+          /* every feed render re-applies the logo's saved spot, so
+             adding or restoring cards can never reset it either */
+          rvRestoreLogoPos();
+          /* TAP-TO-PROMOTE: the tap layers follow the rotation —
+             the card that just took the big frame loses its layer
+             and the one that dropped down gains it */
+          rvSyncPromoteLayers();
+        }
         return card;
       }
 
