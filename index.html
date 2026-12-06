@@ -4773,18 +4773,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            the no-scroll play in rvTapPromote) applies ONLY
            while the pin mode is on. So the toggle is back to
            the plain sync-254 condition for every frame. */
-        /* sync 325 (Shiva ka order 2026-12-07, uski screen
-           recording dekh kar usi ke shabdon me: "scroll par
-           video upar chipka rahe"): FEED ka bada frame AB
-           HAMESHA chipka rahega jab usme 16:9 video ho — bina
-           kisi hold ke, scroll karne par video upar hi rahega.
-           Ye sync 259 ke pin-gate ko SIRF feed frame ke liye
-           badalta hai. Stage frames (Trailers/Gym/Music) par
-           purana pin wala niyam hi rahega, aur 9:16 reel
-           kabhi nahi chipkegi (sync 254). Pin mode ki baaki
-           cheezein (strip, TV gate) pehle jaisi hi. */
-        var rvIsFeedFrame = !!(big && typeof rvBigCard === "function" && big === rvBigCard());
-        if (big) big.classList.toggle("rv-stuck", big._rvFit === "wide" && (rvIsFeedFrame || rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)));
+        /* sync 327 (2026-12-07): sync 325 ka always-stick
+           Shiva ne NAHI manga tha — Muse ne uski baat ka
+           galat matlab liya tha. Uske seedhe order par 325
+           wapas liya gaya: chipakna ab phir se SIRF pin mode
+           me hai (Rotate 2-second hold), sync 259 wala hi
+           niyam, jo usne 2026-12-03 ko sahi bataya tha. */
+        if (big) big.classList.toggle("rv-stuck", (rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && big._rvFit === "wide");
         /* PIN SELECT (sync 272): the frame card carries a
            marker so its own select-circle stays hidden (the
            ✕ lives at that corner instead) */
@@ -7374,11 +7369,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
-        /* sync 325: tap se pehle wala frame kaisa tha, ye yaad
-           rakho — neeche wala no-scroll faisla isi par tikega
-           (chipka hua 16:9 frame ho to page bilkul nahi hilega) */
-        var rvPrevBigFit = null;
-        try { var rvPb = (typeof rvBigCard === "function") ? rvBigCard() : null; if (rvPb) rvPrevBigFit = rvPb._rvFit; } catch(e){}
         /* sync 317: jo card paged feed me abhi jagah par
            aaya hi nahi (search / Meri List / Continue
            Watching se aaya tap), use chalane se pehle
@@ -7451,15 +7441,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            inside it, and the page/background must not move
            one inch. Before the hold, nothing about a tap
            changes; a 9:16 tap never skips the scroll. */
-        /* sync 325: FEED ka frame 16:9 par hamesha chipka
-           rehta hai (neeche rvStickSync dekho) — isliye agar
-           chipka hua 16:9 frame chal raha ho aur dabya gaya
-           video bhi 16:9 ho, to page BILKUL nahi hilega: naya
-           video usi chipke frame me chalega, jahan wo dekh
-           raha hai wahi. Frame 9:16 ho (wo chipakta nahi) ya
-           dabya gaya video 9:16 ho to purana niyam — pal bhar
-           me top. Pin/select mode me purana no-scroll waisa hi. */
-        if (!(((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) || rvPrevBigFit === "wide") && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+        if (!((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
