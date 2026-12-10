@@ -8419,7 +8419,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          baar aati hai (/api/products?action=hd), poster
          cards 90-90 karke bante hain (paged — phone par
          bojh nahi); card dabane par playdrive player upar
-         wale frame me chalta hai. */
+         wale frame me chalta hai. Sync 329: code "LINK"
+         wali nayi movies series ki tarah bahar khulti hain. */
       var rvHdList = null, rvHdSeries = null, rvHdMode = "movies", rvHdShown = 0, rvHdFilter = "", rvHdObs = null, rvHdLoading = false;
       function rvHdEnsure(){
         if (!rvHdEnsure._wired){
@@ -8528,6 +8529,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
       }
       function rvHdPlay(m, card){
+        /* sync 329: code "LINK" wali nayi movies — playdrive code
+           nahi milta (site ne player badal diya), isliye series
+           ki tarah unki site bahar khulti hai */
+        if (m && m.code === "LINK"){
+          window.open("https://hdplay4u.tv/watch/" + m.id, "_blank");
+          return;
+        }
         var fr = document.getElementById("rvHdFrame");
         if (fr) fr.src = "https://playdrive.vip/e/" + m.code;
         var ph = document.getElementById("rvHdPh");
