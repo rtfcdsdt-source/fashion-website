@@ -60,6 +60,40 @@ function checkAdminCode(code) {
   return code === adminCode;
 }
 
+// ---- Photo URL check for Add Product (security fix 2026-12-12) ----
+// The old check only asked for an http(s) prefix, so a URL like
+// https://x" onerror="alert(1) could break out of the <img src="...">
+// attribute on the shop page. Now: http(s) only, a real dotted host,
+// no quotes/spaces/angle brackets/backslashes, no event-handler
+// payloads, and either an image extension or a known image-serving
+// path/host. Legit URLs keep working: Meesho/Amazon image URLs
+// (extensions), own /api/photo?id= links (no extension), and image
+// CDNs that serve without an extension.
+const PHOTO_HOSTS_NO_EXT = [
+  "images.unsplash.com",
+  "images.pexels.com",
+  "cdn.pixabay.com",
+  "i.imgur.com",
+  "m.media-amazon.com",
+  "images-na.ssl-images-amazon.com",
+];
+function isSafePhotoUrl(u) {
+  if (typeof u !== "string") return false;
+  if (/["'\s<>\\]/.test(u)) return false;
+  if (/on\w+\s*=/i.test(u)) return false;
+  const m = u.match(/^https?:\/\/([^\/:?#]+)(?::\d+)?(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i);
+  if (!m) return false;
+  const host = m[1].toLowerCase();
+  if (host.indexOf(".") === -1) return false;
+  const path = (m[2] || "/").toLowerCase();
+  if (/\.(jpe?g|png|webp|gif|avif|bmp|svg)$/.test(path)) return true;
+  if (path === "/api/photo") return true;
+  if (PHOTO_HOSTS_NO_EXT.indexOf(host) !== -1) return true;
+  const parts = host.split(".");
+  if (parts.length > 2 && parts.slice(-2).join(".") === "googleusercontent.com") return true;
+  return false;
+}
+
 // ---- Language songs (Music categories, sync 280) ----
 // Songs for the Music view's language categories live in the
 // lang_songs table (NOT in the site file), so the lists can
@@ -1734,7 +1768,7 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_product" });
         return;
       }
-      if (photo.indexOf("http://") !== 0 && photo.indexOf("https://") !== 0) {
+      if (!isSafePhotoUrl(photo)) {
         send(res, 400, { ok: false, error: "bad_photo_link" });
         return;
       }

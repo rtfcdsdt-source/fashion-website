@@ -6,6 +6,15 @@
 // POST /api/orders?action=status {code,id,status} = update status (admin only).
 // POST /api/orders?action=delete {code,id} = delete an order (admin only).
 // Status: new, packed, shipped, delivered, cancelled.
+//
+// Payment honesty (security fix 2026-12-12): the client-supplied payment
+// label is NEVER trusted as proof of payment. "Advance" (UPI) and "COD"
+// arrive unverified by design — Shiva confirms those on WhatsApp — so
+// they are stored "(unverified)". Only a Razorpay claim carrying a
+// signature that verifies here (same HMAC as api/razorpay-verify.js)
+// stores "Razorpay (verified)"; a bad signature refuses the row.
+
+const crypto = require("crypto");
 
 function getConnString() {
   return (
@@ -62,6 +71,22 @@ function checkAdminCode(code) {
   return code === adminCode;
 }
 
+// Verify a Razorpay payment claim exactly like api/razorpay-verify.js:
+// HMAC-SHA256(order_id + "|" + payment_id) with the server secret.
+function verifyRazorpayPayment(orderId, paymentId, signature) {
+  const secret = process.env.RAZORPAY_KEY_SECRET || "";
+  if (!secret || !orderId || !paymentId || !signature) return false;
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(orderId + "|" + paymentId)
+    .digest("hex");
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+  } catch (e) {
+    return false;
+  }
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -88,14 +113,36 @@ module.exports = async (req, res) => {
       const body = await readBody(req);
       const orderId = typeof body.orderId === "string" ? body.orderId.trim() : "";
       const product = typeof body.product === "string" ? body.product.trim() : "";
-      const price = parseInt(body.price, 10) || 0;
+      const priceRaw = parseInt(body.price, 10);
+      if (!Number.isFinite(priceRaw) || priceRaw < 0) {
+        send(res, 400, { ok: false, error: "bad_price" });
+        return;
+      }
+      const price = priceRaw;
       const size = typeof body.size === "string" ? body.size.trim() : "";
       const colour = typeof body.colour === "string" ? body.colour.trim() : "";
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
       const pincode = typeof body.pincode === "string" ? body.pincode.trim() : "";
       const address = typeof body.address === "string" ? body.address.trim() : "";
-      const payment = typeof body.payment === "string" ? body.payment.trim() : "";
+      // Payment state is decided here, never by the client label alone.
+      const label = typeof body.payment === "string" ? body.payment.trim() : "";
+      const rpOrderId = typeof body.razorpay_order_id === "string" ? body.razorpay_order_id.trim() : "";
+      const rpPaymentId = typeof body.razorpay_payment_id === "string" ? body.razorpay_payment_id.trim() : "";
+      const rpSignature = typeof body.razorpay_signature === "string" ? body.razorpay_signature.trim() : "";
+      let payment = "";
+      if (rpOrderId || rpPaymentId || rpSignature) {
+        // Client claims a Razorpay payment: proof must verify, else no row.
+        if (!verifyRazorpayPayment(rpOrderId, rpPaymentId, rpSignature)) {
+          send(res, 400, { ok: false, error: "bad_payment_proof" });
+          return;
+        }
+        payment = "Razorpay (verified)";
+      } else if (label === "Advance" || label === "COD") {
+        payment = label + " (unverified)";
+      } else {
+        payment = "unverified";
+      }
       if (!orderId || !product || !name || !mobile) {
         send(res, 400, { ok: false, error: "bad_order" });
         return;

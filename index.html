@@ -2653,10 +2653,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
         grid.innerHTML = list.map(function(it){
           return '<article class="scard">' +
-            '<button class="scard-photo" data-open="' + it.id + '" aria-label="View ' + it.title + '">' +
-              '<img src="' + it.img + '" alt="' + it.alt + '" width="880" height="1100" loading="lazy" />' +
+            '<button class="scard-photo" data-open="' + it.id + '" aria-label="View ' + escHTML(it.title) + '">' +
+              '<img src="' + escHTML(it.img) + '" alt="' + escHTML(it.alt) + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
-            '<button class="scard-shop" data-open="' + it.id + '" aria-label="Shop — view ' + it.title + '">Shop</button>' +
+            '<button class="scard-shop" data-open="' + it.id + '" aria-label="Shop — view ' + escHTML(it.title) + '">Shop</button>' +
           '</article>';
         }).join("");
 
@@ -2724,7 +2724,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var name = escHTML(p[1]);
         return '<article class="pcard">' +
           '<button class="pcard-photo" data-open="' + prodIdOf(p) + '" aria-label="View ' + name + '">' +
-            '<img src="' + p[3] + '" alt="' + name + '" loading="lazy" />' +
+            '<img src="' + escHTML(p[3]) + '" alt="' + name + '" loading="lazy" />' +
           '</button>' +
           '<button class="pcard-shop" data-open="' + prodIdOf(p) + '" aria-label="Shop — view ' + name + '">Shop</button>' +
         '</article>';
@@ -2952,7 +2952,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         box.innerHTML = list.map(function(id){
           var it = itemById(id);
           if (!it) return "";
-          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + it.img + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹700</span></button>';
+          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + escHTML(it.img) + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹700</span></button>';
         }).join("");
         if (empty) empty.style.display = list.length ? "none" : "block";
         box.querySelectorAll("[data-wish-open]").forEach(function(el){
@@ -3406,27 +3406,39 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              with its current values, so the saved order always
              matches the WhatsApp message actually sent. */
           var savedOrderIds = {};
-          var saveOrder = function(oid, paymentLabel, force){
+          /* saveOrder posts the dashboard row. The 4th arg (proof) is
+             only sent by the Razorpay handler, after /api/razorpay-verify
+             already said ok — the server re-verifies the signature
+             itself and stores "Razorpay (verified)". UPI Advance and
+             COD send no proof, so the server stores them "(unverified)";
+             a client label alone can never claim a payment. */
+          var saveOrder = function(oid, paymentLabel, force, proof){
             if (!oid) return;
             if (!force && savedOrderIds[oid]) return;
             savedOrderIds[oid] = true;
             try {
               var v = addrValues();
+              var ob = {
+                orderId: oid,
+                product: titleEl ? titleEl.textContent : "",
+                price: secPrice,
+                size: selSize,
+                colour: selColour || "",
+                name: v.name,
+                mobile: v.mobile,
+                pincode: v.pin,
+                address: v.addr,
+                payment: paymentLabel
+              };
+              if (proof && proof.orderId && proof.paymentId && proof.signature){
+                ob.razorpay_order_id = proof.orderId;
+                ob.razorpay_payment_id = proof.paymentId;
+                ob.razorpay_signature = proof.signature;
+              }
               fetch("/api/orders", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  orderId: oid,
-                  product: titleEl ? titleEl.textContent : "",
-                  price: secPrice,
-                  size: selSize,
-                  colour: selColour || "",
-                  name: v.name,
-                  mobile: v.mobile,
-                  pincode: v.pin,
-                  address: v.addr,
-                  payment: paymentLabel
-                }),
+                body: JSON.stringify(ob),
                 keepalive: true
               }).catch(function(){});
             } catch(e){}
@@ -3649,7 +3661,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                           upiWa.href = "https://wa.me/918595318608?text=" + encodeURIComponent(buildWaMessage(receipt, lastWaEnding));
                         }
                         if (upiPanel) upiPanel.hidden = false;
-                        saveOrder(receipt, "Advance");
+                        saveOrder(receipt, "Advance", false, { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature });
                       }).catch(function(){
                         resetBtn();
                         showErr("Payment verify nahi hua — UPI wale button se try karein.");
@@ -3737,10 +3749,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function moreFeedHTML(){
         var cards = shopFeedItems().map(function(f){
           return '<article class="scard">' +
-            '<button class="scard-photo" data-open="' + f.id + '" aria-label="View ' + f.title + '">' +
-              '<img src="' + f.img + '" alt="' + f.alt + '" width="880" height="1100" loading="lazy" />' +
+            '<button class="scard-photo" data-open="' + f.id + '" aria-label="View ' + escHTML(f.title) + '">' +
+              '<img src="' + escHTML(f.img) + '" alt="' + escHTML(f.alt) + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
-            '<button class="scard-shop" data-open="' + f.id + '" aria-label="Shop — view ' + f.title + '">Shop</button>' +
+            '<button class="scard-shop" data-open="' + f.id + '" aria-label="Shop — view ' + escHTML(f.title) + '">Shop</button>' +
           '</article>';
         }).join("");
         var prods = SHOP_PRODUCTS.slice(0, MORE_CHUNK).map(prodCardHTML).join("");
@@ -3759,13 +3771,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var isFeat = it.id.indexOf("h-") !== 0 && it.id.indexOf("u-") !== 0;
         var gal = isFeat ? (GALLERY[it.id] || []) : [];
         var photoHTML = '<div class="m-photo loading' + (isFeat ? '' : ' crop-wm') + '" style="aspect-ratio:' + dims[0] + ' / ' + dims[1] + '"><span class="m-shimmer" aria-hidden="true"><span></span></span>' +
-            '<img src="' + it.img + '" alt="' + it.alt + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />' +
+            '<img src="' + escHTML(it.img) + '" alt="' + escHTML(it.alt) + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />' +
           '</div>';
         if (gal.length){
           var thumbs = '<div class="m-thumbs" role="group" aria-label="Product photos">' +
-            '<button type="button" class="m-thumb sel" data-src="' + it.img + '" aria-label="Photo 1"><img src="' + it.img + '" alt="" loading="lazy" /></button>';
+            '<button type="button" class="m-thumb sel" data-src="' + escHTML(it.img) + '" aria-label="Photo 1"><img src="' + escHTML(it.img) + '" alt="" loading="lazy" /></button>';
           gal.forEach(function(g, gi){
-            thumbs += '<button type="button" class="m-thumb" data-src="' + g + '" aria-label="Photo ' + (gi + 2) + '"><img src="' + g + '" alt="" loading="lazy" /></button>';
+            thumbs += '<button type="button" class="m-thumb" data-src="' + escHTML(g) + '" aria-label="Photo ' + (gi + 2) + '"><img src="' + escHTML(g) + '" alt="" loading="lazy" /></button>';
           });
           thumbs += '</div>';
           photoHTML = '<div class="m-photocol">' + photoHTML + thumbs + '</div>';
@@ -3797,7 +3809,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return '<section class="m-item" data-item="' + it.id + '">' +
           photoHTML +
           '<div class="m-body">' +
-            '<h3>' + it.title + '</h3>' +
+            '<h3>' + escHTML(it.title) + '</h3>' +
             '<p class="desc clamped">' + it.desc + '</p>' +
             (it.price ? '<p class="m-price">₹' + Number(it.price).toLocaleString("en-IN") + '</p>' : '') + ratingHTML + actHTML +
             /* EVERY product here sells direct — the 6 featured photos
