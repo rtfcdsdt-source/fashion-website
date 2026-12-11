@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","headers":[{"headers":[{"key":"Content-Security-Policy","value":"sandbox allow-scripts"}],"source":"/sites/:path*"}]}
+{"$schema":"https://openapi.vercel.sh/vercel.json","headers":[{"headers":[{"key":"Content-Security-Policy","value":"sandbox allow-scripts"}],"source":"/sites/:path*"},{"headers":[{"key":"Content-Security-Policy","value":"sandbox allow-scripts"}],"source":"/sites/:slug/"}]}
