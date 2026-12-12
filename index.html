@@ -1614,8 +1614,14 @@
       /* sync 260: pin mode me big frame ke andar, video ke theek
          neeche usi artist ke 16:9 video ki slide wali row —
          Continue Watching wali row jaisi; frame ke andar koi
-         naam/label nahi, khali slot shudh kaala */
-      .rv-relwrap{max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
+         naam/label nahi, khali slot shudh kaala.
+         Sync 334 (80px shift fix, owner order 2026-12-12): strip
+         ab frame ke andar OVERLAY hai (absolute, bottom) — pehle
+         ye normal flow me thi, isliye dikhne/chhupne par frame
+         80px bada-chhota hota tha aur page 80px khisak jata tha
+         (soak test 2026-12-07: 98 tap me 6 baar). Overlay se
+         frame ki height kabhi nahi badalti, page hilta hi nahi. */
+      .rv-relwrap{position:absolute;left:0;right:0;bottom:0;z-index:3;max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
       .rv-relwrap.hide{max-height:0;opacity:0}
       /* Full-screen / rotated frame: the same-artist row
          stays out of the way — the video gets the whole
