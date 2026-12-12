@@ -1576,7 +1576,13 @@
       .rv-rotate .rv-holdfill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(231,0,12,.5);z-index:0;pointer-events:none}
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
-      .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85)}
+      .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85);
+        /* sync 338 (owner recordings 2026-12-12): phone par
+           tez scroll ke time chipka frame peeche chhoot
+           jata tha / gayab dikhta tha — browser ki painting
+           peeche reh jati thi. Frame ko apni alag painting
+           parat do taaki scroll ke saath pakka chipka rahe. */
+        transform:translateZ(0);will-change:transform;backface-visibility:hidden}
       /* sync 336 (owner order 2026-12-12, demo approved):
          pin mode me LAMBA (9:16) video bhi upar chipka
          rehta hai — frame ke beech me, dono taraf kaala,
