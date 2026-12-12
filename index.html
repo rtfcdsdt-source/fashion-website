@@ -972,7 +972,7 @@
       .reels-view{
         position:fixed;inset:0;z-index:70;display:none;
         background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;
-        overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+        overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overflow-anchor:none;
       }
       .reels-view.open{display:block}
       .rv-topbar{
@@ -7097,6 +7097,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (rvCardInCat(effOrder[bi])){ big = effOrder[bi]; break; }
           }
         }
+        /* sync 349 (jagah yaad rakhne wala ilaaj): saare
+           card hatne ke pal page chhota ho jata tha aur
+           phone par jagah kho jati thi — unchai us pal
+           girne hi na do, kataar dobara lagte hi hata do */
+        try{ rvFeed.style.minHeight = rvFeed.offsetHeight + "px"; }catch(e){}
+        setTimeout(function(){ try{ rvFeed.style.minHeight = ""; }catch(e){} }, 120);
         /* detach every card from wherever it sits now, and
            drop the flow blocks the last layout built (their
            cards are already out of them by then) */
@@ -7196,6 +7202,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             ordered.forEach(function(el){ block.appendChild(el); });
           }
         }
+        try{ rvFeed.style.minHeight = ""; }catch(e){}
       }
       /* ============ PAGED FEED (sync 317) ============
          Upar rvRelayout All ke liye pehli kataar rakhta
@@ -7433,6 +7440,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvLsSet(RV_PSHARED_KEY, null);
           rvLsSet(RV_PBUILTIN_KEY, null);
         }
+        /* sync 349: pin/select me 16:9 dabane par jagah
+           yaad rakho — kataar dobara lagne ke baad page
+           wahi jagah par wapas rakho, sarkne na do */
+        var rvKeepY = ((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && card._rvFit === "wide") ? rvView.scrollTop : null;
         rvSavePromoted();
         rvPersist();
         rvRearrange(card);
@@ -7451,7 +7462,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            inside it, and the page/background must not move
            one inch. Before the hold, nothing about a tap
            changes; a 9:16 tap never skips the scroll. */
-        if (!((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+        if (rvKeepY === null) rvView.scrollTop = 0;
+        else {
+          rvView.scrollTop = rvKeepY;
+          requestAnimationFrame(function(){ rvView.scrollTop = rvKeepY; });
+          setTimeout(function(){ rvView.scrollTop = rvKeepY; }, 80);
+        } /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
