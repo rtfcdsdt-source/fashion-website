@@ -1637,8 +1637,16 @@
          80px bada-chhota hota tha aur page 80px khisak jata tha
          (soak test 2026-12-07: 98 tap me 6 baar). Overlay se
          frame ki height kabhi nahi badalti, page hilta hi nahi. */
-      .rv-relwrap{position:absolute;left:0;right:0;bottom:0;z-index:3;max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
-      .rv-relwrap.hide{max-height:0;opacity:0}
+      /* sync 344 (owner order 2026-12-13, demo approved):
+         chhote card frame ke BAHAR, neeche — kal wali site
+         jaisa, andar chipke nahi. Jagah pehle se FIX
+         (reserved 84px) jab strip eligible ho, taaki
+         aane-jaane par page bilkul na sarke; hide sirf
+         card chhupata hai, slot kaala rehta hai. */
+      .rv-relwrap{height:0;overflow:hidden;background:#000}
+      .rv-relwrap.rv-relres{height:84px}
+      .rv-relwrap .rv-relrow{transition:opacity .25s ease}
+      .rv-relwrap.hide .rv-relrow{opacity:0;pointer-events:none}
       /* Full-screen / rotated frame: the same-artist row
          stays out of the way — the video gets the whole
          screen (owner's order, 2026-12-03). It comes back
@@ -5083,6 +5091,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         if (!active){
           rvRelWrapEl.classList.add("hide");
+          rvRelWrapEl.classList.remove("rv-relres");
           rvRelShown = false;
           rvRelUpAcc = 0;
           rvRelSig = "";
@@ -5091,6 +5100,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           return;
         }
         if (rvRelWrapEl.parentNode !== frame) frame.appendChild(rvRelWrapEl);
+        rvRelWrapEl.classList.add("rv-relres");
         var st = (typeof rvStageCurrent === "function") ? rvStageCurrent() : null;
         /* a feed frame needs the search index for its
            titles: ask for it once (the same lazy load the
