@@ -1253,6 +1253,7 @@
          All (no category pins its player). */
       .rv-catview[hidden]{display:none}
       .rv-stage{
+        position:relative;
         width:100%;max-width:1120px;margin:0 auto;padding:8px 8px 0;
       }
       /* the stage card is a big top frame, so its player and
@@ -1587,19 +1588,18 @@
       .rv-rotate .rv-holdfill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(231,0,12,.5);z-index:0;pointer-events:none}
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
-      .rv-card.rv-stuck{position:fixed;top:6px;left:50%;
-        transform:translateX(-50%) translateZ(0);
+      .rv-card.rv-stuck{position:absolute;top:0;left:50%;
+        transform:translateX(-50%);
         width:min(1104px,calc(100% - 16px));
         z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85);
-        /* sync 340 (owner recordings 2026-12-12): chipakne
-           wala purana tareeka (sticky) uske phone par kaam
-           nahi kar raha tha — pin ON, message bhi dikha,
-           phir bhi scroll par frame gayab ho jata tha.
-           Ab frame screen par pakka bandha hai (fixed):
-           scroll kuch bhi kare, frame upar hi rahega.
-           Uski jagah flow me ek khali spacer rehta hai
-           (rvStuckSpacerSync) taaki neeche wala grid
-           uchhle nahi. */
+        /* sync 341 (owner screenshot+report 2026-12-12):
+           fixed frame scroll par hilta tha uske phone par
+           (browser ki upar wali patti ke aane-jaane se).
+           Ab frame page ke andar hi rehta hai aur script
+           use scroll ke saath-saath upar bandhe rakhti hai
+           (rvStuckFollow) — hilne ki jagah hi nahi bachi.
+           Uski jagah flow me khali spacer rehta hai
+           (rvStuckSpacerSync) taaki grid uchhle nahi. */
         will-change:transform;backface-visibility:hidden}
       .rv-card.rv-stuck.rv-rotated,.rv-card.rv-stuck:fullscreen,.rv-card.rv-stuck:-webkit-full-screen{
         position:sticky;left:auto;transform:none;width:auto}
@@ -4801,11 +4801,44 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvStuckSpacerEl.remove();
         }
       }
+      /* sync 341: frame ko scroll ke saath upar bandhe rakho.
+         Frame page ke andar absolute hai; har scroll par
+         script use utna hi neeche sarka deti hai jitna page
+         upar gaya — screen par frame ek jagah bandha dikhta
+         hai, hilta hi nahi. */
+      var rvStuckFollowRaf = 0;
+      function rvStuckFollow(){
+        var big = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
+        if (!big || !big.classList.contains("rv-stuck")) return;
+        if (big.classList.contains("rv-rotated") || document.fullscreenElement === big ||
+            document.webkitFullscreenElement === big){
+          big.style.transform = "";
+          return;
+        }
+        var parent = big.offsetParent;
+        if (!parent) return;
+        var parentY = parent.getBoundingClientRect().top + rvView.scrollTop -
+                      rvView.getBoundingClientRect().top;
+        var y = (rvView.scrollTop + 6) - parentY;
+        big.style.transform = "translate(-50%," + y + "px)";
+      }
+      function rvStuckFollowSoon(){
+        if (rvStuckFollowRaf) return;
+        rvStuckFollowRaf = requestAnimationFrame(function(){
+          rvStuckFollowRaf = 0;
+          rvStuckFollow();
+        });
+      }
+      rvView.addEventListener("scroll", rvStuckFollowSoon, { passive: true });
+      window.addEventListener("resize", rvStuckFollowSoon);
       function rvStickSync(){
         var big = rvFrameCard();
         var stuck = document.querySelectorAll(".rv-card.rv-stuck");
         for (var i = 0; i < stuck.length; i++){
-          if (stuck[i] !== big) stuck[i].classList.remove("rv-stuck");
+          if (stuck[i] !== big){
+            stuck[i].classList.remove("rv-stuck");
+            stuck[i].style.transform = "";
+          }
         }
         /* sync 254, the owner's correction: the pin holds
            ONLY a 16:9 video — a reel (9:16) that takes the
@@ -4842,7 +4875,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            jaisa normal. */
         var stuckOn = !!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode));
         if (big) big.classList.toggle("rv-stuck", stuckOn);
+        if (big && !stuckOn) big.style.transform = "";
         rvStuckSpacerSync(big, stuckOn);
+        rvStuckFollow();
         /* PIN SELECT (sync 272): the frame card carries a
            marker so its own select-circle stays hidden (the
            ✕ lives at that corner instead) */
