@@ -1573,6 +1573,20 @@
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
       .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85)}
+      /* sync 336 (owner order 2026-12-12, demo approved):
+         pin mode me LAMBA (9:16) video bhi upar chipka
+         rehta hai — frame ke beech me, dono taraf kaala,
+         frame ki height chaade video jitni hi (31.6% chaudi
+         = 16:9 frame ki height ke barabar unchi). Isse koi
+         bhi video dabane par page wahi ka wahi rehta hai,
+         upar bilkul nahi sarakta. Rotate/fullscreen me
+         letterbox nahi lagta — wahan video poora bharta hai. */
+      .rv-feed>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen):first-of-type>.rv-fit-tall,
+      .rv-stage>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen)>.rv-fit-tall{width:min(31.6%,54vh);width:min(31.6%,54dvh)}
+      .rv-feed>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen):first-of-type>.rv-fit-portrait,
+      .rv-stage>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen)>.rv-fit-portrait{width:min(45%,68vh);width:min(45%,68dvh)}
+      .rv-feed>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen):first-of-type>.rv-fit-square,
+      .rv-stage>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen)>.rv-fit-square{width:min(56.25%,80vh);width:min(56.25%,80dvh)}
       /* Stage views (Trailers / Gym / Music): the card's own
          sticky has no room to travel — its .rv-stage holder is
          exactly as tall as the card, so a pinned stage video
@@ -4669,7 +4683,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var big = rvFrameCard();
         if (rvRotCard && rvRotCard !== big) rvRotateExit();
         var btn = rvRotateButton();
-        if (big && big._rvFit === "wide"){
+        /* sync 336: pin mode on ho to chip lambe frame par
+           bhi dikhe — warna pin hatane ka raasta hi nahi
+           bachta jab lamba video chipka ho */
+        if (big && (big._rvFit === "wide" || (typeof rvStickOn !== "undefined" && rvStickOn))){
           if (btn.parentNode !== big) big.appendChild(btn);
           btn.hidden = false;
         } else {
@@ -4726,6 +4743,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvStickToggle(){
         rvStickOn = !rvStickOn;
         rvStickSync();
+        if (typeof rvRotateSync === "function") rvRotateSync();
         if (navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
         rvPinToast(rvFrameCard(), rvStickOn ? "\u{1F4CC} Video pin ho gayi" : "Pin hat gayi");
       }
@@ -4762,7 +4780,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            wapas liya gaya: chipakna ab phir se SIRF pin mode
            me hai (Rotate 2-second hold), sync 259 wala hi
            niyam, jo usne 2026-12-03 ko sahi bataya tha. */
-        if (big) big.classList.toggle("rv-stuck", (rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && big._rvFit === "wide");
+        /* sync 336 (owner order 2026-12-12, demo approved):
+           pin mode me frame HAR video par chipka rehta hai —
+           chauda ho ya lamba. Lamba video frame ke beech me
+           letterbox hota hai (CSS upar), isliye page kabhi
+           upar nahi sarakta. Pin mode band ho to sab pehle
+           jaisa normal. */
+        if (big) big.classList.toggle("rv-stuck", !!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)));
         /* PIN SELECT (sync 272): the frame card carries a
            marker so its own select-circle stays hidden (the
            ✕ lives at that corner instead) */
@@ -7430,16 +7454,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            Normal case (sync 248): pal bhar me top par
            pahuncho, safar dikhaye bina — every tap, exactly
            as it has always run.
-           ONE exception (sync 258, gated by sync 259 on the
-           owner's correction 2026-12-03): while the PIN MODE
-           is on (after he holds Rotate for 2 seconds) and the
-           tapped video is 16:9, there is NO scroll at all —
-           the big frame is already stuck at the top of the
-           screen (see rvStickSync), the video simply changes
-           inside it, and the page/background must not move
-           one inch. Before the hold, nothing about a tap
-           changes; a 9:16 tap never skips the scroll. */
-        if (!((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+           ONE exception (sync 258/259, widened sync 336 on
+           the owner's order 2026-12-12, demo approved):
+           while the PIN MODE is on (after he holds Rotate
+           for 2 seconds), tapping ANY video — chauda 16:9
+           ho ya lamba 9:16 — scrolls NOWHERE. The frame is
+           stuck at the top (lamba video uske beech me
+           letterbox hota hai), the video simply changes
+           inside it, and the page must not move one inch —
+           "page wahi ki wahi rahe". Before the hold,
+           nothing about a tap changes. */
+        if (!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode))) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
