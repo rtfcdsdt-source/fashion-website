@@ -5082,6 +5082,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var worldOk = !st0 && (rvCatState === "all" || rvCatState === "cartoon");
         var active = !!((rvStickOn || (typeof rvSelMode !== "undefined" && (rvSelMode || rvSelList.length))) && frame && frame._rvFit === "wide" && worldOk &&
                         rvView.classList.contains("open"));
+        /* SLOT HAMESHA FIX (sync 345, owner ke demo jaisa):
+           16:9 frame + All/Cartoon ho to 84px jagah pin ho
+           ya na ho, hamesha reserved rehti hai. Pehle jagah
+           sirf pin/select par banti thi — jagah bante hi
+           neeche wale card 84px sark jate the (uski recording
+           me pakda gaya). Ab jagah kabhi nayi nahi banti,
+           isliye page kabhi nahi sarkta. Card andar tab bhi
+           sirf summon par hi dikhte hain. */
+        var reserve = !!(frame && frame._rvFit === "wide" && worldOk &&
+                        rvView.classList.contains("open"));
         if (!rvRelWrapEl){
           rvRelWrapEl = document.createElement("div");
           rvRelWrapEl.className = "rv-relwrap hide";
@@ -5091,7 +5101,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         if (!active){
           rvRelWrapEl.classList.add("hide");
-          rvRelWrapEl.classList.remove("rv-relres");
+          if (reserve){
+            if (rvRelWrapEl.parentNode !== frame) frame.appendChild(rvRelWrapEl);
+            rvRelWrapEl.classList.add("rv-relres");
+          } else {
+            rvRelWrapEl.classList.remove("rv-relres");
+          }
           rvRelShown = false;
           rvRelUpAcc = 0;
           rvRelSig = "";
