@@ -973,6 +973,10 @@
         position:fixed;inset:0;z-index:70;display:none;
         background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;
         overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+        /* sync 337: browser ka apna scroll-adjustment band —
+           phone par wahi page ko khud sarak deta tha jab
+           video badalta tha; page jahan hai wahi rahe */
+        overflow-anchor:none;
       }
       .reels-view.open{display:block}
       .rv-topbar{
@@ -7391,6 +7395,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
+        var rvTapY = rvView.scrollTop;
         /* sync 317: jo card paged feed me abhi jagah par
            aaya hi nahi (search / Meri List / Continue
            Watching se aaya tap), use chalane se pehle
@@ -7464,7 +7469,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            inside it, and the page must not move one inch —
            "page wahi ki wahi rahe". Before the hold,
            nothing about a tap changes. */
-        if (!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode))) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+        if (!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode))){
+          rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
+        } else {
+          /* sync 337 (owner report 2026-12-12): phone par
+             video badalte hi browser page ko khud adjust
+             karke sarak deta tha, chahe code scroll kare ya
+             na kare. Pin mode me position pakki wahi rakho —
+             turant, agle frame me, aur ek pal baad bhi. */
+          var holdY = rvTapY;
+          rvView.scrollTop = holdY;
+          requestAnimationFrame(function(){ rvView.scrollTop = holdY; });
+          setTimeout(function(){
+            if (Math.abs(rvView.scrollTop - holdY) > 2) rvView.scrollTop = holdY;
+          }, 80);
+        }
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
