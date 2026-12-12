@@ -973,10 +973,6 @@
         position:fixed;inset:0;z-index:70;display:none;
         background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;
         overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
-        /* sync 337: browser ka apna scroll-adjustment band —
-           phone par wahi page ko khud sarak deta tha jab
-           video badalta tha; page jahan hai wahi rahe */
-        overflow-anchor:none;
       }
       .reels-view.open{display:block}
       .rv-topbar{
@@ -1253,7 +1249,6 @@
          All (no category pins its player). */
       .rv-catview[hidden]{display:none}
       .rv-stage{
-        position:relative;
         width:100%;max-width:1120px;margin:0 auto;padding:8px 8px 0;
       }
       /* the stage card is a big top frame, so its player and
@@ -1404,6 +1399,18 @@
       .rv-wgrid>.rv-ph{width:100%;min-width:0}
       .rv-ph{position:relative;background:#111;border:1px solid #252525;border-radius:12px;overflow:hidden;cursor:pointer}
       .rv-flow-more{padding:20px 0 30px;text-align:center;color:#999;font-size:13px}
+      .rv-hd-frame{position:relative;margin:10px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid #2a2a2a}
+      .rv-hd-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+      .rv-hd-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:15px;text-align:center;padding:20px}
+      .rv-hd-title{padding:2px 14px 6px;font-size:16px;font-weight:700}
+      .rv-hd-search{margin:4px 10px 2px;display:flex}
+      .rv-hd-search input{flex:1;background:#161616;border:1px solid #333;color:#fff;border-radius:999px;padding:10px 16px;font-size:15px;outline:none}
+      .rv-hd-count{padding:4px 14px;color:#999;font-size:13px}
+      .rv-hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:8px 10px 26px}
+      .rv-hd-card{cursor:pointer}
+      .rv-hd-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#161616;display:block}
+      .rv-hd-card.on img{outline:2px solid #E7000C}
+      .rv-hd-card .t{font-size:12px;line-height:1.35;margin-top:5px;color:#ddd;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .rv-ph-badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;z-index:2;pointer-events:none}
       /* a WIDE video in the mixed flow: the card sits directly
          in the feed as its own full-width block at its exact
@@ -1573,51 +1580,11 @@
          the embed is never moved or reloaded. Removing this CSS,
          the PIN script block, its sync hook lines and the hold
          listeners in rvRotateButton restores sync 248. */
-      .rv-rotate{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-        /* sync 339: hold ke time browser scroll gesture
-           lekar hold cancel na kare — angutha zara sa hile
-           to bhi pin wala hold poora ho */
-        touch-action:none}
-      /* sync 339 (owner recordings 2026-12-12): pin ON hai
-         ya OFF, ye dikhta hi nahi tha — chip kaala matlab
-         pin OFF, chip LAAL matlab pin ON (frame chipkega).
-         Uski recordings me chip kaala tha, pin OFF tha,
-         isiliye frame gayab ho raha tha aur page sarak
-         raha tha. */
-      .rv-rotate.rv-pin-on{background:#E7000C;border-color:#E7000C}
+      .rv-rotate{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       .rv-rotate .rv-holdfill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(231,0,12,.5);z-index:0;pointer-events:none}
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
-      .rv-card.rv-stuck{position:absolute;top:0;left:50%;
-        transform:translateX(-50%);
-        width:min(1104px,calc(100% - 16px));
-        z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85);
-        /* sync 341 (owner screenshot+report 2026-12-12):
-           fixed frame scroll par hilta tha uske phone par
-           (browser ki upar wali patti ke aane-jaane se).
-           Ab frame page ke andar hi rehta hai aur script
-           use scroll ke saath-saath upar bandhe rakhti hai
-           (rvStuckFollow) — hilne ki jagah hi nahi bachi.
-           Uski jagah flow me khali spacer rehta hai
-           (rvStuckSpacerSync) taaki grid uchhle nahi. */
-        will-change:transform;backface-visibility:hidden}
-      .rv-card.rv-stuck.rv-rotated,.rv-card.rv-stuck:fullscreen,.rv-card.rv-stuck:-webkit-full-screen{
-        position:sticky;left:auto;transform:none;width:auto}
-      .rv-stuck-spacer{width:100%}
-      /* sync 336 (owner order 2026-12-12, demo approved):
-         pin mode me LAMBA (9:16) video bhi upar chipka
-         rehta hai — frame ke beech me, dono taraf kaala,
-         frame ki height chaade video jitni hi (31.6% chaudi
-         = 16:9 frame ki height ke barabar unchi). Isse koi
-         bhi video dabane par page wahi ka wahi rehta hai,
-         upar bilkul nahi sarakta. Rotate/fullscreen me
-         letterbox nahi lagta — wahan video poora bharta hai. */
-      .rv-feed>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen):first-of-type>.rv-fit-tall,
-      .rv-stage>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen)>.rv-fit-tall{width:min(31.6%,54vh);width:min(31.6%,54dvh)}
-      .rv-feed>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen):first-of-type>.rv-fit-portrait,
-      .rv-stage>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen)>.rv-fit-portrait{width:min(45%,68vh);width:min(45%,68dvh)}
-      .rv-feed>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen):first-of-type>.rv-fit-square,
-      .rv-stage>.rv-card.rv-stuck:not(.rv-rotated):not(:fullscreen):not(:-webkit-full-screen)>.rv-fit-square{width:min(56.25%,80vh);width:min(56.25%,80dvh)}
+      .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85)}
       /* Stage views (Trailers / Gym / Music): the card's own
          sticky has no room to travel — its .rv-stage holder is
          exactly as tall as the card, so a pinned stage video
@@ -1625,10 +1592,7 @@
          report, 2026-12-03). The holder itself sticks when it
          holds a stuck card, giving the pin the same room the
          feed's big card gets. */
-      /* sync 340: frame ab fixed hai, stage ko chipkane ki
-         zaroorat nahi — warna poora stage (grid samet)
-         chipak jata */
-      .rv-stage:has(> .rv-card.rv-stuck){position:static}
+      .rv-stage:has(> .rv-card.rv-stuck){position:sticky;top:-2px;z-index:45}
       /* ============ PIN SELECT (sync 272) ============
          Select mode (neeche kahin bhi 2-second hold): feed me
          sirf 16:9 card dikhte hain, har wide card ke top-right
@@ -1662,14 +1626,8 @@
       /* sync 260: pin mode me big frame ke andar, video ke theek
          neeche usi artist ke 16:9 video ki slide wali row —
          Continue Watching wali row jaisi; frame ke andar koi
-         naam/label nahi, khali slot shudh kaala.
-         Sync 334 (80px shift fix, owner order 2026-12-12): strip
-         ab frame ke andar OVERLAY hai (absolute, bottom) — pehle
-         ye normal flow me thi, isliye dikhne/chhupne par frame
-         80px bada-chhota hota tha aur page 80px khisak jata tha
-         (soak test 2026-12-07: 98 tap me 6 baar). Overlay se
-         frame ki height kabhi nahi badalti, page hilta hi nahi. */
-      .rv-relwrap{position:absolute;left:0;right:0;bottom:0;z-index:3;max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
+         naam/label nahi, khali slot shudh kaala */
+      .rv-relwrap{max-height:100px;overflow:hidden;transition:max-height .25s ease,opacity .25s ease;background:#000}
       .rv-relwrap.hide{max-height:0;opacity:0}
       /* Full-screen / rotated frame: the same-artist row
          stays out of the way — the video gets the whole
@@ -2031,6 +1989,7 @@
           <button class="rv-cat" type="button" data-cat="music">Music</button>
           <button class="rv-cat" type="button" data-cat="games">Games</button>
           <button class="rv-cat" type="button" data-cat="cartoon">Cartoon</button>
+          <button class="rv-cat" type="button" data-cat="hd">HD Movies</button>
           <button class="rv-histbtn rv-savedbtn" id="rvSavedBtn" type="button">🔖 Meri List</button>
           <button class="rv-histbtn" id="rvHistBtn" type="button" aria-pressed="true">History</button>
         </nav>
@@ -2236,6 +2195,26 @@
         <p id="rvLangNote" hidden style="margin:0;padding:20px 14px 26px;color:#bbb;text-align:center;font-size:15px"></p>
       </div>
       <!-- sync 319c: redeploy trigger (319 ka deploy atka tha) -->
+      <!-- the HD Movies view (sync 318): hdplay4u catalog ki
+           movies — upar playdrive player ka frame, neeche
+           poster cards ki grid; list database (hd_movies) se
+           aati hai, cards 90-90 karke bante hain -->
+      <div class="rv-catview" id="rvHdView" hidden>
+        <div class="rv-subbar" id="rvHdBar">
+          <button class="rv-cat is-active" type="button" data-hdmode="movies">🎬 Movies</button>
+          <button class="rv-cat" type="button" data-hdmode="series">📺 Web Series</button>
+        </div>
+        <p class="rv-hd-count" id="rvHdNote" hidden>📺 Series ka player is website ke andar nahi chalta — card dabane par unki site khulegi, wahan saare episodes milenge।</p>
+        <div class="rv-hd-frame" id="rvHdFrameWrap">
+          <iframe id="rvHdFrame" title="HD Movies player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
+          <div class="rv-hd-ph" id="rvHdPh">🎬 Neeche se koi movie chuno — yahin chalegi</div>
+        </div>
+        <div class="rv-hd-title" id="rvHdTitle"></div>
+        <div class="rv-hd-search"><input id="rvHdSearch" type="search" placeholder="Movie ka naam khojo…"></div>
+        <p class="rv-hd-count" id="rvHdCount"></p>
+        <div class="rv-hd-grid" id="rvHdGrid"></div>
+        <div class="rv-flow-more" id="rvHdMore" hidden>Aur movies aa rahi hain…</div>
+      </div>
       <!-- the Games view: shown INSTEAD of the feed while
            the Games box is selected — six playable game
            cards; tapping one opens the play overlay below
@@ -2674,10 +2653,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
         grid.innerHTML = list.map(function(it){
           return '<article class="scard">' +
-            '<button class="scard-photo" data-open="' + it.id + '" aria-label="View ' + escHTML(it.title) + '">' +
-              '<img src="' + escHTML(it.img) + '" alt="' + escHTML(it.alt) + '" width="880" height="1100" loading="lazy" />' +
+            '<button class="scard-photo" data-open="' + it.id + '" aria-label="View ' + it.title + '">' +
+              '<img src="' + it.img + '" alt="' + it.alt + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
-            '<button class="scard-shop" data-open="' + it.id + '" aria-label="Shop — view ' + escHTML(it.title) + '">Shop</button>' +
+            '<button class="scard-shop" data-open="' + it.id + '" aria-label="Shop — view ' + it.title + '">Shop</button>' +
           '</article>';
         }).join("");
 
@@ -2745,7 +2724,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var name = escHTML(p[1]);
         return '<article class="pcard">' +
           '<button class="pcard-photo" data-open="' + prodIdOf(p) + '" aria-label="View ' + name + '">' +
-            '<img src="' + escHTML(p[3]) + '" alt="' + name + '" loading="lazy" />' +
+            '<img src="' + p[3] + '" alt="' + name + '" loading="lazy" />' +
           '</button>' +
           '<button class="pcard-shop" data-open="' + prodIdOf(p) + '" aria-label="Shop — view ' + name + '">Shop</button>' +
         '</article>';
@@ -2973,7 +2952,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         box.innerHTML = list.map(function(id){
           var it = itemById(id);
           if (!it) return "";
-          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + escHTML(it.img) + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹700</span></button>';
+          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + it.img + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹700</span></button>';
         }).join("");
         if (empty) empty.style.display = list.length ? "none" : "block";
         box.querySelectorAll("[data-wish-open]").forEach(function(el){
@@ -3427,39 +3406,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              with its current values, so the saved order always
              matches the WhatsApp message actually sent. */
           var savedOrderIds = {};
-          /* saveOrder posts the dashboard row. The 4th arg (proof) is
-             only sent by the Razorpay handler, after /api/razorpay-verify
-             already said ok — the server re-verifies the signature
-             itself and stores "Razorpay (verified)". UPI Advance and
-             COD send no proof, so the server stores them "(unverified)";
-             a client label alone can never claim a payment. */
-          var saveOrder = function(oid, paymentLabel, force, proof){
+          var saveOrder = function(oid, paymentLabel, force){
             if (!oid) return;
             if (!force && savedOrderIds[oid]) return;
             savedOrderIds[oid] = true;
             try {
               var v = addrValues();
-              var ob = {
-                orderId: oid,
-                product: titleEl ? titleEl.textContent : "",
-                price: secPrice,
-                size: selSize,
-                colour: selColour || "",
-                name: v.name,
-                mobile: v.mobile,
-                pincode: v.pin,
-                address: v.addr,
-                payment: paymentLabel
-              };
-              if (proof && proof.orderId && proof.paymentId && proof.signature){
-                ob.razorpay_order_id = proof.orderId;
-                ob.razorpay_payment_id = proof.paymentId;
-                ob.razorpay_signature = proof.signature;
-              }
               fetch("/api/orders", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(ob),
+                body: JSON.stringify({
+                  orderId: oid,
+                  product: titleEl ? titleEl.textContent : "",
+                  price: secPrice,
+                  size: selSize,
+                  colour: selColour || "",
+                  name: v.name,
+                  mobile: v.mobile,
+                  pincode: v.pin,
+                  address: v.addr,
+                  payment: paymentLabel
+                }),
                 keepalive: true
               }).catch(function(){});
             } catch(e){}
@@ -3682,7 +3649,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                           upiWa.href = "https://wa.me/918595318608?text=" + encodeURIComponent(buildWaMessage(receipt, lastWaEnding));
                         }
                         if (upiPanel) upiPanel.hidden = false;
-                        saveOrder(receipt, "Advance", false, { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature });
+                        saveOrder(receipt, "Advance");
                       }).catch(function(){
                         resetBtn();
                         showErr("Payment verify nahi hua — UPI wale button se try karein.");
@@ -3770,10 +3737,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function moreFeedHTML(){
         var cards = shopFeedItems().map(function(f){
           return '<article class="scard">' +
-            '<button class="scard-photo" data-open="' + f.id + '" aria-label="View ' + escHTML(f.title) + '">' +
-              '<img src="' + escHTML(f.img) + '" alt="' + escHTML(f.alt) + '" width="880" height="1100" loading="lazy" />' +
+            '<button class="scard-photo" data-open="' + f.id + '" aria-label="View ' + f.title + '">' +
+              '<img src="' + f.img + '" alt="' + f.alt + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
-            '<button class="scard-shop" data-open="' + f.id + '" aria-label="Shop — view ' + escHTML(f.title) + '">Shop</button>' +
+            '<button class="scard-shop" data-open="' + f.id + '" aria-label="Shop — view ' + f.title + '">Shop</button>' +
           '</article>';
         }).join("");
         var prods = SHOP_PRODUCTS.slice(0, MORE_CHUNK).map(prodCardHTML).join("");
@@ -3792,13 +3759,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var isFeat = it.id.indexOf("h-") !== 0 && it.id.indexOf("u-") !== 0;
         var gal = isFeat ? (GALLERY[it.id] || []) : [];
         var photoHTML = '<div class="m-photo loading' + (isFeat ? '' : ' crop-wm') + '" style="aspect-ratio:' + dims[0] + ' / ' + dims[1] + '"><span class="m-shimmer" aria-hidden="true"><span></span></span>' +
-            '<img src="' + escHTML(it.img) + '" alt="' + escHTML(it.alt) + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />' +
+            '<img src="' + it.img + '" alt="' + it.alt + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />' +
           '</div>';
         if (gal.length){
           var thumbs = '<div class="m-thumbs" role="group" aria-label="Product photos">' +
-            '<button type="button" class="m-thumb sel" data-src="' + escHTML(it.img) + '" aria-label="Photo 1"><img src="' + escHTML(it.img) + '" alt="" loading="lazy" /></button>';
+            '<button type="button" class="m-thumb sel" data-src="' + it.img + '" aria-label="Photo 1"><img src="' + it.img + '" alt="" loading="lazy" /></button>';
           gal.forEach(function(g, gi){
-            thumbs += '<button type="button" class="m-thumb" data-src="' + escHTML(g) + '" aria-label="Photo ' + (gi + 2) + '"><img src="' + escHTML(g) + '" alt="" loading="lazy" /></button>';
+            thumbs += '<button type="button" class="m-thumb" data-src="' + g + '" aria-label="Photo ' + (gi + 2) + '"><img src="' + g + '" alt="" loading="lazy" /></button>';
           });
           thumbs += '</div>';
           photoHTML = '<div class="m-photocol">' + photoHTML + thumbs + '</div>';
@@ -3830,7 +3797,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return '<section class="m-item" data-item="' + it.id + '">' +
           photoHTML +
           '<div class="m-body">' +
-            '<h3>' + escHTML(it.title) + '</h3>' +
+            '<h3>' + it.title + '</h3>' +
             '<p class="desc clamped">' + it.desc + '</p>' +
             (it.price ? '<p class="m-price">₹' + Number(it.price).toLocaleString("en-IN") + '</p>' : '') + ratingHTML + actHTML +
             /* EVERY product here sells direct — the 6 featured photos
@@ -4218,6 +4185,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            mode + selection saaf (dubara khulne par strip
            wapas apne-aap wali) */
         if (typeof rvSelClearAll === "function") rvSelClearAll();
+        /* HD Movies ka player bhi band (sync 318) */
+        if (typeof rvHdStop === "function") rvHdStop();
         rvCloseUpload();
         /* the search page never outlives the reels view:
            leaving for the shop closes it too */
@@ -4717,18 +4686,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var big = rvFrameCard();
         if (rvRotCard && rvRotCard !== big) rvRotateExit();
         var btn = rvRotateButton();
-        /* sync 336: pin mode on ho to chip lambe frame par
-           bhi dikhe — warna pin hatane ka raasta hi nahi
-           bachta jab lamba video chipka ho */
-        if (big && (big._rvFit === "wide" || (typeof rvStickOn !== "undefined" && rvStickOn))){
+        if (big && big._rvFit === "wide"){
           if (btn.parentNode !== big) big.appendChild(btn);
           btn.hidden = false;
         } else {
           btn.hidden = true;
           if (btn.parentNode) btn.parentNode.removeChild(btn);
         }
-        /* sync 339: chip laal = pin ON, kaala = pin OFF */
-        btn.classList.toggle("rv-pin-on", typeof rvStickOn !== "undefined" && !!rvStickOn);
       }
       /* leaving fullscreen by the system's own route (back
          button, Esc, gesture) ends the turn too — unless a
@@ -4779,66 +4743,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvStickToggle(){
         rvStickOn = !rvStickOn;
         rvStickSync();
-        if (typeof rvRotateSync === "function") rvRotateSync();
         if (navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
         rvPinToast(rvFrameCard(), rvStickOn ? "\u{1F4CC} Video pin ho gayi" : "Pin hat gayi");
       }
-      /* sync 340: fixed frame ki jagah flow me khali spacer,
-         frame jitna uncha — grid uchhle nahi, page wahi rahe */
-      var rvStuckSpacerEl = null;
-      function rvStuckSpacerSync(big, on){
-        if (on && big && big.parentNode){
-          if (!rvStuckSpacerEl){
-            rvStuckSpacerEl = document.createElement("div");
-            rvStuckSpacerEl.className = "rv-stuck-spacer";
-          }
-          if (rvStuckSpacerEl.parentNode !== big.parentNode || rvStuckSpacerEl.nextSibling !== big){
-            big.parentNode.insertBefore(rvStuckSpacerEl, big);
-          }
-          var h = big.offsetHeight;
-          if (h > 0) rvStuckSpacerEl.style.height = h + "px";
-        } else if (rvStuckSpacerEl && rvStuckSpacerEl.parentNode){
-          rvStuckSpacerEl.remove();
-        }
-      }
-      /* sync 341: frame ko scroll ke saath upar bandhe rakho.
-         Frame page ke andar absolute hai; har scroll par
-         script use utna hi neeche sarka deti hai jitna page
-         upar gaya — screen par frame ek jagah bandha dikhta
-         hai, hilta hi nahi. */
-      var rvStuckFollowRaf = 0;
-      function rvStuckFollow(){
-        var big = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
-        if (!big || !big.classList.contains("rv-stuck")) return;
-        if (big.classList.contains("rv-rotated") || document.fullscreenElement === big ||
-            document.webkitFullscreenElement === big){
-          big.style.transform = "";
-          return;
-        }
-        var parent = big.offsetParent;
-        if (!parent) return;
-        var parentY = parent.getBoundingClientRect().top + rvView.scrollTop -
-                      rvView.getBoundingClientRect().top;
-        var y = (rvView.scrollTop + 6) - parentY;
-        big.style.transform = "translate(-50%," + y + "px)";
-      }
-      function rvStuckFollowSoon(){
-        if (rvStuckFollowRaf) return;
-        rvStuckFollowRaf = requestAnimationFrame(function(){
-          rvStuckFollowRaf = 0;
-          rvStuckFollow();
-        });
-      }
-      rvView.addEventListener("scroll", rvStuckFollowSoon, { passive: true });
-      window.addEventListener("resize", rvStuckFollowSoon);
       function rvStickSync(){
         var big = rvFrameCard();
         var stuck = document.querySelectorAll(".rv-card.rv-stuck");
         for (var i = 0; i < stuck.length; i++){
-          if (stuck[i] !== big){
-            stuck[i].classList.remove("rv-stuck");
-            stuck[i].style.transform = "";
-          }
+          if (stuck[i] !== big) stuck[i].classList.remove("rv-stuck");
         }
         /* sync 254, the owner's correction: the pin holds
            ONLY a 16:9 video — a reel (9:16) that takes the
@@ -4867,17 +4779,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            wapas liya gaya: chipakna ab phir se SIRF pin mode
            me hai (Rotate 2-second hold), sync 259 wala hi
            niyam, jo usne 2026-12-03 ko sahi bataya tha. */
-        /* sync 336 (owner order 2026-12-12, demo approved):
-           pin mode me frame HAR video par chipka rehta hai —
-           chauda ho ya lamba. Lamba video frame ke beech me
-           letterbox hota hai (CSS upar), isliye page kabhi
-           upar nahi sarakta. Pin mode band ho to sab pehle
-           jaisa normal. */
-        var stuckOn = !!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode));
-        if (big) big.classList.toggle("rv-stuck", stuckOn);
-        if (big && !stuckOn) big.style.transform = "";
-        rvStuckSpacerSync(big, stuckOn);
-        rvStuckFollow();
+        if (big) big.classList.toggle("rv-stuck", (rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && big._rvFit === "wide");
         /* PIN SELECT (sync 272): the frame card carries a
            marker so its own select-circle stays hidden (the
            ✕ lives at that corner instead) */
@@ -4939,7 +4841,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvRelDeep = 0;
       var rvRelUpAcc = 0;
       var rvRelLastY = null;
-      var rvRelLastCurId = null;
       var rvRelLockUntil = 0;
       var rvRelFsWasShown = false;
       /* PIN SELECT (sync 272) state — the owner's hand-picked
@@ -5199,20 +5100,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           curId = frame._rvYtId;
           var sg0 = curId ? rvRelSongById[curId] : null;
           curNames = rvRelNamesOf(rvRelTitleOf(curId, frame._rvTitle), sg0 ? sg0.artist : "");
-        }
-        /* sync 335 (owner order 2026-12-12, demo approved):
-           naya video play hote hi strip chhup jati hai — wo
-           sirf scroll par wapas aati hai (gehra scroll + upar
-           scroll, purana wala niyam), play par kabhi nahi
-           dikhti. Pin Select ki haath wali list par ye niyam
-           nahi lagta — wo strip uski apni chuni hui hai. */
-        if (curId !== rvRelLastCurId){
-          rvRelLastCurId = curId;
-          if (!(typeof rvSelMode !== "undefined" && (rvSelMode || rvSelList.length))){
-            rvRelShown = false;
-            rvRelUpAcc = 0;
-            rvRelWrapEl.classList.add("hide");
-          }
         }
         var pool = rvRelPool();
         var matches = [], i, c;
@@ -7482,7 +7369,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
-        var rvTapY = rvView.scrollTop;
         /* sync 317: jo card paged feed me abhi jagah par
            aaya hi nahi (search / Meri List / Continue
            Watching se aaya tap), use chalane se pehle
@@ -7546,31 +7432,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            Normal case (sync 248): pal bhar me top par
            pahuncho, safar dikhaye bina — every tap, exactly
            as it has always run.
-           ONE exception (sync 258/259, widened sync 336 on
-           the owner's order 2026-12-12, demo approved):
-           while the PIN MODE is on (after he holds Rotate
-           for 2 seconds), tapping ANY video — chauda 16:9
-           ho ya lamba 9:16 — scrolls NOWHERE. The frame is
-           stuck at the top (lamba video uske beech me
-           letterbox hota hai), the video simply changes
-           inside it, and the page must not move one inch —
-           "page wahi ki wahi rahe". Before the hold,
-           nothing about a tap changes. */
-        if (!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode))){
-          rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
-        } else {
-          /* sync 337 (owner report 2026-12-12): phone par
-             video badalte hi browser page ko khud adjust
-             karke sarak deta tha, chahe code scroll kare ya
-             na kare. Pin mode me position pakki wahi rakho —
-             turant, agle frame me, aur ek pal baad bhi. */
-          var holdY = rvTapY;
-          rvView.scrollTop = holdY;
-          requestAnimationFrame(function(){ rvView.scrollTop = holdY; });
-          setTimeout(function(){
-            if (Math.abs(rvView.scrollTop - holdY) > 2) rvView.scrollTop = holdY;
-          }, 80);
-        }
+           ONE exception (sync 258, gated by sync 259 on the
+           owner's correction 2026-12-03): while the PIN MODE
+           is on (after he holds Rotate for 2 seconds) and the
+           tapped video is 16:9, there is NO scroll at all —
+           the big frame is already stuck at the top of the
+           screen (see rvStickSync), the video simply changes
+           inside it, and the page/background must not move
+           one inch. Before the hold, nothing about a tap
+           changes; a 9:16 tap never skips the scroll. */
+        if (!((rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)) && card._rvFit === "wide")) rvView.scrollTop = 0; /* sync 248: PAL BHAR ME TOP — Shiva ka order: dabate hi video top par, upar jaati hui screen dikhni hi nahi chahiye (koi scroll animation nahi) */
       }
       /* ================= end TAP-TO-PROMOTE ================= */
 
@@ -8543,6 +8414,143 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          sync funnel put the right cards, the right big frame
          and the right single player on screen, and the view
          starts again from the top */
+      /* ============ HD MOVIES (sync 318) ============
+         hdplay4u catalog ki movies: list database se ek
+         baar aati hai (/api/products?action=hd), poster
+         cards 90-90 karke bante hain (paged — phone par
+         bojh nahi); card dabane par playdrive player upar
+         wale frame me chalta hai. Sync 329: code "LINK"
+         wali nayi movies series ki tarah bahar khulti hain. */
+      var rvHdList = null, rvHdSeries = null, rvHdMode = "movies", rvHdShown = 0, rvHdFilter = "", rvHdObs = null, rvHdLoading = false;
+      function rvHdEnsure(){
+        if (!rvHdEnsure._wired){
+          rvHdEnsure._wired = true;
+          var si = document.getElementById("rvHdSearch");
+          if (si) si.addEventListener("input", function(){
+            rvHdFilter = si.value.trim();
+            rvHdRenderMore(true);
+          });
+          var bar = document.getElementById("rvHdBar");
+          if (bar) bar.addEventListener("click", function(e){
+            var b = e.target && e.target.closest ? e.target.closest("[data-hdmode]") : null;
+            if (b) rvHdSetMode(b.getAttribute("data-hdmode"));
+          });
+        }
+        if (rvHdList){ if (!rvHdShown) rvHdRenderMore(true); return; }
+        if (rvHdLoading) return;
+        rvHdLoading = true;
+        var cnt = document.getElementById("rvHdCount");
+        if (cnt) cnt.textContent = "Movies load ho rahi hain…";
+        fetch("/api/products?action=hd").then(function(r){ return r.json(); }).then(function(d){
+          rvHdLoading = false;
+          rvHdList = (d && d.movies) || [];
+          rvHdSeries = (d && d.series) || [];
+          rvHdShown = 0;
+          rvHdRenderMore(true);
+        }).catch(function(){
+          rvHdLoading = false;
+          if (cnt) cnt.textContent = "Movies nahi aayi — net check karke phir kholo";
+        });
+      }
+      function rvHdSetMode(mode){
+        if (mode !== "movies" && mode !== "series") mode = "movies";
+        rvHdMode = mode;
+        /* mode badalne par search saaf — nayi list poori dikhe */
+        rvHdFilter = "";
+        var si2 = document.getElementById("rvHdSearch");
+        if (si2) si2.value = "";
+        var btns = document.querySelectorAll("#rvHdBar .rv-cat");
+        for (var i = 0; i < btns.length; i++){
+          btns[i].classList.toggle("is-active", btns[i].getAttribute("data-hdmode") === mode);
+        }
+        var wrap = document.getElementById("rvHdFrameWrap");
+        if (wrap) wrap.style.display = mode === "series" ? "none" : "";
+        var tt = document.getElementById("rvHdTitle");
+        if (tt) tt.style.display = mode === "series" ? "none" : "";
+        var note = document.getElementById("rvHdNote");
+        if (note) note.hidden = mode !== "series";
+        if (mode === "series") rvHdStop();
+        rvHdShown = 0;
+        rvHdRenderMore(true);
+        if (rvView) rvView.scrollTo({ top: 0 });
+      }
+      function rvHdFiltered(){
+        var src = rvHdMode === "series" ? rvHdSeries : rvHdList;
+        if (!src) return [];
+        if (!rvHdFilter) return src;
+        var f = rvHdFilter.toLowerCase();
+        return src.filter(function(m){ return m.title.toLowerCase().indexOf(f) !== -1; });
+      }
+      function rvHdRenderMore(reset){
+        var grid = document.getElementById("rvHdGrid");
+        if (!grid || !rvHdList) return;
+        var list = rvHdFiltered();
+        if (reset){ grid.innerHTML = ""; rvHdShown = 0; }
+        var end = Math.min(rvHdShown + 90, list.length);
+        for (var i = rvHdShown; i < end; i++){
+          (function(m){
+            var card = document.createElement("div");
+            card.className = "rv-hd-card";
+            var img = document.createElement("img");
+            img.loading = "lazy";
+            img.src = m.poster;
+            img.alt = m.title;
+            var t = document.createElement("div");
+            t.className = "t";
+            t.textContent = rvHdMode === "series" ? (m.title + (m.year ? " (" + m.year + ")" : "")) : m.title;
+            card.appendChild(img);
+            card.appendChild(t);
+            card.addEventListener("click", function(){
+              if (rvHdMode === "series"){
+                window.open("https://hdplay4u.tv/series/" + m.id, "_blank");
+              } else {
+                rvHdPlay(m, card);
+              }
+            });
+            grid.appendChild(card);
+          })(list[i]);
+        }
+        rvHdShown = end;
+        var cnt = document.getElementById("rvHdCount");
+        if (cnt) cnt.textContent = rvHdMode === "series"
+          ? "Kul " + list.length + " web series" + (rvHdFilter ? " mili" : "") + " — card dabane par unki site khulegi"
+          : "Kul " + list.length + " movies" + (rvHdFilter ? " mili" : "") + " — poster dabao, movie chalegi";
+        var more = document.getElementById("rvHdMore");
+        if (more){
+          more.hidden = rvHdShown >= list.length;
+          if (!more.hidden){
+            if (!rvHdObs){
+              rvHdObs = new IntersectionObserver(function(es){
+                if (es[0] && es[0].isIntersecting) rvHdRenderMore(false);
+              }, { root: rvView, rootMargin: "800px" });
+            }
+            rvHdObs.observe(more);
+          }
+        }
+      }
+      function rvHdPlay(m, card){
+        /* sync 329: code "LINK" wali nayi movies — playdrive code
+           nahi milta (site ne player badal diya), isliye series
+           ki tarah unki site bahar khulti hai */
+        if (m && m.code === "LINK"){
+          window.open("https://hdplay4u.tv/watch/" + m.id, "_blank");
+          return;
+        }
+        var fr = document.getElementById("rvHdFrame");
+        if (fr) fr.src = "https://playdrive.vip/e/" + m.code;
+        var ph = document.getElementById("rvHdPh");
+        if (ph) ph.style.display = "none";
+        var tt = document.getElementById("rvHdTitle");
+        if (tt) tt.textContent = "▶ " + m.title;
+        var ons = document.querySelectorAll(".rv-hd-card.on");
+        for (var i = 0; i < ons.length; i++) ons[i].classList.remove("on");
+        if (card) card.classList.add("on");
+        if (rvView) rvView.scrollTo({ top: 0 });
+      }
+      function rvHdStop(){
+        var fr = document.getElementById("rvHdFrame");
+        if (fr && fr.src && fr.src.indexOf("playdrive") !== -1) fr.src = "about:blank";
+      }
       function rvApplyCat(){
         if (typeof rvRotateExit === "function") rvRotateExit();
         rvRelayout();
@@ -8595,10 +8603,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var gview = document.getElementById("rvGymView");
         var mview = document.getElementById("rvMusicView");
         var gv = document.getElementById("rvGamesView");
+        var hview = document.getElementById("rvHdView");
         /* leaving Games closes any open game and stops
            its loops, whichever category takes over */
         if (cat !== "games" && typeof rvGamesClose === "function") rvGamesClose();
         if (gv && cat !== "games") gv.hidden = true;
+        /* HD Movies se bahar jaate hi uska view chhupo aur
+           player band karo (sync 318) */
+        if (hview && cat !== "hd"){ hview.hidden = true; if (typeof rvHdStop === "function") rvHdStop(); }
         if (cat === "trailers"){
           if (typeof rvGymStop === "function") rvGymStop();
           if (typeof rvMusicStop === "function") rvMusicStop();
@@ -8629,6 +8641,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (gview) gview.hidden = true;
           if (mview) mview.hidden = true;
           if (gv) gv.hidden = false;
+        } else if (cat === "hd"){
+          if (typeof rvTrailerStop === "function") rvTrailerStop();
+          if (typeof rvGymStop === "function") rvGymStop();
+          if (typeof rvMusicStop === "function") rvMusicStop();
+          if (rvFeed) rvFeed.hidden = true;
+          if (tview) tview.hidden = true;
+          if (gview) gview.hidden = true;
+          if (mview) mview.hidden = true;
+          if (hview){ hview.hidden = false; if (typeof rvHdEnsure === "function") rvHdEnsure(); }
         } else {
           if (typeof rvTrailerStop === "function") rvTrailerStop();
           if (typeof rvGymStop === "function") rvGymStop();
