@@ -1572,17 +1572,38 @@
          the embed is never moved or reloaded. Removing this CSS,
          the PIN script block, its sync hook lines and the hold
          listeners in rvRotateButton restores sync 248. */
-      .rv-rotate{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      .rv-rotate{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+        /* sync 339: hold ke time browser scroll gesture
+           lekar hold cancel na kare — angutha zara sa hile
+           to bhi pin wala hold poora ho */
+        touch-action:none}
+      /* sync 339 (owner recordings 2026-12-12): pin ON hai
+         ya OFF, ye dikhta hi nahi tha — chip kaala matlab
+         pin OFF, chip LAAL matlab pin ON (frame chipkega).
+         Uski recordings me chip kaala tha, pin OFF tha,
+         isiliye frame gayab ho raha tha aur page sarak
+         raha tha. */
+      .rv-rotate.rv-pin-on{background:#E7000C;border-color:#E7000C}
       .rv-rotate .rv-holdfill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(231,0,12,.5);z-index:0;pointer-events:none}
       .rv-rotate svg{position:relative;z-index:1}
       .rv-rotate span:not(.rv-holdfill){position:relative;z-index:1}
-      .rv-card.rv-stuck{position:sticky;top:6px;z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85);
-        /* sync 338 (owner recordings 2026-12-12): phone par
-           tez scroll ke time chipka frame peeche chhoot
-           jata tha / gayab dikhta tha — browser ki painting
-           peeche reh jati thi. Frame ko apni alag painting
-           parat do taaki scroll ke saath pakka chipka rahe. */
-        transform:translateZ(0);will-change:transform;backface-visibility:hidden}
+      .rv-card.rv-stuck{position:fixed;top:6px;left:50%;
+        transform:translateX(-50%) translateZ(0);
+        width:min(1104px,calc(100% - 16px));
+        z-index:45;background:#000;box-shadow:0 14px 30px rgba(0,0,0,.85);
+        /* sync 340 (owner recordings 2026-12-12): chipakne
+           wala purana tareeka (sticky) uske phone par kaam
+           nahi kar raha tha — pin ON, message bhi dikha,
+           phir bhi scroll par frame gayab ho jata tha.
+           Ab frame screen par pakka bandha hai (fixed):
+           scroll kuch bhi kare, frame upar hi rahega.
+           Uski jagah flow me ek khali spacer rehta hai
+           (rvStuckSpacerSync) taaki neeche wala grid
+           uchhle nahi. */
+        will-change:transform;backface-visibility:hidden}
+      .rv-card.rv-stuck.rv-rotated,.rv-card.rv-stuck:fullscreen,.rv-card.rv-stuck:-webkit-full-screen{
+        position:sticky;left:auto;transform:none;width:auto}
+      .rv-stuck-spacer{width:100%}
       /* sync 336 (owner order 2026-12-12, demo approved):
          pin mode me LAMBA (9:16) video bhi upar chipka
          rehta hai — frame ke beech me, dono taraf kaala,
@@ -1604,7 +1625,10 @@
          report, 2026-12-03). The holder itself sticks when it
          holds a stuck card, giving the pin the same room the
          feed's big card gets. */
-      .rv-stage:has(> .rv-card.rv-stuck){position:sticky;top:-2px;z-index:45}
+      /* sync 340: frame ab fixed hai, stage ko chipkane ki
+         zaroorat nahi — warna poora stage (grid samet)
+         chipak jata */
+      .rv-stage:has(> .rv-card.rv-stuck){position:static}
       /* ============ PIN SELECT (sync 272) ============
          Select mode (neeche kahin bhi 2-second hold): feed me
          sirf 16:9 card dikhte hain, har wide card ke top-right
@@ -4703,6 +4727,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           btn.hidden = true;
           if (btn.parentNode) btn.parentNode.removeChild(btn);
         }
+        /* sync 339: chip laal = pin ON, kaala = pin OFF */
+        btn.classList.toggle("rv-pin-on", typeof rvStickOn !== "undefined" && !!rvStickOn);
       }
       /* leaving fullscreen by the system's own route (back
          button, Esc, gesture) ends the turn too — unless a
@@ -4757,6 +4783,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
         rvPinToast(rvFrameCard(), rvStickOn ? "\u{1F4CC} Video pin ho gayi" : "Pin hat gayi");
       }
+      /* sync 340: fixed frame ki jagah flow me khali spacer,
+         frame jitna uncha — grid uchhle nahi, page wahi rahe */
+      var rvStuckSpacerEl = null;
+      function rvStuckSpacerSync(big, on){
+        if (on && big && big.parentNode){
+          if (!rvStuckSpacerEl){
+            rvStuckSpacerEl = document.createElement("div");
+            rvStuckSpacerEl.className = "rv-stuck-spacer";
+          }
+          if (rvStuckSpacerEl.parentNode !== big.parentNode || rvStuckSpacerEl.nextSibling !== big){
+            big.parentNode.insertBefore(rvStuckSpacerEl, big);
+          }
+          var h = big.offsetHeight;
+          if (h > 0) rvStuckSpacerEl.style.height = h + "px";
+        } else if (rvStuckSpacerEl && rvStuckSpacerEl.parentNode){
+          rvStuckSpacerEl.remove();
+        }
+      }
       function rvStickSync(){
         var big = rvFrameCard();
         var stuck = document.querySelectorAll(".rv-card.rv-stuck");
@@ -4796,7 +4840,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            letterbox hota hai (CSS upar), isliye page kabhi
            upar nahi sarakta. Pin mode band ho to sab pehle
            jaisa normal. */
-        if (big) big.classList.toggle("rv-stuck", !!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode)));
+        var stuckOn = !!(rvStickOn || (typeof rvSelMode !== "undefined" && rvSelMode));
+        if (big) big.classList.toggle("rv-stuck", stuckOn);
+        rvStuckSpacerSync(big, stuckOn);
         /* PIN SELECT (sync 272): the frame card carries a
            marker so its own select-circle stays hidden (the
            ✕ lives at that corner instead) */
