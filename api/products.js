@@ -963,21 +963,6 @@ module.exports = async (req, res) => {
       return;
     }
 
-    // ---- HD Movies: ek baar ka clear (sync 332, owner order
-    // 2026-12-12) — token bina nahi chalega; sync 333 me ye
-    // handler hata diya jayega ----
-    if (action === "hd-clear") {
-      const u5 = new URL(req.url, "http://localhost");
-      if (u5.searchParams.get("batch") !== "hd-clear-20261212") {
-        send(res, 403, { ok: false, error: "bad batch" });
-        return;
-      }
-      await neonQuery(connString, "DELETE FROM hd_movies", []);
-      await neonQuery(connString, "DELETE FROM hd_series", []);
-      send(res, 200, { ok: true, cleared: true });
-      return;
-    }
-
     // ---- Wild Explore: whole library (public) ----
     // ---- SAB LIBRARIES EK SAATH (sync 300): reels view ki
     // saari libraries ek hi call me — 7 alag calls ki jagah
