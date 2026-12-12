@@ -4824,6 +4824,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvRelDeep = 0;
       var rvRelUpAcc = 0;
       var rvRelLastY = null;
+      var rvRelLastCurId = null;
       var rvRelLockUntil = 0;
       var rvRelFsWasShown = false;
       /* PIN SELECT (sync 272) state — the owner's hand-picked
@@ -5083,6 +5084,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           curId = frame._rvYtId;
           var sg0 = curId ? rvRelSongById[curId] : null;
           curNames = rvRelNamesOf(rvRelTitleOf(curId, frame._rvTitle), sg0 ? sg0.artist : "");
+        }
+        /* sync 335 (owner order 2026-12-12, demo approved):
+           naya video play hote hi strip chhup jati hai — wo
+           sirf scroll par wapas aati hai (gehra scroll + upar
+           scroll, purana wala niyam), play par kabhi nahi
+           dikhti. Pin Select ki haath wali list par ye niyam
+           nahi lagta — wo strip uski apni chuni hui hai. */
+        if (curId !== rvRelLastCurId){
+          rvRelLastCurId = curId;
+          if (!(typeof rvSelMode !== "undefined" && (rvSelMode || rvSelList.length))){
+            rvRelShown = false;
+            rvRelUpAcc = 0;
+            rvRelWrapEl.classList.add("hide");
+          }
         }
         var pool = rvRelPool();
         var matches = [], i, c;
