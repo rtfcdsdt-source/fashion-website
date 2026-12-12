@@ -7147,6 +7147,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           else card.classList.remove("rv-flow-wide");
           entries.push(card);
         });
+        var rvPrevShown = rvFlowShown;
         rvFlowList = null;
         rvFlowBlock = null;
         rvFlowShown = 0;
@@ -7175,7 +7176,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                categories pehle jaise hi poori aati hain. */
             rvFlowList = ordered;
             rvFlowBlock = block;
-            rvFlowShown = Math.min(RV_FLOW_PAGE, ordered.length);
+            /* sync 348 (150 wala ilaaj): gehra scroll karke
+               jitne card aa chuke hain, video dabane par
+               utne hi rahen — pehle 150 par wapas jaane se
+               page chhota ho jata tha aur jagah kho jati thi */
+            rvFlowShown = Math.min(ordered.length, Math.max(RV_FLOW_PAGE, rvPrevShown));
+            for (var phi = 0; phi < ordered.length; phi++){
+              if (ordered[phi].classList && ordered[phi].classList.contains("rv-ph")){
+                if (phi + 1 > rvFlowShown) rvFlowShown = Math.min(ordered.length, phi + 1);
+                break;
+              }
+            }
             for (var pi = 0; pi < rvFlowShown; pi++) block.appendChild(ordered[pi]);
             if (rvFlowShown < ordered.length) rvFlowArm();
           } else {
