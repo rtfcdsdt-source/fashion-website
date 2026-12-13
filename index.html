@@ -1815,6 +1815,33 @@
       .rv-send-btn{flex:0 0 auto;width:60px;height:60px;border-radius:50%;border:0;background:#a9d6f5;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s ease,transform .15s ease}
       .rv-send-btn.ready{background:#1e88e5}
       .rv-send-btn:active{transform:scale(.94)}
+      /* comment features (sync 354): avatar, reply, like, pin,
+         photo, own delete */
+      .rv-chat-row{align-items:flex-end;gap:8px}
+      .rv-chat-row.mine{flex-direction:row-reverse}
+      .rv-chat-avatar{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;overflow:hidden;background:#888}
+      .rv-chat-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+      .rv-chat-pin-badge{font-size:12px;font-weight:800;color:#b26a00;margin-bottom:4px}
+      .rv-chat-photo{display:block;max-width:230px;width:100%;border-radius:16px;margin:4px 0 6px;cursor:pointer}
+      .rv-chat-replies{margin:2px 0 14px 46px;border-left:3px solid #e8e8e8;padding-left:10px}
+      .rv-chat-replies .rv-chat-row{margin-bottom:10px}
+      .rv-chat-replies .rv-chat-bubble{max-width:92%}
+      .rv-replies-toggle{margin:0 0 12px 46px;min-height:40px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid #e3e3e3;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;color:#1e6fb8}
+      .rv-chat-tool.liked{color:#e7000c;border-color:#f3b8bc}
+      .rv-reply-bar{flex:0 0 auto;display:none;align-items:center;gap:8px;padding:8px 16px 0;background:#fff;font-size:14px;color:#555}
+      .rv-reply-bar.open{display:flex}
+      .rv-reply-bar b{color:#1e6fb8;overflow-wrap:anywhere}
+      .rv-reply-bar button{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:#f1f1f1;cursor:pointer;font-size:15px}
+      .rv-photo-preview{flex:0 0 auto;display:none;align-items:center;gap:10px;padding:8px 16px 0;background:#fff}
+      .rv-photo-preview.open{display:flex}
+      .rv-photo-preview img{width:64px;height:64px;object-fit:cover;border-radius:12px}
+      .rv-photo-preview button{width:36px;height:36px;border-radius:50%;border:0;background:#f1f1f1;cursor:pointer;font-size:15px}
+      .rv-photo-btn{flex:0 0 auto;width:48px;height:48px;border-radius:50%;color:#555;border:0;background:none;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;font-family:inherit}
+      .rv-head-avatar{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;padding:0;margin-top:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;overflow:hidden;background:#888;cursor:pointer}
+      .rv-head-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+      .rv-photo-lightbox{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:16px}
+      .rv-photo-lightbox.open{display:flex}
+      .rv-photo-lightbox img{max-width:100%;max-height:92dvh;border-radius:12px}
 
       /* the logo's home is just UNDER the pinned top bar at
          the right edge, fully inside the screen (the owner's
@@ -2450,14 +2477,20 @@
           <div class="rv-chat-head">
             <h2>Comments</h2>
             <span class="rv-chat-count" id="rvCommentsCount"></span>
+            <button class="rv-head-avatar" id="rvHeadAvatar" type="button" aria-label="Set your profile photo" title="Your photo"></button>
             <button class="rv-chat-close" id="rvCommentsClose" type="button" aria-label="Close comments">✕</button>
           </div>
           <div class="rv-comments-list rv-chat-list" id="rvCommentsList"></div>
           <div class="rv-emoji-row" id="rvEmojiRow" aria-label="Emoji"></div>
+          <div class="rv-reply-bar" id="rvReplyBar"><span>Replying to <b id="rvReplyWho"></b></span><button type="button" id="rvReplyCancel" aria-label="Cancel reply">✕</button></div>
+          <div class="rv-photo-preview" id="rvPhotoPreview"><img id="rvPhotoPreviewImg" alt="Photo to send"><span>Photo ready</span><button type="button" id="rvPhotoCancel" aria-label="Remove photo">✕</button></div>
           <div class="rv-chat-msg" id="rvCommentMessage" role="status"></div>
           <form id="rvCommentForm" class="rv-composer">
             <div class="rv-input-pill">
               <button class="rv-plus-btn" id="rvEmojiBtn" type="button" aria-label="Add emoji">+</button>
+              <button class="rv-photo-btn" id="rvPhotoBtn" type="button" aria-label="Send a photo">📷</button>
+              <input type="file" id="rvPhotoInput" accept="image/*" hidden>
+              <input type="file" id="rvAvatarInput" accept="image/*" hidden>
               <textarea id="rvCommentText" rows="1" placeholder="Write a comment..." aria-label="Write a comment" maxlength="300"></textarea>
               <button class="rv-mic-btn" id="rvMicBtn" type="button" aria-label="Speak your comment">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
@@ -2469,6 +2502,7 @@
           </form>
         </section>
       </div>
+      <div class="rv-photo-lightbox" id="rvPhotoLightbox" role="dialog" aria-label="Photo"><img id="rvPhotoLightboxImg" alt="Comment photo"></div>
       <div class="rv-saved" id="rvSaved" role="status"></div>
     </div>
     <!-- login panel: opened by the top-right profile button. This
@@ -12229,9 +12263,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (isNaN(t)) return "";
         var s = Math.max(0, Math.floor((Date.now() - t) / 1000));
         if (s < 60) return "just now";
-        if (s < 3600) return Math.floor(s / 60) + "m ago";
-        if (s < 86400) return Math.floor(s / 3600) + "h ago";
-        if (s < 86400 * 30) return Math.floor(s / 86400) + "d ago";
+        if (s < 3600){ var m = Math.floor(s / 60); return m + (m === 1 ? " minute ago" : " minutes ago"); }
+        if (s < 86400){ var h = Math.floor(s / 3600); return h + (h === 1 ? " hour ago" : " hours ago"); }
+        if (s < 86400 * 30){ var d = Math.floor(s / 86400); return d + (d === 1 ? " day ago" : " days ago"); }
         try{ return new Date(t).toLocaleDateString("en-IN"); }catch(e){ return ""; }
       }
       function rvEsc(s){
@@ -12256,17 +12290,136 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }catch(e){}
         return "Guest";
       }
+      /* sync 354 comment features: device token (own-delete),
+         liked set, avatar, reply/photo composer state */
+      var RV_CTOKEN_KEY = "fgCommentTokenV1";
+      var RV_CLIKED_KEY = "fgCommentLikesV1";
+      var RV_CAVATAR_KEY = "fgCommentAvatarV1";
+      var RV_CAVATAR_URL_KEY = "fgCommentAvatarUrlV1";
+      var rvReplyTo = null;      /* {id, who} */
+      var rvPendingPhoto = null; /* {data, mime, preview} */
+      var rvCommentsCache = [];  /* last rendered list */
+      function rvCommentToken(){
+        var t = "";
+        try{ t = window.localStorage.getItem(RV_CTOKEN_KEY) || ""; }catch(e){}
+        if (!t || t.length < 16){
+          t = "ct" + Date.now().toString(36) + Math.random().toString(36).slice(2) +
+              Math.random().toString(36).slice(2);
+          try{ window.localStorage.setItem(RV_CTOKEN_KEY, t); }catch(e){}
+        }
+        return t;
+      }
+      function rvLikedCommentIds(){
+        var v = rvLsGet(RV_CLIKED_KEY);
+        return Array.isArray(v) ? v.map(String) : [];
+      }
+      function rvAvatarColour(name){
+        var cols = ["#e7000c","#1e88e5","#43a047","#fb8c00","#8e24aa","#00897b","#6d4c41","#3949ab"];
+        var h = 0, str = String(name || "G");
+        for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+        return cols[h % cols.length];
+      }
+      function rvSafePhotoSrc(url){
+        return (typeof url === "string" && /^\/api\/photo\?id=\d+$/.test(url)) ? url : "";
+      }
+      function rvMakeAvatar(c, mine, displayName){
+        var av = document.createElement("div");
+        av.className = "rv-chat-avatar";
+        var src = rvSafePhotoSrc(c && c.avatar_url);
+        if (!src && mine){
+          try{ src = window.localStorage.getItem(RV_CAVATAR_KEY) || ""; }catch(e){}
+          if (src.indexOf("data:image/") !== 0) src = "";
+        }
+        if (src){
+          var img = document.createElement("img");
+          img.src = src; img.alt = "";
+          av.appendChild(img);
+        } else {
+          av.style.background = rvAvatarColour(displayName);
+          av.textContent = (String(displayName || "G").trim().charAt(0) || "G").toUpperCase();
+        }
+        return av;
+      }
+      function rvPaintHeadAvatar(){
+        var btn = document.getElementById("rvHeadAvatar");
+        if (!btn) return;
+        var name = rvCommenterName();
+        btn.textContent = "";
+        var src = "";
+        try{ src = window.localStorage.getItem(RV_CAVATAR_KEY) || ""; }catch(e){}
+        if (src.indexOf("data:image/") === 0){
+          var img = document.createElement("img");
+          img.src = src; img.alt = "";
+          btn.appendChild(img);
+          btn.style.background = "none";
+        } else {
+          btn.style.background = rvAvatarColour(name);
+          btn.textContent = (name.trim().charAt(0) || "G").toUpperCase();
+        }
+      }
+      function rvSetReply(id, who){
+        rvReplyTo = id == null ? null : { id:id, who:who || "Guest" };
+        var bar = document.getElementById("rvReplyBar");
+        if (bar) bar.classList.toggle("open", !!rvReplyTo);
+        var whoEl = document.getElementById("rvReplyWho");
+        if (whoEl && rvReplyTo) whoEl.textContent = rvReplyTo.who;
+        rvCommentText.placeholder = rvReplyTo ? "Write a reply..." : "Write a comment...";
+        if (rvReplyTo) rvCommentText.focus();
+      }
+      function rvSetPendingPhoto(photo){
+        rvPendingPhoto = photo || null;
+        var box = document.getElementById("rvPhotoPreview");
+        if (box) box.classList.toggle("open", !!rvPendingPhoto);
+        if (rvPendingPhoto){
+          document.getElementById("rvPhotoPreviewImg").src = rvPendingPhoto.preview;
+        }
+        var sendBtn = document.getElementById("rvSendBtn");
+        if (sendBtn) sendBtn.classList.toggle("ready", !!rvPendingPhoto || !!rvCommentText.value.trim());
+      }
+      /* shrink a picked image to a small jpeg (canvas), so a
+         comment photo stays light on every phone */
+      function rvShrinkImage(file, maxPx, quality, done){
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function(){
+          try{
+            var scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+            var cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(img.width * scale));
+            cv.height = Math.max(1, Math.round(img.height * scale));
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            var dataUrl = cv.toDataURL("image/jpeg", quality);
+            URL.revokeObjectURL(url);
+            done({ data:dataUrl.split(",")[1] || "", mime:"image/jpeg", preview:dataUrl });
+          }catch(e){ URL.revokeObjectURL(url); done(null); }
+        };
+        img.onerror = function(){ URL.revokeObjectURL(url); done(null); };
+        img.src = url;
+      }
+      function rvCommentApi(action, payload){
+        return fetch("/api/reels?action=" + action, {
+          method:"POST", cache:"no-store",
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify(payload)
+        }).then(function(r){
+          return r.json().catch(function(){ return null; }).then(function(data){
+            return { status:r.status, data:data };
+          });
+        });
+      }
       function rvRenderComments(list){
+        rvCommentsCache = Array.isArray(list) ? list : [];
         var isGlobal = rvIsGlobalKey(rvCommentsKey);
-        var canDelete = isGlobal && !!rvAdminCode();
+        var isAdmin = isGlobal && !!rvAdminCode();
         var ownIds = rvOwnCommentIds();
+        var likedIds = rvLikedCommentIds();
         var countEl = document.getElementById("rvCommentsCount");
         if (countEl) countEl.textContent = list.length ? String(list.length) : "";
-        /* Stored comments are other visitors' input: built as DOM
-           nodes with textContent only, never interpolated into
-           HTML, so comment markup can never execute. Own comments
-           (ids this phone posted) sit right in blue bubbles like
-           Free AI Chat; everyone else's sit left in grey. */
+        rvPaintHeadAvatar();
+        /* Stored comments are other visitors' input: DOM nodes
+           with textContent only, never interpolated HTML. Own
+           comments right/blue, others left/grey. Pinned first,
+           replies nested under their parent (one level). */
         rvCommentsList.textContent = "";
         if (!list.length){
           var empty = document.createElement("p");
@@ -12275,70 +12428,192 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvCommentsList.appendChild(empty);
           return;
         }
+        var byId = {};
+        list.forEach(function(c){ if (c.id != null) byId[String(c.id)] = c; });
+        var repliesOf = {};
+        var top = [];
         list.forEach(function(c){
+          var pid = c.parent_id != null ? String(c.parent_id) : "";
+          if (pid && byId[pid] && String(c.id) !== pid){
+            if (!repliesOf[pid]) repliesOf[pid] = [];
+            repliesOf[pid].push(c);
+          } else top.push(c);
+        });
+        top.sort(function(a, b){
+          var pa = a.pinned ? 0 : 1, pb = b.pinned ? 0 : 1;
+          if (pa !== pb) return pa - pb;
+          return 0; /* keep server order otherwise */
+        });
+        function toolBtn(label, cls){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "rv-chat-tool" + (cls ? " " + cls : "");
+          b.textContent = label;
+          return b;
+        }
+        function buildRow(c){
           var mine = c.id != null && ownIds.indexOf(String(c.id)) !== -1;
+          var displayName = mine ? "You" :
+            (c.name == null || !String(c.name).trim() ? "Guest" : String(c.name));
           var row = document.createElement("div");
           row.className = "rv-chat-row " + (mine ? "mine" : "theirs");
+          row.setAttribute("data-comment-id", c.id == null ? "" : String(c.id));
           var bubble = document.createElement("div");
           bubble.className = "rv-chat-bubble";
+          if (c.pinned){
+            var badge = document.createElement("div");
+            badge.className = "rv-chat-pin-badge";
+            badge.textContent = "📌 Pinned";
+            bubble.appendChild(badge);
+          }
           var who = document.createElement("div");
           who.className = "rv-chat-who";
-          who.textContent = mine ? "You" : (c.name == null || !String(c.name).trim() ? "Guest" : String(c.name));
+          who.textContent = displayName;
           bubble.appendChild(who);
-          var body = document.createElement("div");
-          body.className = "rv-chat-body";
-          body.textContent = c.text == null ? "" : String(c.text);
-          bubble.appendChild(body);
+          var photoSrc = rvSafePhotoSrc(c.photo_url) ||
+            ((typeof c.photo_data === "string" && c.photo_data.indexOf("data:image/") === 0) ? c.photo_data : "");
+          if (photoSrc){
+            var ph = document.createElement("img");
+            ph.className = "rv-chat-photo";
+            ph.src = photoSrc; ph.alt = "Comment photo";
+            ph.addEventListener("click", function(){
+              var lb = document.getElementById("rvPhotoLightbox");
+              document.getElementById("rvPhotoLightboxImg").src = photoSrc;
+              lb.classList.add("open");
+            });
+            bubble.appendChild(ph);
+          }
+          if (c.text && String(c.text).trim()){
+            var body = document.createElement("div");
+            body.className = "rv-chat-body";
+            body.textContent = String(c.text);
+            bubble.appendChild(body);
+          }
           var when = document.createElement("div");
           when.className = "rv-chat-when";
           when.textContent = rvRelTime(c.created_at);
           bubble.appendChild(when);
-          if (!mine || (canDelete && c.id != null)){
-            var tools = document.createElement("div");
-            tools.className = "rv-chat-tools";
-            if (!mine){
-              var copyBtn = document.createElement("button");
-              copyBtn.type = "button"; copyBtn.className = "rv-chat-tool";
-              copyBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg> Copy';
-              copyBtn.addEventListener("click", function(){
-                if (navigator.clipboard && navigator.clipboard.writeText){
-                  navigator.clipboard.writeText(body.textContent).catch(function(){});
-                }
-                rvShowSaved("Comment copied ✓");
-              });
-              tools.appendChild(copyBtn);
-              var listenBtn = document.createElement("button");
-              listenBtn.type = "button"; listenBtn.className = "rv-chat-tool";
-              listenBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6l-5 4H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg> Listen';
-              listenBtn.addEventListener("click", function(){
-                if ("speechSynthesis" in window){
-                  speechSynthesis.cancel();
-                  var u = new SpeechSynthesisUtterance(body.textContent);
-                  u.lang = "hi-IN";
-                  speechSynthesis.speak(u);
-                } else {
-                  rvShowSaved("Voice is not available on this phone");
-                }
-              });
-              tools.appendChild(listenBtn);
-            }
-            if (canDelete && c.id != null){
-              var del = document.createElement("button");
-              del.type = "button"; del.className = "rv-chat-tool";
-              del.setAttribute("data-del-comment", String(c.id));
-              del.setAttribute("aria-label", "Delete comment");
-              del.textContent = "✕ Delete";
-              del.addEventListener("click", function(){
-                rvDeleteComment(del.dataset.delComment);
-              });
-              tools.appendChild(del);
-            }
-            bubble.appendChild(tools);
+          var tools = document.createElement("div");
+          tools.className = "rv-chat-tools";
+          /* like */
+          var liked = c.id != null && likedIds.indexOf(String(c.id)) !== -1;
+          var likeBtn = toolBtn((liked ? "❤️ " : "🤍 ") + rvFmtCount(+c.likes || 0), liked ? "liked" : "");
+          likeBtn.setAttribute("aria-label", "Like comment");
+          likeBtn.addEventListener("click", function(){ rvToggleCommentLike(c); });
+          tools.appendChild(likeBtn);
+          /* reply */
+          var replyBtn = toolBtn("↩ Reply");
+          replyBtn.addEventListener("click", function(){
+            rvSetReply(c.parent_id != null && byId[String(c.parent_id)] ? c.parent_id : c.id, displayName);
+          });
+          tools.appendChild(replyBtn);
+          if (!mine && c.text){
+            var copyBtn = toolBtn("Copy");
+            copyBtn.addEventListener("click", function(){
+              if (navigator.clipboard && navigator.clipboard.writeText){
+                navigator.clipboard.writeText(String(c.text)).catch(function(){});
+              }
+              rvShowSaved("Comment copied ✓");
+            });
+            tools.appendChild(copyBtn);
+            var listenBtn = toolBtn("Listen");
+            listenBtn.addEventListener("click", function(){
+              if ("speechSynthesis" in window){
+                speechSynthesis.cancel();
+                var u = new SpeechSynthesisUtterance(String(c.text));
+                u.lang = "hi-IN";
+                speechSynthesis.speak(u);
+              } else rvShowSaved("Voice is not available on this phone");
+            });
+            tools.appendChild(listenBtn);
           }
+          /* pin (admin only) */
+          if (isAdmin && c.id != null){
+            var pinBtn = toolBtn(c.pinned ? "📌 Unpin" : "📌 Pin");
+            pinBtn.addEventListener("click", function(){ rvPinComment(c); });
+            tools.appendChild(pinBtn);
+          }
+          /* delete: own comment, or admin any */
+          if (c.id != null && (mine || isAdmin)){
+            var del = toolBtn("✕ Delete");
+            del.setAttribute("aria-label", "Delete comment");
+            del.addEventListener("click", function(){ rvDeleteComment(c.id); });
+            tools.appendChild(del);
+          }
+          bubble.appendChild(tools);
+          row.appendChild(rvMakeAvatar(c, mine, mine ? rvCommenterName() : displayName));
           row.appendChild(bubble);
-          rvCommentsList.appendChild(row);
+          return row;
+        }
+        top.forEach(function(c){
+          rvCommentsList.appendChild(buildRow(c));
+          var reps = repliesOf[String(c.id)] || [];
+          if (reps.length){
+            var box = document.createElement("div");
+            box.className = "rv-chat-replies";
+            reps.forEach(function(r){ box.appendChild(buildRow(r)); });
+            if (reps.length > 3){
+              box.style.display = "none";
+              var tog = document.createElement("button");
+              tog.type = "button"; tog.className = "rv-replies-toggle";
+              tog.textContent = "Show " + reps.length + " replies";
+              tog.addEventListener("click", function(){
+                var open = box.style.display !== "none";
+                box.style.display = open ? "none" : "";
+                tog.textContent = open ? "Show " + reps.length + " replies" : "Hide replies";
+              });
+              rvCommentsList.appendChild(tog);
+            }
+            rvCommentsList.appendChild(box);
+          }
         });
         rvCommentsList.scrollTop = rvCommentsList.scrollHeight;
+      }
+      function rvToggleCommentLike(c){
+        if (c.id == null) return;
+        var ids = rvLikedCommentIds();
+        var i = ids.indexOf(String(c.id));
+        var nowLiked = i === -1;
+        if (nowLiked) ids.push(String(c.id)); else ids.splice(i, 1);
+        rvLsSet(RV_CLIKED_KEY, ids.slice(-1000));
+        c.likes = Math.max(0, (+c.likes || 0) + (nowLiked ? 1 : -1));
+        if (!rvIsGlobalKey(rvCommentsKey)){
+          var all = rvLocalCommentsAll();
+          var arr = Array.isArray(all[rvCommentsKey]) ? all[rvCommentsKey] : [];
+          arr.forEach(function(x){ if (String(x.id) === String(c.id)) x.likes = c.likes; });
+          all[rvCommentsKey] = arr;
+          rvLsSet(RV_LCOMMENTS_KEY, all);
+          rvRenderComments(arr);
+          return;
+        }
+        rvRenderComments(rvCommentsCache);
+        rvCommentApi("comment-like", { id:+c.id || c.id, delta: nowLiked ? 1 : -1 })
+          .then(function(out){
+            if (out.data && out.data.ok && typeof out.data.likes === "number" &&
+                out.data.likes !== c.likes){
+              c.likes = out.data.likes;
+              rvRenderComments(rvCommentsCache);
+            }
+          }).catch(function(){});
+      }
+      function rvPinComment(c){
+        var code = rvAdminCode();
+        if (!code || c.id == null) return;
+        if (!rvIsGlobalKey(rvCommentsKey)){
+          var all = rvLocalCommentsAll();
+          var arr = Array.isArray(all[rvCommentsKey]) ? all[rvCommentsKey] : [];
+          var target = !c.pinned;
+          arr.forEach(function(x){ x.pinned = target && String(x.id) === String(c.id); });
+          all[rvCommentsKey] = arr;
+          rvLsSet(RV_LCOMMENTS_KEY, all);
+          rvRenderComments(arr);
+          return;
+        }
+        rvCommentApi("pin-comment", { code:code, id:+c.id || c.id, pinned:!c.pinned })
+          .then(function(out){
+            if (out.status === 401){ rvCommentMsg("Wrong code — comment not pinned."); return; }
+            if (out.data && out.data.ok) rvLoadComments();
+            else rvCommentMsg("Comment not pinned — try again.");
+          }).catch(function(){ rvCommentMsg("Comment not pinned — try again."); });
       }
       function rvLoadComments(){
         var key = rvCommentsKey;
@@ -12385,6 +12660,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvCloseComments(){
         rvCommentsModal.classList.remove("open");
         rvCommentsKey = null;
+        rvSetReply(null);
+        rvSetPendingPhoto(null);
       }
       function rvCommentMsg(text){
         rvCommentMessage.textContent = text;
@@ -12412,9 +12689,42 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         });
         var sendBtn = document.getElementById("rvSendBtn");
         rvCommentText.addEventListener("input", function(){
-          sendBtn.classList.toggle("ready", !!rvCommentText.value.trim());
+          sendBtn.classList.toggle("ready", !!rvCommentText.value.trim() || !!rvPendingPhoto);
           rvCommentText.style.height = "auto";
           rvCommentText.style.height = Math.min(120, rvCommentText.scrollHeight) + "px";
+        });
+        document.getElementById("rvReplyCancel").addEventListener("click", function(){ rvSetReply(null); });
+        document.getElementById("rvPhotoCancel").addEventListener("click", function(){ rvSetPendingPhoto(null); });
+        var photoInput = document.getElementById("rvPhotoInput");
+        document.getElementById("rvPhotoBtn").addEventListener("click", function(){ photoInput.click(); });
+        photoInput.addEventListener("change", function(){
+          var f = photoInput.files && photoInput.files[0];
+          photoInput.value = "";
+          if (!f) return;
+          rvShrinkImage(f, 900, 0.82, function(photo){
+            if (photo) rvSetPendingPhoto(photo);
+            else rvCommentMsg("Photo could not be read — try another.");
+          });
+        });
+        var avatarInput = document.getElementById("rvAvatarInput");
+        document.getElementById("rvHeadAvatar").addEventListener("click", function(){ avatarInput.click(); });
+        avatarInput.addEventListener("change", function(){
+          var f = avatarInput.files && avatarInput.files[0];
+          avatarInput.value = "";
+          if (!f) return;
+          rvShrinkImage(f, 160, 0.85, function(photo){
+            if (!photo){ rvCommentMsg("Photo could not be read — try another."); return; }
+            try{
+              window.localStorage.setItem(RV_CAVATAR_KEY, photo.preview);
+              window.localStorage.removeItem(RV_CAVATAR_URL_KEY);
+            }catch(e){}
+            rvPaintHeadAvatar();
+            rvShowSaved("Your photo is set ✓");
+            rvRenderComments(rvCommentsCache);
+          });
+        });
+        document.getElementById("rvPhotoLightbox").addEventListener("click", function(){
+          this.classList.remove("open");
         });
         var micBtn = document.getElementById("rvMicBtn");
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -12447,20 +12757,26 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (rvCommentPosting || !rvCommentsKey) return;
         var name = rvCommenterName();
         var text = rvCommentText.value.trim();
-        if (text.length < 1 || text.length > 300){
-          rvCommentMsg("Write a comment (1–300 characters).");
+        var photo = rvPendingPhoto;
+        if (text.length > 300 || (text.length < 1 && !photo)){
+          rvCommentMsg("Write a comment (1–300 characters) or add a photo.");
           return;
         }
         var key = rvCommentsKey;
+        var parentId = rvReplyTo ? rvReplyTo.id : null;
         if (!rvIsGlobalKey(key)){
           /* a local video: the comment never leaves this phone */
           var all = rvLocalCommentsAll();
           if (!Array.isArray(all[key])) all[key] = [];
           var localId = "l" + Date.now().toString(36);
-          all[key].push({ id:localId, name:name, text:text, created_at:new Date().toISOString() });
+          all[key].push({ id:localId, name:name, text:text,
+            created_at:new Date().toISOString(), parent_id:parentId,
+            likes:0, pinned:false,
+            photo_data: photo ? photo.preview : null });
           rvLsSet(RV_LCOMMENTS_KEY, all);
           rvMarkOwnComment(localId);
           rvCommentText.value = "";
+          rvSetReply(null); rvSetPendingPhoto(null);
           rvCommentText.dispatchEvent(new Event("input", { bubbles:true }));
           rvRenderComments(all[key]);
           if (rvActionKey === key) rvRenderActionBar();
@@ -12468,19 +12784,28 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         rvCommentPosting = true;
         rvCommentMsg("Posting comment…");
-        fetch("/api/reels?action=comment", {
-          method:"POST", cache:"no-store",
-          headers:{ "Content-Type":"application/json" },
-          body: JSON.stringify({ key:key, name:name, text:text })
-        }).then(function(r){
-          return r.json().catch(function(){ return null; }).then(function(data){
-            return { status:r.status, data:data };
-          });
-        }).then(function(out){
+        var payload = { key:key, name:name, text:text, token:rvCommentToken() };
+        if (parentId != null) payload.parent_id = +parentId || parentId;
+        if (photo) payload.photo = { data:photo.data, mime:photo.mime };
+        var avatarUrl = "";
+        try{ avatarUrl = window.localStorage.getItem(RV_CAVATAR_URL_KEY) || ""; }catch(e){}
+        if (avatarUrl) payload.avatar_url = avatarUrl;
+        else {
+          var avData = "";
+          try{ avData = window.localStorage.getItem(RV_CAVATAR_KEY) || ""; }catch(e){}
+          if (avData.indexOf("data:image/jpeg;base64,") === 0){
+            payload.avatar = { data:avData.split(",")[1], mime:"image/jpeg" };
+          }
+        }
+        rvCommentApi("comment", payload).then(function(out){
           rvCommentPosting = false;
           if (out.data && out.data.ok && out.data.comment){
             rvMarkOwnComment(out.data.comment.id);
+            if (out.data.comment.avatar_url){
+              try{ window.localStorage.setItem(RV_CAVATAR_URL_KEY, out.data.comment.avatar_url); }catch(e){}
+            }
             rvCommentText.value = "";
+            rvSetReply(null); rvSetPendingPhoto(null);
             rvCommentText.dispatchEvent(new Event("input", { bubbles:true }));
             rvCommentMessage.style.display = "none";
             rvAdjustCounts(key, "comments", 1);
@@ -12494,23 +12819,31 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvCommentMsg("Comment not posted — try again.");
         });
       });
-      /* owner-only: with this phone's saved admin code, a
-         global comment's ✕ deletes it for everyone */
+      /* delete: own comment (device token) or admin (code);
+         replies go with their parent */
       function rvDeleteComment(id){
         var key = rvCommentsKey;
-        var code = rvAdminCode();
-        if (!key || !code) return;
-        fetch("/api/reels?action=delete-comment", {
-          method:"POST", cache:"no-store",
-          headers:{ "Content-Type":"application/json" },
-          body: JSON.stringify({ code:code, id:+id || id })
-        }).then(function(r){
-          return r.json().catch(function(){ return null; }).then(function(data){
-            return { status:r.status, data:data };
+        if (!key || id == null) return;
+        if (!rvIsGlobalKey(key)){
+          var all = rvLocalCommentsAll();
+          var arr = Array.isArray(all[key]) ? all[key] : [];
+          var before = arr.length;
+          arr = arr.filter(function(x){
+            return String(x.id) !== String(id) && String(x.parent_id) !== String(id);
           });
-        }).then(function(out){
-          if (out.status === 401){
-            rvCommentMsg("Wrong code — comment not deleted.");
+          all[key] = arr;
+          rvLsSet(RV_LCOMMENTS_KEY, all);
+          if (rvActionKey === key) rvRenderActionBar();
+          rvRenderComments(arr);
+          if (arr.length < before) rvShowSaved("Comment deleted");
+          return;
+        }
+        var payload = { id:+id || id, token:rvCommentToken() };
+        var code = rvAdminCode();
+        if (code) payload.code = code;
+        rvCommentApi("delete-comment", payload).then(function(out){
+          if (out.status === 401 || out.status === 403){
+            rvCommentMsg("This comment cannot be deleted from this phone.");
             return;
           }
           if (out.data && out.data.ok){
