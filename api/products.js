@@ -486,6 +486,34 @@ try {
   FEED_BATCHES = {};
 }
 
+// Quality-prune batches (2026-12-13): committed lists of low-quality
+// song ids to remove from lang_songs + the feed ncs pool, applied
+// once each via quality_prune_log. Only committed ids can be removed.
+let PRUNE_BATCHES = {};
+try {
+  PRUNE_BATCHES = require("./prune-batches.json") || {};
+} catch (e) {
+  PRUNE_BATCHES = {};
+}
+
+async function deleteByIds(connString, sqlHead, headParams, ids) {
+  const clean = (ids || []).filter(function (id) { return YTID_RE.test(id || ""); });
+  let removed = 0;
+  for (let i = 0; i < clean.length; i += 50) {
+    const chunk = clean.slice(i, i + 50);
+    const marks = chunk.map(function (_, j) {
+      return "$" + (headParams.length + j + 1);
+    });
+    const rows = await neonQuery(
+      connString,
+      sqlHead + " (" + marks.join(",") + ") RETURNING ytid",
+      headParams.concat(chunk)
+    );
+    removed += rows.length;
+  }
+  return removed;
+}
+
 async function insertFeedVideos(connString, list) {
   const clean = [];
   (list || []).slice(0, 12000).forEach(function (s) {
@@ -1513,6 +1541,61 @@ module.exports = async (req, res) => {
         added: added,
         total: countRows.length ? countRows[0].n : 0,
       });
+      return;
+    }
+
+    // ---- Quality prune: apply a committed removal batch (once) ----
+    if (action === "quality-prune") {
+      const uq = new URL(req.url, "http://localhost");
+      let batchId = uq.searchParams.get("batch") || "";
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        if (body && typeof body.batch === "string") batchId = body.batch;
+      }
+      const batch = PRUNE_BATCHES[batchId];
+      if (!batch || typeof batch !== "object") {
+        send(res, 404, { ok: false, error: "unknown_batch" });
+        return;
+      }
+      await neonQuery(
+        connString,
+        "CREATE TABLE IF NOT EXISTS quality_prune_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+        []
+      );
+      const doneQ = await neonQuery(
+        connString,
+        "SELECT batch FROM quality_prune_log WHERE batch = $1",
+        [batchId]
+      );
+      if (doneQ.length) {
+        send(res, 200, { ok: true, already: true, batch: batchId });
+        return;
+      }
+      const removed = {};
+      for (const lang of LANGS) {
+        if (Array.isArray(batch[lang]) && batch[lang].length) {
+          removed[lang] = await deleteByIds(
+            connString,
+            "DELETE FROM lang_songs WHERE lang = $1 AND ytid IN",
+            [lang],
+            batch[lang]
+          );
+        }
+      }
+      if (Array.isArray(batch.feed_ncs) && batch.feed_ncs.length) {
+        removed.feed_ncs = await deleteByIds(
+          connString,
+          "DELETE FROM feed_videos WHERE pool = $1 AND ytid IN",
+          ["ncs"],
+          batch.feed_ncs
+        );
+      }
+      await neonQuery(
+        connString,
+        "INSERT INTO quality_prune_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
+        [batchId]
+      );
+      send(res, 200, { ok: true, batch: batchId, removed: removed });
       return;
     }
 
