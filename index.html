@@ -5138,6 +5138,30 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
           if (selMatches.length) matches = selMatches;
         }
+        /* RANDOM FILL (owner's order, 2026-12-13): strip
+           ke chhote frame kabhi khali/kaale nahi dikhne
+           chahiye — same-artist/same-show/selection kam
+           padein to baki jagah is view ke pool se random
+           wide video bhar do, haath se dala YouTube link
+           ho tab bhi. Pick curId se seeded hai taaki har
+           sync par badal-badal kar flicker na kare, par
+           har video ke neeche alag random lage. */
+        if (matches.length < 3){
+          var fillSeen = {};
+          fillSeen[curId] = 1;
+          for (i = 0; i < matches.length; i++) fillSeen[matches[i].id] = 1;
+          var fillPool = [];
+          for (i = 0; i < pool.list.length; i++){
+            c = pool.list[i];
+            if (c.id && !fillSeen[c.id]){ fillPool.push(c); fillSeen[c.id] = 1; }
+          }
+          var fillSeed = 0, fillStr = String(curId || "") + "|" + matches.length;
+          for (i = 0; i < fillStr.length; i++) fillSeed = (fillSeed * 31 + fillStr.charCodeAt(i)) >>> 0;
+          while (matches.length < 3 && fillPool.length){
+            fillSeed = (fillSeed * 1103515245 + 12345) >>> 0;
+            matches.push(fillPool.splice(fillSeed % fillPool.length, 1)[0]);
+          }
+        }
         var sig = (pool.stage ? pool.stage.kind : "feed") + "|" + curId + "|" +
                   matches.map(function(m){ return m.id; }).join(",");
         if (typeof rvSelList !== "undefined" && rvSelList.length) sig = "sel|" + rvSelList.join(",") + "|" + curId;
