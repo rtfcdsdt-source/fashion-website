@@ -11914,8 +11914,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvActionCard = null;
 
       function rvIsGlobalKey(key){
+        /* sync 350: every catalogue video shares one server
+           count (Views/Like/Comment/Share/Save) so every
+           phone shows the same number. Only personal saved
+           local- videos stay on this phone. */
         return key === "dil" || (typeof key === "string" &&
-          (key.indexOf("shared-") === 0 || key.indexOf("builtin-") === 0));
+          (key.indexOf("shared-") === 0 || key.indexOf("builtin-") === 0 ||
+           key.indexOf("movie-") === 0 || key.indexOf("wild-") === 0 ||
+           key.indexOf("turkish-") === 0 || key.indexOf("trailer-") === 0 ||
+           key.indexOf("gym-") === 0 || key.indexOf("music-") === 0 ||
+           key.indexOf("cartoon-") === 0));
       }
       /* the action-bar key for a card, from its record:
          shared → "shared-<sid>", built-in → "builtin-<youtube
@@ -11935,6 +11943,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (rec && rec.trailer) return "trailer-" + rec.ytid;
         if (rec && rec.gym) return "gym-" + rec.ytid;
         if (rec && rec.music) return "music-" + rec.ytid;
+        if (rec && rec.cartoon) return "cartoon-" + rec.ytid;
         if (rec && rec.lid) return "local-" + rec.lid;
         if (card._rvYtId) return "local-" + card._rvYtId;
         var s = (rec && (rec.url || rec.src)) || card._rvSrc || "";
