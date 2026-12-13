@@ -8,8 +8,15 @@
 // ?action=stats (GET) = global counts per video key.
 // ?action=comments&key= (GET) = comments for a video key.
 // ?action=event (POST) {key,type} = view/like/unlike/share/save/unsave counter.
-// ?action=comment (POST) {key,name,text} = post a comment on a global key.
-// ?action=delete-comment (POST) {code,id} = admin deletes a comment.
+// ?action=comment (POST) {key,name,text,parent_id?,token?,photo?,avatar?}
+//   = post a comment/reply on a global key; photo/avatar are
+//   {data,mime} base64 images stored in the photos table.
+// ?action=comment-like (POST) {id,delta} = like/unlike a comment.
+// ?action=pin-comment (POST) {code,id,pinned} = admin pins one
+//   comment per video to the top.
+// ?action=delete-comment (POST) {code|token,id} = admin, or the
+//   posting phone (its device token, stored only as a sha256
+//   hash), deletes a comment and its replies.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -97,6 +104,38 @@ async function checkEmbeddable(yid) {
   }
 }
 
+const crypto = require("crypto");
+function tokenHash(token) {
+  if (typeof token !== "string" || token.length < 16 || token.length > 128) return "";
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+function isSafePhotoUrl(url) {
+  return typeof url === "string" && /^\/api\/photo\?id=\d+$/.test(url);
+}
+// A comment photo/avatar arrives as base64; accept only real
+// jpeg/png/webp bytes (magic check) under ~525KB decoded.
+function decodePhoto(photo) {
+  if (!photo || typeof photo.data !== "string") return null;
+  const mime = photo.mime;
+  if (["image/jpeg", "image/png", "image/webp"].indexOf(mime) < 0) return null;
+  if (photo.data.length < 100 || photo.data.length > 700000) return null;
+  let buf;
+  try { buf = Buffer.from(photo.data, "base64"); } catch (e) { return null; }
+  if (!buf.length || buf.length > 550000) return null;
+  const ok =
+    (mime === "image/jpeg" && buf[0] === 0xff && buf[1] === 0xd8) ||
+    (mime === "image/png" && buf[0] === 0x89 && buf[1] === 0x50) ||
+    (mime === "image/webp" && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP");
+  return ok ? { data: photo.data, mime } : null;
+}
+async function storePhoto(connString, photo) {
+  await neonQuery(connString,
+    "CREATE TABLE IF NOT EXISTS photos (id SERIAL PRIMARY KEY, data TEXT NOT NULL, mime TEXT NOT NULL DEFAULT 'image/jpeg', created_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
+  const rows = await neonQuery(connString,
+    "INSERT INTO photos (data, mime) VALUES ($1,$2) RETURNING id", [photo.data, photo.mime]);
+  return rows[0] ? "/api/photo?id=" + rows[0].id : "";
+}
+
 function checkAdmin(req, res, body) {
   const adminCode = process.env.REELS_ADMIN_CODE || "";
   if (!adminCode) {
@@ -145,6 +184,19 @@ module.exports = async (req, res) => {
       "CREATE TABLE IF NOT EXISTS reel_comments (id SERIAL PRIMARY KEY, video_key TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
       []
     );
+    // sync 354 comment features: replies, likes, pin, photo,
+    // avatar, owner token hash (own-delete)
+    for (const col of [
+      "parent_id INT",
+      "likes BIGINT NOT NULL DEFAULT 0",
+      "pinned BOOLEAN NOT NULL DEFAULT false",
+      "photo_url TEXT",
+      "avatar_url TEXT",
+      "owner_hash TEXT",
+    ]) {
+      await neonQuery(connString,
+        "ALTER TABLE reel_comments ADD COLUMN IF NOT EXISTS " + col, []);
+    }
 
     // ---- GET routes ----
     if (req.method === "GET" && action === "") {
@@ -195,7 +247,7 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "SELECT id, name, text, created_at FROM reel_comments WHERE video_key = $1 ORDER BY id ASC LIMIT 100",
+        "SELECT id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url FROM reel_comments WHERE video_key = $1 ORDER BY pinned DESC, id ASC LIMIT 500",
         [keyParam]
       );
       send(res, 200, { ok: true, comments: rows });
@@ -234,20 +286,60 @@ module.exports = async (req, res) => {
       const body = await readBody(req);
       const name = body && typeof body.name === "string" ? body.name.trim() : "";
       const text = body && typeof body.text === "string" ? body.text.trim() : "";
-      if (!isGlobalKey(body && body.key) || name.length < 1 || name.length > 40 || text.length < 1 || text.length > 300) {
+      const photo = body && body.photo ? decodePhoto(body.photo) : null;
+      if (body && body.photo && !photo) {
+        send(res, 400, { ok: false, error: "bad_photo" });
+        return;
+      }
+      if (!isGlobalKey(body && body.key) || name.length < 1 || name.length > 40 ||
+          text.length > 300 || (text.length < 1 && !photo)) {
         send(res, 400, { ok: false, error: "bad_comment" });
         return;
       }
+      let parentId = parseInt(body.parent_id, 10) || null;
+      if (parentId) {
+        const prows = await neonQuery(connString,
+          "SELECT id, parent_id FROM reel_comments WHERE id = $1 AND video_key = $2",
+          [parentId, body.key]);
+        if (!prows[0]) parentId = null;
+        else if (prows[0].parent_id) parentId = prows[0].parent_id; // one level
+      }
+      let photoUrl = null;
+      if (photo) photoUrl = await storePhoto(connString, photo);
+      let avatarUrl = isSafePhotoUrl(body.avatar_url) ? body.avatar_url : null;
+      if (!avatarUrl && body.avatar) {
+        const av = decodePhoto(body.avatar);
+        if (av) avatarUrl = await storePhoto(connString, av);
+      }
       const rows = await neonQuery(
         connString,
-        "INSERT INTO reel_comments (video_key, name, text) VALUES ($1, $2, $3) RETURNING id, name, text, created_at",
-        [body.key, name, text]
+        "INSERT INTO reel_comments (video_key, name, text, parent_id, photo_url, avatar_url, owner_hash) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url",
+        [body.key, name, text, parentId, photoUrl, avatarUrl, tokenHash(body.token) || null]
       );
       send(res, 200, { ok: true, comment: rows[0] || null });
       return;
     }
 
-    if (req.method === "POST" && action === "delete-comment") {
+    if (req.method === "POST" && action === "comment-like") {
+      const body = await readBody(req);
+      const id = parseInt(body && body.id, 10);
+      const delta = body && body.delta === -1 ? -1 : body && body.delta === 1 ? 1 : 0;
+      if (!id || !delta) {
+        send(res, 400, { ok: false, error: "bad_like" });
+        return;
+      }
+      const rows = await neonQuery(connString,
+        "UPDATE reel_comments SET likes = GREATEST(0, likes + $2) WHERE id = $1 RETURNING id, likes",
+        [id, delta]);
+      if (!rows[0]) {
+        send(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      send(res, 200, { ok: true, id: rows[0].id, likes: Number(rows[0].likes) || 0 });
+      return;
+    }
+
+    if (req.method === "POST" && action === "pin-comment") {
       const body = await readBody(req);
       if (!checkAdmin(req, res, body)) return;
       const id = parseInt(body.id, 10);
@@ -255,7 +347,51 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_id" });
         return;
       }
-      await neonQuery(connString, "DELETE FROM reel_comments WHERE id = $1", [id]);
+      const rows = await neonQuery(connString,
+        "SELECT video_key FROM reel_comments WHERE id = $1", [id]);
+      if (!rows[0]) {
+        send(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      if (body.pinned) {
+        await neonQuery(connString,
+          "UPDATE reel_comments SET pinned = false WHERE video_key = $1", [rows[0].video_key]);
+        await neonQuery(connString,
+          "UPDATE reel_comments SET pinned = true WHERE id = $1", [id]);
+      } else {
+        await neonQuery(connString,
+          "UPDATE reel_comments SET pinned = false WHERE id = $1", [id]);
+      }
+      send(res, 200, { ok: true, pinned: !!body.pinned });
+      return;
+    }
+
+    if (req.method === "POST" && action === "delete-comment") {
+      const body = await readBody(req);
+      const id = parseInt(body && body.id, 10);
+      if (!id) {
+        send(res, 400, { ok: false, error: "bad_id" });
+        return;
+      }
+      const adminCode = process.env.REELS_ADMIN_CODE || "";
+      const isAdmin = !!adminCode && body.code === adminCode;
+      if (!isAdmin) {
+        // own comment: the posting phone's device token must
+        // match the stored hash
+        const hash = tokenHash(body.token);
+        if (!hash) {
+          send(res, 401, { ok: false, error: "bad_code" });
+          return;
+        }
+        const rows = await neonQuery(connString,
+          "SELECT owner_hash FROM reel_comments WHERE id = $1", [id]);
+        if (!rows[0] || !rows[0].owner_hash || rows[0].owner_hash !== hash) {
+          send(res, 403, { ok: false, error: "not_owner" });
+          return;
+        }
+      }
+      await neonQuery(connString,
+        "DELETE FROM reel_comments WHERE id = $1 OR parent_id = $1", [id]);
       send(res, 200, { ok: true });
       return;
     }
