@@ -62,7 +62,13 @@ function send(res, status, obj) {
 }
 
 function isGlobalKey(key) {
-  return typeof key === "string" && (key === "dil" || key.indexOf("shared-") === 0 || key.indexOf("builtin-") === 0);
+  // sync 350: every catalogue video shares one server count so
+  // every phone shows the same number. Personal local- videos
+  // never reach the server.
+  if (typeof key !== "string") return false;
+  if (key === "dil") return true;
+  const prefixes = ["shared-", "builtin-", "movie-", "wild-", "turkish-", "trailer-", "gym-", "music-", "cartoon-"];
+  return prefixes.some((p) => key.indexOf(p) === 0);
 }
 
 function extractYouTubeId(url) {
