@@ -21,6 +21,12 @@
 //   {token,id,text}; comment-react {id,reaction,delta};
 //   report-comment {id}; reported-comments {code} admin list;
 //   clear-report {code,id} admin dismisses a report.
+// sync 358 friendship (comment box se dosti): identity is the
+//   same device token (hash only). fg_users profile naam/photo
+//   comment wala hi; friend-heartbeat/state/request/respond/
+//   cancel/remove, friend-messages/send (dost hi chat kare),
+//   friend-delete-me (apna data hatana). Online = last_seen
+//   90 second ke andar.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -163,6 +169,58 @@ async function storePhoto(connString, photo) {
   return rows[0] ? "/api/photo?id=" + rows[0].id : "";
 }
 
+
+// ---- sync 358 friendship helpers ----
+async function upsertUser(connString, body) {
+  const hash = tokenHash(body && body.token);
+  const name = body && typeof body.name === "string" ? body.name.trim().slice(0, 40) : "";
+  if (!hash || !name || name === "Guest") return null;
+  let avatarUrl = isSafePhotoUrl(body.avatar_url) ? body.avatar_url : null;
+  if (!avatarUrl && body.avatar) {
+    const av = decodePhoto(body.avatar);
+    if (av) avatarUrl = await storePhoto(connString, av);
+  }
+  const rows = await neonQuery(connString,
+    "INSERT INTO fg_users (token_hash, name, avatar_url, last_seen) VALUES ($1,$2,$3,now()) " +
+    "ON CONFLICT (token_hash) DO UPDATE SET name = EXCLUDED.name, " +
+    "avatar_url = COALESCE(EXCLUDED.avatar_url, fg_users.avatar_url), last_seen = now() " +
+    "RETURNING id, name, avatar_url, true AS online",
+    [hash, name, avatarUrl]);
+  return rows[0] || null;
+}
+async function userByToken(connString, body) {
+  const hash = tokenHash(body && body.token);
+  if (!hash) return null;
+  const rows = await neonQuery(connString,
+    "SELECT id, name, avatar_url, true AS online FROM fg_users WHERE token_hash = $1", [hash]);
+  return rows[0] || null;
+}
+function pubUser(r) {
+  if (!r) return null;
+  return { id: r.id, name: r.name, avatar_url: r.avatar_url || null, online: !!r.online };
+}
+async function friendState(connString, meId) {
+  const sel = "u.id, u.name, u.avatar_url, (u.last_seen > now() - interval '90 seconds') AS online";
+  const friends = await neonQuery(connString,
+    "SELECT " + sel + ", r.id AS request_id FROM fg_friend_requests r " +
+    "JOIN fg_users u ON u.id = CASE WHEN r.from_user = $1 THEN r.to_user ELSE r.from_user END " +
+    "WHERE r.status = 'accepted' AND (r.from_user = $1 OR r.to_user = $1) ORDER BY u.name ASC", [meId]);
+  const incoming = await neonQuery(connString,
+    "SELECT " + sel + ", r.id AS request_id FROM fg_friend_requests r " +
+    "JOIN fg_users u ON u.id = r.from_user WHERE r.status = 'pending' AND r.to_user = $1 ORDER BY r.id DESC", [meId]);
+  const outgoing = await neonQuery(connString,
+    "SELECT " + sel + ", r.id AS request_id FROM fg_friend_requests r " +
+    "JOIN fg_users u ON u.id = r.to_user WHERE r.status = 'pending' AND r.from_user = $1 ORDER BY r.id DESC", [meId]);
+  const map = (rows) => rows.map((r) => Object.assign(pubUser(r), { request_id: r.request_id }));
+  return { friends: map(friends), incoming: map(incoming), outgoing: map(outgoing) };
+}
+async function areFriends(connString, a, b) {
+  const rows = await neonQuery(connString,
+    "SELECT id FROM fg_friend_requests WHERE status = 'accepted' AND " +
+    "((from_user = $1 AND to_user = $2) OR (from_user = $2 AND to_user = $1))", [a, b]);
+  return !!rows[0];
+}
+
 function checkAdmin(req, res, body) {
   const adminCode = process.env.REELS_ADMIN_CODE || "";
   if (!adminCode) {
@@ -235,6 +293,14 @@ module.exports = async (req, res) => {
         "ALTER TABLE reel_comments ADD COLUMN IF NOT EXISTS " + col, []);
     }
 
+    // sync 358 friendship tables
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS fg_users (id SERIAL PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, avatar_url TEXT, last_seen TIMESTAMPTZ NOT NULL DEFAULT now(), created_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS fg_friend_requests (id SERIAL PRIMARY KEY, from_user INT NOT NULL, to_user INT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(from_user, to_user))", []);
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS fg_messages (id SERIAL PRIMARY KEY, from_user INT NOT NULL, to_user INT NOT NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), read_at TIMESTAMPTZ)", []);
+
     // ---- GET routes ----
     if (req.method === "GET" && action === "") {
       const rows = await neonQuery(
@@ -284,7 +350,7 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "SELECT id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url, sticker, voice_url, voice_dur, edited, react_love, react_laugh, react_like, react_wow, reports FROM reel_comments WHERE video_key = $1 ORDER BY pinned DESC, id ASC LIMIT 500",
+        "SELECT c.id, c.name, c.text, c.created_at, c.parent_id, c.likes, c.pinned, c.photo_url, c.avatar_url, c.sticker, c.voice_url, c.voice_dur, c.edited, c.react_love, c.react_laugh, c.react_like, c.react_wow, c.reports, u.id AS author_id, (u.last_seen > now() - interval '90 seconds') AS author_online FROM reel_comments c LEFT JOIN fg_users u ON u.token_hash = c.owner_hash WHERE c.video_key = $1 ORDER BY c.pinned DESC, c.id ASC LIMIT 500",
         [keyParam]
       );
       send(res, 200, { ok: true, comments: rows });
@@ -356,12 +422,17 @@ module.exports = async (req, res) => {
         const av = decodePhoto(body.avatar);
         if (av) avatarUrl = await storePhoto(connString, av);
       }
+      // sync 358: comment wala naam/photo hi dosti profile hai
+      let author = null;
+      try { author = await upsertUser(connString, { token: body.token, name, avatar_url: avatarUrl }); } catch (e) { author = null; }
       const rows = await neonQuery(
         connString,
         "INSERT INTO reel_comments (video_key, name, text, parent_id, photo_url, avatar_url, owner_hash, sticker, voice_url, voice_dur) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url, sticker, voice_url, voice_dur, edited, react_love, react_laugh, react_like, react_wow, reports",
         [body.key, name, text, parentId, photoUrl, avatarUrl, tokenHash(body.token) || null, sticker, voiceUrl, voice ? voice.dur : 0]
       );
-      send(res, 200, { ok: true, comment: rows[0] || null });
+      const comment = rows[0] || null;
+      if (comment && author) { comment.author_id = author.id; comment.author_online = true; }
+      send(res, 200, { ok: true, comment });
       return;
     }
 
@@ -525,6 +596,138 @@ module.exports = async (req, res) => {
       await neonQuery(connString,
         "DELETE FROM reel_comments WHERE id = $1 OR parent_id = $1", [id]);
       send(res, 200, { ok: true });
+      return;
+    }
+
+
+    // ---- sync 358 friendship actions ----
+    if (req.method === "POST" && action.indexOf("friend-") === 0) {
+      const body = await readBody(req);
+      if (action === "friend-delete-me") {
+        const me0 = await userByToken(connString, body);
+        if (!me0) { send(res, 200, { ok: true, deleted: false }); return; }
+        await neonQuery(connString, "DELETE FROM fg_messages WHERE from_user = $1 OR to_user = $1", [me0.id]);
+        await neonQuery(connString, "DELETE FROM fg_friend_requests WHERE from_user = $1 OR to_user = $1", [me0.id]);
+        await neonQuery(connString, "DELETE FROM fg_users WHERE id = $1", [me0.id]);
+        send(res, 200, { ok: true, deleted: true });
+        return;
+      }
+      // heartbeat/state/request register-or-refresh the profile;
+      // the rest only need the token to identify the phone
+      let me = null;
+      if (action === "friend-heartbeat" || action === "friend-state" || action === "friend-request") {
+        me = await upsertUser(connString, body);
+        if (!me) { send(res, 400, { ok: false, error: "name_needed" }); return; }
+      } else {
+        me = await userByToken(connString, body);
+        if (!me) { send(res, 401, { ok: false, error: "not_registered" }); return; }
+        await neonQuery(connString, "UPDATE fg_users SET last_seen = now() WHERE id = $1", [me.id]);
+      }
+      if (action === "friend-heartbeat") {
+        const inc = await neonQuery(connString,
+          "SELECT COUNT(*)::int AS c FROM fg_friend_requests WHERE status = 'pending' AND to_user = $1", [me.id]);
+        send(res, 200, { ok: true, me: pubUser(me), incoming_count: inc[0] ? inc[0].c : 0 });
+        return;
+      }
+      if (action === "friend-state") {
+        send(res, 200, Object.assign({ ok: true, me: pubUser(me) }, await friendState(connString, me.id)));
+        return;
+      }
+      if (action === "friend-request") {
+        const to = parseInt(body.to, 10);
+        if (!to || to === me.id) { send(res, 400, { ok: false, error: "bad_user" }); return; }
+        const target = await neonQuery(connString, "SELECT id FROM fg_users WHERE id = $1", [to]);
+        if (!target[0]) { send(res, 404, { ok: false, error: "not_found" }); return; }
+        const pair = await neonQuery(connString,
+          "SELECT id, from_user, status FROM fg_friend_requests WHERE (from_user = $1 AND to_user = $2) OR (from_user = $2 AND to_user = $1)",
+          [me.id, to]);
+        if (pair[0] && pair[0].status === "accepted") {
+          send(res, 200, Object.assign({ ok: true, already: "friends" }, await friendState(connString, me.id)));
+          return;
+        }
+        if (pair[0] && pair[0].from_user === to) {
+          // saamne wale ne pehle bheja tha — ye accept hi hai
+          await neonQuery(connString, "UPDATE fg_friend_requests SET status = 'accepted' WHERE id = $1", [pair[0].id]);
+          send(res, 200, Object.assign({ ok: true, accepted: true }, await friendState(connString, me.id)));
+          return;
+        }
+        if (pair[0]) {
+          send(res, 200, Object.assign({ ok: true, already: "sent" }, await friendState(connString, me.id)));
+          return;
+        }
+        const pend = await neonQuery(connString,
+          "SELECT COUNT(*)::int AS c FROM fg_friend_requests WHERE status = 'pending' AND from_user = $1", [me.id]);
+        if (pend[0] && pend[0].c >= 20) { send(res, 429, { ok: false, error: "too_many_requests" }); return; }
+        await neonQuery(connString,
+          "INSERT INTO fg_friend_requests (from_user, to_user) VALUES ($1,$2)", [me.id, to]);
+        send(res, 200, Object.assign({ ok: true, sent: true }, await friendState(connString, me.id)));
+        return;
+      }
+      if (action === "friend-respond") {
+        const rid = parseInt(body.request_id, 10);
+        if (!rid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+        if (body.accept) {
+          const rows = await neonQuery(connString,
+            "UPDATE fg_friend_requests SET status = 'accepted' WHERE id = $1 AND to_user = $2 AND status = 'pending' RETURNING id",
+            [rid, me.id]);
+          if (!rows[0]) { send(res, 404, { ok: false, error: "not_found" }); return; }
+        } else {
+          await neonQuery(connString,
+            "DELETE FROM fg_friend_requests WHERE id = $1 AND to_user = $2 AND status = 'pending'", [rid, me.id]);
+        }
+        send(res, 200, Object.assign({ ok: true }, await friendState(connString, me.id)));
+        return;
+      }
+      if (action === "friend-cancel") {
+        const rid = parseInt(body.request_id, 10);
+        if (!rid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+        await neonQuery(connString,
+          "DELETE FROM fg_friend_requests WHERE id = $1 AND from_user = $2 AND status = 'pending'", [rid, me.id]);
+        send(res, 200, Object.assign({ ok: true }, await friendState(connString, me.id)));
+        return;
+      }
+      if (action === "friend-remove") {
+        const other = parseInt(body.user_id, 10);
+        if (!other) { send(res, 400, { ok: false, error: "bad_user" }); return; }
+        await neonQuery(connString,
+          "DELETE FROM fg_friend_requests WHERE status = 'accepted' AND ((from_user = $1 AND to_user = $2) OR (from_user = $2 AND to_user = $1))",
+          [me.id, other]);
+        send(res, 200, Object.assign({ ok: true }, await friendState(connString, me.id)));
+        return;
+      }
+      if (action === "friend-messages") {
+        const other = parseInt(body.with, 10);
+        if (!other || !(await areFriends(connString, me.id, other))) {
+          send(res, 403, { ok: false, error: "not_friends" }); return;
+        }
+        await neonQuery(connString,
+          "UPDATE fg_messages SET read_at = now() WHERE from_user = $1 AND to_user = $2 AND read_at IS NULL",
+          [other, me.id]);
+        const rows = await neonQuery(connString,
+          "SELECT id, from_user, to_user, text, created_at FROM fg_messages WHERE (from_user = $1 AND to_user = $2) OR (from_user = $2 AND to_user = $1) ORDER BY id DESC LIMIT 200",
+          [me.id, other]);
+        send(res, 200, { ok: true, messages: rows.reverse() });
+        return;
+      }
+      if (action === "friend-send") {
+        const to = parseInt(body.to, 10);
+        const text = typeof body.text === "string" ? body.text.trim() : "";
+        if (!to || text.length < 1 || text.length > 500) {
+          send(res, 400, { ok: false, error: "bad_message" }); return;
+        }
+        if (!(await areFriends(connString, me.id, to))) {
+          send(res, 403, { ok: false, error: "not_friends" }); return;
+        }
+        const recent = await neonQuery(connString,
+          "SELECT COUNT(*)::int AS c FROM fg_messages WHERE from_user = $1 AND created_at > now() - interval '1 minute'", [me.id]);
+        if (recent[0] && recent[0].c >= 30) { send(res, 429, { ok: false, error: "too_fast" }); return; }
+        const rows = await neonQuery(connString,
+          "INSERT INTO fg_messages (from_user, to_user, text) VALUES ($1,$2,$3) RETURNING id, from_user, to_user, text, created_at",
+          [me.id, to, text]);
+        send(res, 200, { ok: true, message: rows[0] || null });
+        return;
+      }
+      send(res, 400, { ok: false, error: "bad_action" });
       return;
     }
 
