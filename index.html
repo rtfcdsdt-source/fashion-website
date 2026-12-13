@@ -1842,6 +1842,34 @@
       .rv-photo-lightbox{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:16px}
       .rv-photo-lightbox.open{display:flex}
       .rv-photo-lightbox img{max-width:100%;max-height:92dvh;border-radius:12px}
+      /* comment features round 2 (sync 355): sticker, voice,
+         edit, mention, search, sort, reactions, report */
+      .rv-chat-toolsbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #eee;background:#fff}
+      .rv-chat-search{flex:1;min-width:0;height:42px;border-radius:999px;border:1px solid #e3e3e3;background:#f7f7f7;padding:0 16px;font:inherit;font-size:15px;color:#111;outline:none}
+      .rv-sort-btn,.rv-reported-btn{flex:0 0 auto;min-height:42px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid #e3e3e3;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;color:#111}
+      .rv-sort-btn.on{background:#1e88e5;color:#fff;border-color:#1e88e5}
+      .rv-reported-btn{display:none;color:#c62828}
+      .rv-reported-btn.show{display:block}
+      .rv-chat-sticker{font-size:76px;line-height:1.15;text-align:center;padding:4px 0}
+      .rv-sticker-row{flex:0 0 auto;display:none;gap:4px;padding:8px 14px 0;background:#fff;flex-wrap:wrap}
+      .rv-sticker-row.open{display:flex}
+      .rv-sticker-row button{width:56px;height:56px;font-size:38px;border-radius:14px;border:0;background:#f7f7f7;cursor:pointer}
+      .rv-sticker-row button:active{background:#eef6ff}
+      .rv-voice-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:999px;border:0;background:#1e88e5;color:#fff;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit;margin:4px 0 6px}
+      .rv-voice-btn.playing{background:#e7000c}
+      .rv-voice-bar{flex:0 0 auto;display:none;align-items:center;gap:10px;padding:8px 16px 0;background:#fff;font-size:15px;color:#333}
+      .rv-voice-bar.open{display:flex}
+      .rv-voice-bar .rec-dot{width:14px;height:14px;border-radius:50%;background:#e7000c;animation:rvRecPulse 1s infinite}
+      @keyframes rvRecPulse{50%{opacity:.25}}
+      .rv-voice-bar button{margin-left:auto;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#f1f1f1;font-weight:700;cursor:pointer;font-family:inherit}
+      .rv-mention-row{flex:0 0 auto;display:none;gap:8px;padding:8px 14px 0;background:#fff;flex-wrap:wrap}
+      .rv-mention-row.open{display:flex}
+      .rv-mention-row button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #cfe6fb;background:#eef6ff;color:#1e6fb8;font-weight:700;cursor:pointer;font-family:inherit}
+      .rv-mention{color:#1e6fb8;font-weight:800}
+      .rv-chat-tool.reacted{background:#fff3e0;border-color:#ffcc80}
+      .rv-report-badge{font-size:12px;font-weight:800;color:#c62828;margin-bottom:4px}
+      .rv-sticker-btn,.rv-rec-btn{flex:0 0 auto;width:48px;height:48px;border-radius:50%;color:#555;border:0;background:none;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;font-family:inherit}
+      .rv-rec-btn.recording{color:#e7000c}
 
       /* the logo's home is just UNDER the pinned top bar at
          the right edge, fully inside the screen (the owner's
@@ -2480,7 +2508,16 @@
             <button class="rv-head-avatar" id="rvHeadAvatar" type="button" aria-label="Set your profile photo" title="Your photo"></button>
             <button class="rv-chat-close" id="rvCommentsClose" type="button" aria-label="Close comments">✕</button>
           </div>
+          <div class="rv-chat-toolsbar">
+            <input class="rv-chat-search" id="rvCommentSearch" type="search" placeholder="Search comments..." aria-label="Search comments">
+            <button class="rv-sort-btn on" id="rvSortNew" type="button">Newest</button>
+            <button class="rv-sort-btn" id="rvSortTop" type="button">Top</button>
+            <button class="rv-reported-btn" id="rvReportedBtn" type="button">🚩 Reported</button>
+          </div>
           <div class="rv-comments-list rv-chat-list" id="rvCommentsList"></div>
+          <div class="rv-mention-row" id="rvMentionRow" aria-label="Mention suggestions"></div>
+          <div class="rv-sticker-row" id="rvStickerRow" aria-label="Stickers"></div>
+          <div class="rv-voice-bar" id="rvVoiceBar"><span class="rec-dot" id="rvVoiceDot"></span><span id="rvVoiceLabel">Recording... 0s</span><button type="button" id="rvVoiceStop">Stop</button><button type="button" id="rvVoiceCancel" style="margin-left:0">Cancel</button></div>
           <div class="rv-emoji-row" id="rvEmojiRow" aria-label="Emoji"></div>
           <div class="rv-reply-bar" id="rvReplyBar"><span>Replying to <b id="rvReplyWho"></b></span><button type="button" id="rvReplyCancel" aria-label="Cancel reply">✕</button></div>
           <div class="rv-photo-preview" id="rvPhotoPreview"><img id="rvPhotoPreviewImg" alt="Photo to send"><span>Photo ready</span><button type="button" id="rvPhotoCancel" aria-label="Remove photo">✕</button></div>
@@ -2489,6 +2526,8 @@
             <div class="rv-input-pill">
               <button class="rv-plus-btn" id="rvEmojiBtn" type="button" aria-label="Add emoji">+</button>
               <button class="rv-photo-btn" id="rvPhotoBtn" type="button" aria-label="Send a photo">📷</button>
+              <button class="rv-sticker-btn" id="rvStickerBtn" type="button" aria-label="Send a sticker">🎭</button>
+              <button class="rv-rec-btn" id="rvRecBtn" type="button" aria-label="Record a voice comment">🎙️</button>
               <input type="file" id="rvPhotoInput" accept="image/*" hidden>
               <input type="file" id="rvAvatarInput" accept="image/*" hidden>
               <textarea id="rvCommentText" rows="1" placeholder="Write a comment..." aria-label="Write a comment" maxlength="300"></textarea>
@@ -12299,6 +12338,61 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvReplyTo = null;      /* {id, who} */
       var rvPendingPhoto = null; /* {data, mime, preview} */
       var rvCommentsCache = [];  /* last rendered list */
+      /* sync 355 state */
+      var RV_CREACT_KEY = "fgCommentReactionsV1";
+      var RV_CREPORTED_KEY = "fgReportedCommentsV1";
+      var rvSortMode = "new";    /* new | top */
+      var rvSearchQ = "";
+      var rvReportedView = false;
+      var rvEditing = null;      /* {id} */
+      var rvPendingVoice = null; /* {data, mime, dur, preview} */
+      var RV_STICKERS = ["😂","❤️","🔥","👍","👏","😍","🙏","🎉","😢","😮","💯","🥳","😎","🤔","😴","🥰","😡","🤣","👌","💪","🌹","⭐","🎂","🚀"];
+      var RV_REACTIONS = [["love","❤️"],["laugh","😂"],["like","👍"],["wow","😮"]];
+      function rvMyReactions(){
+        var v = rvLsGet(RV_CREACT_KEY);
+        return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+      }
+      function rvReportedIds(){
+        var v = rvLsGet(RV_CREPORTED_KEY);
+        return Array.isArray(v) ? v.map(String) : [];
+      }
+      function rvMentionNames(){
+        var seen = {}, out = [];
+        rvCommentsCache.forEach(function(c){
+          var n = c && c.name ? String(c.name).trim() : "";
+          if (n && !seen[n]){ seen[n] = 1; out.push(n); }
+        });
+        return out;
+      }
+      /* body text with @mentions highlighted (textContent-safe:
+         build nodes, never HTML) */
+      function rvFillBody(el, text){
+        var names = rvMentionNames().sort(function(a,b){ return b.length - a.length; });
+        var rest = String(text);
+        while (rest.length){
+          var at = rest.indexOf("@");
+          if (at === -1){ el.appendChild(document.createTextNode(rest)); break; }
+          var matched = null;
+          for (var i = 0; i < names.length; i++){
+            if (rest.slice(at + 1, at + 1 + names[i].length) === names[i]){ matched = names[i]; break; }
+          }
+          if (!matched){
+            var m = rest.slice(at).match(/^@[A-Za-z0-9_]+/);
+            if (m) matched = m[0].slice(1);
+          }
+          if (!matched){
+            el.appendChild(document.createTextNode(rest.slice(0, at + 1)));
+            rest = rest.slice(at + 1);
+            continue;
+          }
+          if (at > 0) el.appendChild(document.createTextNode(rest.slice(0, at)));
+          var sp = document.createElement("span");
+          sp.className = "rv-mention";
+          sp.textContent = "@" + matched;
+          el.appendChild(sp);
+          rest = rest.slice(at + 1 + matched.length);
+        }
+      }
       function rvCommentToken(){
         var t = "";
         try{ t = window.localStorage.getItem(RV_CTOKEN_KEY) || ""; }catch(e){}
@@ -12416,33 +12510,59 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var countEl = document.getElementById("rvCommentsCount");
         if (countEl) countEl.textContent = list.length ? String(list.length) : "";
         rvPaintHeadAvatar();
+        var repBtn = document.getElementById("rvReportedBtn");
+        if (repBtn){
+          var repCount = list.filter(function(c){ return (+c.reports || 0) > 0; }).length;
+          repBtn.classList.toggle("show", isAdmin);
+          repBtn.textContent = "🚩 Reported" + (repCount ? " (" + repCount + ")" : "");
+          repBtn.classList.toggle("on", rvReportedView);
+        }
+        document.getElementById("rvSortNew").classList.toggle("on", rvSortMode === "new");
+        document.getElementById("rvSortTop").classList.toggle("on", rvSortMode === "top");
+        var viewList = list;
+        if (rvReportedView) viewList = list.filter(function(c){ return (+c.reports || 0) > 0; });
+        if (rvSearchQ){
+          var q = rvSearchQ.toLowerCase();
+          viewList = viewList.filter(function(c){
+            return String(c.text || "").toLowerCase().indexOf(q) !== -1 ||
+                   String(c.name || "").toLowerCase().indexOf(q) !== -1 ||
+                   String(c.sticker || "").indexOf(q) !== -1;
+          });
+        }
         /* Stored comments are other visitors' input: DOM nodes
            with textContent only, never interpolated HTML. Own
            comments right/blue, others left/grey. Pinned first,
            replies nested under their parent (one level). */
         rvCommentsList.textContent = "";
-        if (!list.length){
+        if (!viewList.length){
           var empty = document.createElement("p");
           empty.className = "rv-chat-empty";
-          empty.textContent = "No comments yet — write the first one.";
+          empty.textContent = rvReportedView ? "No reported comments. 🎉" :
+            rvSearchQ ? "No comments match your search." :
+            "No comments yet — write the first one.";
           rvCommentsList.appendChild(empty);
           return;
         }
         var byId = {};
-        list.forEach(function(c){ if (c.id != null) byId[String(c.id)] = c; });
+        viewList.forEach(function(c){ if (c.id != null) byId[String(c.id)] = c; });
         var repliesOf = {};
         var top = [];
-        list.forEach(function(c){
+        viewList.forEach(function(c){
           var pid = c.parent_id != null ? String(c.parent_id) : "";
           if (pid && byId[pid] && String(c.id) !== pid){
             if (!repliesOf[pid]) repliesOf[pid] = [];
             repliesOf[pid].push(c);
           } else top.push(c);
         });
+        function rvScore(c){
+          return (+c.likes || 0) + (+c.react_love || 0) + (+c.react_laugh || 0) +
+                 (+c.react_like || 0) + (+c.react_wow || 0);
+        }
         top.sort(function(a, b){
           var pa = a.pinned ? 0 : 1, pb = b.pinned ? 0 : 1;
-          if (pa !== pb) return pa - pb;
-          return 0; /* keep server order otherwise */
+          if (pa !== pb) return pa - pb; /* pinned always first */
+          if (rvSortMode === "top") return rvScore(b) - rvScore(a);
+          return (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0);
         });
         function toolBtn(label, cls){
           var b = document.createElement("button");
@@ -12465,6 +12585,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             badge.textContent = "📌 Pinned";
             bubble.appendChild(badge);
           }
+          if (isAdmin && (+c.reports || 0) > 0){
+            var rb = document.createElement("div");
+            rb.className = "rv-report-badge";
+            rb.textContent = "🚩 Reported ×" + (+c.reports);
+            bubble.appendChild(rb);
+          }
           var who = document.createElement("div");
           who.className = "rv-chat-who";
           who.textContent = displayName;
@@ -12482,15 +12608,49 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             });
             bubble.appendChild(ph);
           }
+          if (c.sticker && RV_STICKERS.indexOf(c.sticker) !== -1){
+            var st = document.createElement("div");
+            st.className = "rv-chat-sticker";
+            st.textContent = c.sticker;
+            bubble.appendChild(st);
+          }
+          var voiceSrc = rvSafePhotoSrc(c.voice_url) ||
+            ((typeof c.voice_data === "string" && c.voice_data.indexOf("data:audio/") === 0) ? c.voice_data : "");
+          if (voiceSrc){
+            var vbtn = document.createElement("button");
+            vbtn.type = "button"; vbtn.className = "rv-voice-btn";
+            var vdur = +c.voice_dur || 0;
+            vbtn.textContent = "▶ Voice" + (vdur ? " 0:" + (vdur < 10 ? "0" : "") + vdur : "");
+            var vaudio = document.createElement("audio");
+            vaudio.src = voiceSrc; vaudio.preload = "none";
+            vbtn.addEventListener("click", function(){
+              if (vaudio.paused){
+                document.querySelectorAll(".rv-chat-bubble audio").forEach(function(a){ if (a !== vaudio) a.pause(); });
+                vaudio.play().catch(function(){});
+              } else vaudio.pause();
+            });
+            vaudio.addEventListener("play", function(){
+              vbtn.classList.add("playing");
+              vbtn.textContent = "⏸ Voice" + (vdur ? " 0:" + (vdur < 10 ? "0" : "") + vdur : "");
+            });
+            function vReset(){
+              vbtn.classList.remove("playing");
+              vbtn.textContent = "▶ Voice" + (vdur ? " 0:" + (vdur < 10 ? "0" : "") + vdur : "");
+            }
+            vaudio.addEventListener("pause", vReset);
+            vaudio.addEventListener("ended", vReset);
+            bubble.appendChild(vbtn);
+            bubble.appendChild(vaudio);
+          }
           if (c.text && String(c.text).trim()){
             var body = document.createElement("div");
             body.className = "rv-chat-body";
-            body.textContent = String(c.text);
+            rvFillBody(body, String(c.text));
             bubble.appendChild(body);
           }
           var when = document.createElement("div");
           when.className = "rv-chat-when";
-          when.textContent = rvRelTime(c.created_at);
+          when.textContent = rvRelTime(c.created_at) + (c.edited ? " · edited" : "");
           bubble.appendChild(when);
           var tools = document.createElement("div");
           tools.className = "rv-chat-tools";
@@ -12525,6 +12685,34 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               } else rvShowSaved("Voice is not available on this phone");
             });
             tools.appendChild(listenBtn);
+          }
+          /* emoji reactions */
+          var myReact = c.id != null ? rvMyReactions()[String(c.id)] : null;
+          RV_REACTIONS.forEach(function(pair){
+            var cnt = +c["react_" + pair[0]] || 0;
+            var rb2 = toolBtn(pair[1] + (cnt ? " " + rvFmtCount(cnt) : ""), myReact === pair[0] ? "reacted" : "");
+            rb2.setAttribute("aria-label", "React " + pair[0]);
+            rb2.setAttribute("data-reaction", pair[0]);
+            rb2.addEventListener("click", function(){ rvToggleReaction(c, pair[0]); });
+            tools.appendChild(rb2);
+          });
+          /* edit own text comment */
+          if (mine && c.id != null && c.text && String(c.text).trim()){
+            var editBtn = toolBtn("✏️ Edit");
+            editBtn.addEventListener("click", function(){ rvStartEdit(c); });
+            tools.appendChild(editBtn);
+          }
+          /* report (not own) / clear report (admin) */
+          if (!mine && c.id != null){
+            var already = rvReportedIds().indexOf(String(c.id)) !== -1;
+            var repTool = toolBtn(already ? "🚩 Reported" : "🚩 Report");
+            repTool.addEventListener("click", function(){ rvReportComment(c); });
+            tools.appendChild(repTool);
+          }
+          if (isAdmin && c.id != null && (+c.reports || 0) > 0){
+            var clearBtn = toolBtn("✓ Clear report");
+            clearBtn.addEventListener("click", function(){ rvClearReport(c); });
+            tools.appendChild(clearBtn);
           }
           /* pin (admin only) */
           if (isAdmin && c.id != null){
@@ -12615,6 +12803,206 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             else rvCommentMsg("Comment not pinned — try again.");
           }).catch(function(){ rvCommentMsg("Comment not pinned — try again."); });
       }
+      /* ---- sync 355 actions ---- */
+      function rvSaveLocalComment(c){
+        var all = rvLocalCommentsAll();
+        var arr = Array.isArray(all[rvCommentsKey]) ? all[rvCommentsKey] : [];
+        arr.forEach(function(x){ if (String(x.id) === String(c.id)) Object.assign(x, c); });
+        all[rvCommentsKey] = arr;
+        rvLsSet(RV_LCOMMENTS_KEY, all);
+        return arr;
+      }
+      function rvToggleReaction(c, reaction){
+        if (c.id == null) return;
+        var mine = rvMyReactions();
+        var prev = mine[String(c.id)] || null;
+        var col = "react_" + reaction;
+        if (prev === reaction){
+          delete mine[String(c.id)];
+          c[col] = Math.max(0, (+c[col] || 0) - 1);
+          rvLsSet(RV_CREACT_KEY, mine);
+          if (!rvIsGlobalKey(rvCommentsKey)){ rvRenderComments(rvSaveLocalComment(c)); return; }
+          rvRenderComments(rvCommentsCache);
+          rvCommentApi("comment-react", { id:+c.id || c.id, reaction:reaction, delta:-1 }).catch(function(){});
+          return;
+        }
+        if (prev) c["react_" + prev] = Math.max(0, (+c["react_" + prev] || 0) - 1);
+        mine[String(c.id)] = reaction;
+        c[col] = (+c[col] || 0) + 1;
+        rvLsSet(RV_CREACT_KEY, mine);
+        if (!rvIsGlobalKey(rvCommentsKey)){ rvRenderComments(rvSaveLocalComment(c)); return; }
+        rvRenderComments(rvCommentsCache);
+        if (prev) rvCommentApi("comment-react", { id:+c.id || c.id, reaction:prev, delta:-1 }).catch(function(){});
+        rvCommentApi("comment-react", { id:+c.id || c.id, reaction:reaction, delta:1 })
+          .then(function(out){
+            if (out.data && out.data.ok && out.data.comment){
+              ["react_love","react_laugh","react_like","react_wow"].forEach(function(k){
+                c[k] = +out.data.comment[k] || 0;
+              });
+              rvRenderComments(rvCommentsCache);
+            }
+          }).catch(function(){});
+      }
+      function rvReportComment(c){
+        if (c.id == null) return;
+        var ids = rvReportedIds();
+        if (ids.indexOf(String(c.id)) !== -1){ rvShowSaved("Already reported ✓"); return; }
+        ids.push(String(c.id));
+        rvLsSet(RV_CREPORTED_KEY, ids.slice(-1000));
+        c.reports = (+c.reports || 0) + 1;
+        if (!rvIsGlobalKey(rvCommentsKey)){ rvRenderComments(rvSaveLocalComment(c)); }
+        else {
+          rvRenderComments(rvCommentsCache);
+          rvCommentApi("report-comment", { id:+c.id || c.id }).catch(function(){});
+        }
+        rvShowSaved("Reported — thank you ✓");
+      }
+      function rvClearReport(c){
+        var code = rvAdminCode();
+        if (!code || c.id == null) return;
+        c.reports = 0;
+        if (!rvIsGlobalKey(rvCommentsKey)){ rvRenderComments(rvSaveLocalComment(c)); return; }
+        rvRenderComments(rvCommentsCache);
+        rvCommentApi("clear-report", { code:code, id:+c.id || c.id })
+          .then(function(out){
+            if (out.status === 401) rvCommentMsg("Wrong code — report not cleared.");
+          }).catch(function(){});
+      }
+      function rvStartEdit(c){
+        rvEditing = { id:c.id };
+        rvSetReply(null);
+        rvCommentText.value = String(c.text || "");
+        rvCommentText.placeholder = "Edit your comment...";
+        document.getElementById("rvSendBtn").classList.add("ready");
+        rvCommentText.focus();
+        rvCommentMsg("Editing — change the text and tap send. Clear the box and send to cancel.");
+      }
+      function rvCancelEdit(){
+        rvEditing = null;
+        rvCommentText.value = "";
+        rvCommentText.placeholder = "Write a comment...";
+        rvCommentMessage.style.display = "none";
+      }
+      function rvPostExtra(extra){
+        /* sticker / voice-only post through the same paths */
+        var key = rvCommentsKey;
+        if (!key) return;
+        var name = rvCommenterName();
+        if (!rvIsGlobalKey(key)){
+          var all = rvLocalCommentsAll();
+          if (!Array.isArray(all[key])) all[key] = [];
+          var localId = "l" + Date.now().toString(36);
+          var lc = { id:localId, name:name, text:"",
+            created_at:new Date().toISOString(),
+            parent_id: rvReplyTo ? rvReplyTo.id : null,
+            likes:0, pinned:false, sticker:extra.sticker || null,
+            voice_data: extra.voice ? extra.voice.preview : null,
+            voice_dur: extra.voice ? extra.voice.dur : 0 };
+          all[key].push(lc);
+          rvLsSet(RV_LCOMMENTS_KEY, all);
+          rvMarkOwnComment(localId);
+          rvSetReply(null);
+          rvRenderComments(all[key]);
+          if (rvActionKey === key) rvRenderActionBar();
+          return;
+        }
+        var payload = { key:key, name:name, text:"", token:rvCommentToken() };
+        if (rvReplyTo) payload.parent_id = +rvReplyTo.id || rvReplyTo.id;
+        if (extra.sticker) payload.sticker = extra.sticker;
+        if (extra.voice) payload.voice = { data:extra.voice.data, mime:extra.voice.mime, dur:extra.voice.dur };
+        var avatarUrl = "";
+        try{ avatarUrl = window.localStorage.getItem(RV_CAVATAR_URL_KEY) || ""; }catch(e){}
+        if (avatarUrl) payload.avatar_url = avatarUrl;
+        rvCommentMsg("Posting comment…");
+        rvCommentApi("comment", payload).then(function(out){
+          if (out.data && out.data.ok && out.data.comment){
+            rvMarkOwnComment(out.data.comment.id);
+            rvSetReply(null);
+            rvCommentMessage.style.display = "none";
+            rvAdjustCounts(key, "comments", 1);
+            if (rvActionKey === key) rvRenderActionBar();
+            rvLoadComments();
+          } else rvCommentMsg("Comment not posted — try again.");
+        }).catch(function(){ rvCommentMsg("Comment not posted — try again."); });
+      }
+      var rvRecorder = null, rvRecChunks = [], rvRecStream = null,
+          rvRecTimer = null, rvRecStart = 0, rvRecDiscard = false;
+      function rvStartRecording(){
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+            typeof MediaRecorder === "undefined"){
+          rvCommentMsg("Voice recording is not available on this phone.");
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
+          rvRecStream = stream;
+          var mime = "";
+          ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].forEach(function(m){
+            if (!mime && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m;
+          });
+          try{
+            rvRecorder = mime ? new MediaRecorder(stream, { mimeType:mime, audioBitsPerSecond:32000 })
+                              : new MediaRecorder(stream);
+          }catch(e){ rvRecorder = new MediaRecorder(stream); }
+          rvRecChunks = [];
+          rvRecDiscard = false;
+          rvRecorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) rvRecChunks.push(ev.data); };
+          rvRecorder.onstop = function(){
+            var dur = Math.min(30, Math.max(1, Math.round((Date.now() - rvRecStart) / 1000)));
+            var type = (rvRecorder && rvRecorder.mimeType) || "audio/webm";
+            rvRecorder = null;
+            if (rvRecStream) rvRecStream.getTracks().forEach(function(t){ t.stop(); });
+            rvRecStream = null;
+            document.getElementById("rvRecBtn").classList.remove("recording");
+            if (rvRecDiscard || !rvRecChunks.length){
+              document.getElementById("rvVoiceBar").classList.remove("open");
+              return;
+            }
+            var blob = new Blob(rvRecChunks, { type:type });
+            if (blob.size > 300000){
+              document.getElementById("rvVoiceBar").classList.remove("open");
+              rvCommentMsg("Voice is too big — record a shorter one.");
+              return;
+            }
+            var reader = new FileReader();
+            reader.onload = function(){
+              var dataUrl = String(reader.result || "");
+              rvPendingVoice = { data:dataUrl.split(",")[1] || "",
+                mime:type.split(";")[0], dur:dur, preview:dataUrl };
+              document.getElementById("rvVoiceDot").style.display = "none";
+              document.getElementById("rvVoiceLabel").textContent =
+                "Voice ready 0:" + (dur < 10 ? "0" : "") + dur + " — tap Send voice";
+              document.getElementById("rvVoiceStop").textContent = "Send voice";
+            };
+            reader.readAsDataURL(blob);
+          };
+          rvRecStart = Date.now();
+          rvRecorder.start();
+          document.getElementById("rvRecBtn").classList.add("recording");
+          var bar = document.getElementById("rvVoiceBar");
+          bar.classList.add("open");
+          document.getElementById("rvVoiceDot").style.display = "";
+          document.getElementById("rvVoiceStop").textContent = "Stop";
+          document.getElementById("rvVoiceLabel").textContent = "Recording... 0s";
+          rvRecTimer = setInterval(function(){
+            var sec = Math.floor((Date.now() - rvRecStart) / 1000);
+            document.getElementById("rvVoiceLabel").textContent =
+              "Recording... " + Math.min(30, sec) + "s";
+            if (sec >= 30) rvStopRecording(false);
+          }, 250);
+        }).catch(function(){
+          rvCommentMsg("Microphone permission is needed for a voice comment.");
+        });
+      }
+      function rvStopRecording(discard){
+        if (rvRecTimer){ clearInterval(rvRecTimer); rvRecTimer = null; }
+        if (rvRecorder && rvRecorder.state !== "inactive"){
+          rvRecDiscard = !!discard;
+          try{ rvRecorder.stop(); }catch(e){}
+        } else if (discard){
+          if (rvRecStream) rvRecStream.getTracks().forEach(function(t){ t.stop(); });
+          rvRecStream = null; rvRecorder = null;
+        }
+      }
       function rvLoadComments(){
         var key = rvCommentsKey;
         if (!key) return;
@@ -12654,6 +13042,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!rvActionKey) return;
         rvCommentsKey = rvActionKey;
         rvCommentMessage.style.display = "none";
+        rvSearchQ = "";
+        rvReportedView = false;
+        var sb = document.getElementById("rvCommentSearch");
+        if (sb) sb.value = "";
         rvCommentsModal.classList.add("open");
         rvLoadComments();
       }
@@ -12662,6 +13054,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvCommentsKey = null;
         rvSetReply(null);
         rvSetPendingPhoto(null);
+        rvCancelEdit();
+        rvStopRecording(true);
+        rvPendingVoice = null;
+        document.getElementById("rvVoiceBar").classList.remove("open");
       }
       function rvCommentMsg(text){
         rvCommentMessage.textContent = text;
@@ -12726,6 +13122,78 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("rvPhotoLightbox").addEventListener("click", function(){
           this.classList.remove("open");
         });
+        /* sync 355 composer: search, sort, reported, sticker,
+           voice record, mention suggestions */
+        document.getElementById("rvCommentSearch").addEventListener("input", function(){
+          rvSearchQ = this.value.trim();
+          rvRenderComments(rvCommentsCache);
+        });
+        document.getElementById("rvSortNew").addEventListener("click", function(){
+          rvSortMode = "new"; rvRenderComments(rvCommentsCache);
+        });
+        document.getElementById("rvSortTop").addEventListener("click", function(){
+          rvSortMode = "top"; rvRenderComments(rvCommentsCache);
+        });
+        document.getElementById("rvReportedBtn").addEventListener("click", function(){
+          rvReportedView = !rvReportedView;
+          rvRenderComments(rvCommentsCache);
+        });
+        var stickerRow = document.getElementById("rvStickerRow");
+        RV_STICKERS.forEach(function(st){
+          var b = document.createElement("button");
+          b.type = "button"; b.textContent = st;
+          b.setAttribute("aria-label", "Sticker " + st);
+          b.addEventListener("click", function(){
+            stickerRow.classList.remove("open");
+            rvPostExtra({ sticker:st });
+          });
+          stickerRow.appendChild(b);
+        });
+        document.getElementById("rvStickerBtn").addEventListener("click", function(){
+          stickerRow.classList.toggle("open");
+        });
+        document.getElementById("rvRecBtn").addEventListener("click", function(){
+          if (rvRecorder) rvStopRecording(false);
+          else rvStartRecording();
+        });
+        document.getElementById("rvVoiceStop").addEventListener("click", function(){
+          if (rvRecorder) rvStopRecording(false);
+          else if (rvPendingVoice){
+            var v = rvPendingVoice;
+            rvPendingVoice = null;
+            document.getElementById("rvVoiceBar").classList.remove("open");
+            rvPostExtra({ voice:v });
+          }
+        });
+        document.getElementById("rvVoiceCancel").addEventListener("click", function(){
+          rvStopRecording(true);
+          rvPendingVoice = null;
+          document.getElementById("rvVoiceBar").classList.remove("open");
+        });
+        rvCommentText.addEventListener("input", function(){
+          var row2 = document.getElementById("rvMentionRow");
+          var val = rvCommentText.value;
+          var at = val.lastIndexOf("@");
+          row2.textContent = "";
+          if (at === -1 || /\s/.test(val.slice(at + 1))){ row2.classList.remove("open"); return; }
+          var frag = val.slice(at + 1).toLowerCase();
+          var names = rvMentionNames().filter(function(n){
+            return n.toLowerCase().indexOf(frag) === 0;
+          }).slice(0, 6);
+          if (!names.length){ row2.classList.remove("open"); return; }
+          names.forEach(function(n){
+            var b = document.createElement("button");
+            b.type = "button"; b.textContent = "@" + n;
+            b.addEventListener("click", function(){
+              rvCommentText.value = val.slice(0, at) + "@" + n + " ";
+              row2.classList.remove("open");
+              rvCommentText.dispatchEvent(new Event("input", { bubbles:true }));
+              rvCommentText.focus();
+            });
+            row2.appendChild(b);
+          });
+          row2.classList.add("open");
+        });
         var micBtn = document.getElementById("rvMicBtn");
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR){ micBtn.style.display = "none"; return; }
@@ -12758,7 +13226,39 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var name = rvCommenterName();
         var text = rvCommentText.value.trim();
         var photo = rvPendingPhoto;
-        if (text.length > 300 || (text.length < 1 && !photo)){
+        if (rvEditing){
+          if (!text){ rvCancelEdit(); return; }
+          if (text.length > 300){ rvCommentMsg("Comment is too long (300 characters max)."); return; }
+          var editId = rvEditing.id, editKey = rvCommentsKey;
+          if (!rvIsGlobalKey(editKey)){
+            var allE = rvLocalCommentsAll();
+            var arrE = Array.isArray(allE[editKey]) ? allE[editKey] : [];
+            arrE.forEach(function(x){
+              if (String(x.id) === String(editId)){ x.text = text; x.edited = true; }
+            });
+            allE[editKey] = arrE;
+            rvLsSet(RV_LCOMMENTS_KEY, allE);
+            rvCancelEdit();
+            rvRenderComments(arrE);
+            rvShowSaved("Comment edited ✓");
+            return;
+          }
+          rvCommentPosting = true;
+          rvCommentApi("edit-comment", { id:+editId || editId, text:text, token:rvCommentToken() })
+            .then(function(out){
+              rvCommentPosting = false;
+              if (out.data && out.data.ok){
+                rvCancelEdit();
+                rvShowSaved("Comment edited ✓");
+                rvLoadComments();
+              } else rvCommentMsg("Comment not edited — try again.");
+            }).catch(function(){
+              rvCommentPosting = false;
+              rvCommentMsg("Comment not edited — try again.");
+            });
+          return;
+        }
+        if (text.length > 300 || (text.length < 1 && !photo && !rvPendingVoice)){
           rvCommentMsg("Write a comment (1–300 characters) or add a photo.");
           return;
         }
@@ -12772,7 +13272,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           all[key].push({ id:localId, name:name, text:text,
             created_at:new Date().toISOString(), parent_id:parentId,
             likes:0, pinned:false,
-            photo_data: photo ? photo.preview : null });
+            photo_data: photo ? photo.preview : null,
+            voice_data: rvPendingVoice ? rvPendingVoice.preview : null,
+            voice_dur: rvPendingVoice ? rvPendingVoice.dur : 0 });
+          rvPendingVoice = null;
+          document.getElementById("rvVoiceBar").classList.remove("open");
           rvLsSet(RV_LCOMMENTS_KEY, all);
           rvMarkOwnComment(localId);
           rvCommentText.value = "";
@@ -12787,6 +13291,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var payload = { key:key, name:name, text:text, token:rvCommentToken() };
         if (parentId != null) payload.parent_id = +parentId || parentId;
         if (photo) payload.photo = { data:photo.data, mime:photo.mime };
+        if (rvPendingVoice) payload.voice = { data:rvPendingVoice.data, mime:rvPendingVoice.mime, dur:rvPendingVoice.dur };
         var avatarUrl = "";
         try{ avatarUrl = window.localStorage.getItem(RV_CAVATAR_URL_KEY) || ""; }catch(e){}
         if (avatarUrl) payload.avatar_url = avatarUrl;
@@ -12806,6 +13311,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }
             rvCommentText.value = "";
             rvSetReply(null); rvSetPendingPhoto(null);
+            rvPendingVoice = null;
+            document.getElementById("rvVoiceBar").classList.remove("open");
             rvCommentText.dispatchEvent(new Event("input", { bubbles:true }));
             rvCommentMessage.style.display = "none";
             rvAdjustCounts(key, "comments", 1);
