@@ -1363,7 +1363,7 @@
          videos are never gathered together into a band of
          their own. So the flow reads: three Shorts across,
          one wide card under them, three more Shorts, one
-         wide card, all the way down — the "teen aur ek"
+         wide card, all the way down — the "three and one"
          weave the whole site now shares. Every frame still
          holds its video in that video's OWN size (the
          rv-fit-* shapes below), so a tall Short stands tall
@@ -1989,7 +1989,7 @@
           <button class="rv-cat" type="button" data-cat="music">Music</button>
           <button class="rv-cat" type="button" data-cat="games">Games</button>
           <button class="rv-cat" type="button" data-cat="cartoon">Cartoon</button>
-          <button class="rv-histbtn rv-savedbtn" id="rvSavedBtn" type="button">🔖 Meri List</button>
+          <button class="rv-histbtn rv-savedbtn" id="rvSavedBtn" type="button">🔖 My List</button>
           <button class="rv-histbtn" id="rvHistBtn" type="button" aria-pressed="true">History</button>
         </nav>
         <button class="rv-searchbtn" id="rvSearchBtn" type="button" aria-label="Search videos">
@@ -2070,16 +2070,16 @@
         <div class="rv-daily" id="rvDailyRow" hidden></div>
         <div class="rv-cw" id="rvNewRow" hidden></div>
       <div class="rv-cw" id="rvSavedRow" hidden></div>
-      <div class="rv-savedview" id="rvSavedPage" role="dialog" aria-modal="true" aria-label="Meri List" aria-hidden="true">
+      <div class="rv-savedview" id="rvSavedPage" role="dialog" aria-modal="true" aria-label="My List" aria-hidden="true">
         <div class="rv-searchbar">
           <button class="rv-back" id="rvSavedBack" type="button" aria-label="Back to videos">&larr;</button>
-          <span class="rv-savedtitle">🔖 Meri List <span id="rvSavedCount"></span></span>
+          <span class="rv-savedtitle">🔖 My List <span id="rvSavedCount"></span></span>
         </div>
         <div class="rv-savedgrid" id="rvSavedGrid"></div>
       </div>
         <div class="rv-cw" id="rvForYouRow" hidden></div>
         <main class="rv-feed" id="rvFeed">
-        <p class="rv-empty" id="rvEmpty" hidden>Abhi koi video nahi hai — logo wala button dabakar apna pehla video jodein।</p>
+        <p class="rv-empty" id="rvEmpty" hidden>No videos yet — tap the logo button to add your first video.</p>
         <!-- the one card the user chose to keep: the "Dil De
              Mohalle" Short (Saregama Music). It is the OLDEST
              card in the rotation: it holds the big full-size
@@ -2146,7 +2146,7 @@
            (Music): shown INSTEAD of the feed
            while that box is selected — nothing is
            invented to fill it -->
-      <p class="rv-soon" id="rvSoon" hidden>Coming soon<span>Is category me videos jald aayenge।</span></p>
+      <p class="rv-soon" id="rvSoon" hidden>Coming soon<span>Videos coming soon in this category.</span></p>
       <!-- the Trailers view: shown INSTEAD of the feed while
            the Trailers box is selected — arranged exactly
            like All: the stage at the top (the script puts the
@@ -2203,16 +2203,16 @@
           <button class="rv-cat is-active" type="button" data-hdmode="movies">🎬 Movies</button>
           <button class="rv-cat" type="button" data-hdmode="series">📺 Web Series</button>
         </div>
-        <p class="rv-hd-count" id="rvHdNote" hidden>📺 Series ka player is website ke andar nahi chalta — card dabane par unki site khulegi, wahan saare episodes milenge।</p>
+        <p class="rv-hd-count" id="rvHdNote" hidden>📺 The series player does not run inside this website — tapping the card opens their site, where all episodes are available.</p>
         <div class="rv-hd-frame" id="rvHdFrameWrap">
           <iframe id="rvHdFrame" title="HD Movies player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
-          <div class="rv-hd-ph" id="rvHdPh">🎬 Neeche se koi movie chuno — yahin chalegi</div>
+          <div class="rv-hd-ph" id="rvHdPh">🎬 Pick a movie below — it will play here</div>
         </div>
         <div class="rv-hd-title" id="rvHdTitle"></div>
-        <div class="rv-hd-search"><input id="rvHdSearch" type="search" placeholder="Movie ka naam khojo…"></div>
+        <div class="rv-hd-search"><input id="rvHdSearch" type="search" placeholder="Search movie name…"></div>
         <p class="rv-hd-count" id="rvHdCount"></p>
         <div class="rv-hd-grid" id="rvHdGrid"></div>
-        <div class="rv-flow-more" id="rvHdMore" hidden>Aur movies aa rahi hain…</div>
+        <div class="rv-flow-more" id="rvHdMore" hidden>More movies coming…</div>
       </div>
       <!-- the Games view: shown INSTEAD of the feed while
            the Games box is selected — six playable game
@@ -2344,7 +2344,7 @@
           </div>
         </div>
         <div class="rv-sresults" id="rvSearchResults"></div>
-        <p class="rv-sr-none" id="rvSearchNone" hidden>Is naam ka koi video nahi mila।</p>
+        <p class="rv-sr-none" id="rvSearchNone" hidden>No video found with this name.</p>
         <div class="rv-ytwrap" id="rvYtWrap" hidden>
           <p class="rv-yt-head" id="rvYtHead" hidden>🌐 YouTube se mile results</p>
           <p class="rv-sr-none" id="rvYtStatus" hidden></p>
@@ -2356,7 +2356,7 @@
         <div class="rv-modal-box">
           <h2>Upload Video</h2>
           <form id="rvUploadForm">
-            <label class="rv-field-label" for="rvPlatform">Platform चुनें</label>
+            <label class="rv-field-label" for="rvPlatform">Choose platform</label>
             <select id="rvPlatform" required>
               <option value="youtube">YouTube</option>
               <option value="instagram">Instagram Reels</option>
@@ -2365,29 +2365,29 @@
             <label class="rv-field-label" id="rvUrlLabel" for="rvVideoUrl">YouTube Video Link</label>
             <input id="rvVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
 
-            <label class="rv-field-label" for="rvFit">Video ka Size</label>
+            <label class="rv-field-label" for="rvFit">Video Size</label>
             <select id="rvFit">
-              <option value="auto">Auto — link se size samjho</option>
+              <option value="auto">Auto — detect size from link</option>
               <option value="tall">Khada · Vertical 9:16 (Shorts / Reels)</option>
-              <option value="wide">Chauda · Wide 16:9 (normal video)</option>
+              <option value="wide">Wide 16:9 (normal video)</option>
               <option value="portrait">Portrait 4:5</option>
               <option value="square">Barabar · Square 1:1</option>
             </select>
-            <p class="rv-note">Video jis size ki hogi, usi size me poori fit hokar dikhegi — na kategi, na dabegi।</p>
+            <p class="rv-note">The video will fit fully in its own size — no cropping, no squeezing.</p>
 
             <label class="rv-field-label" for="rvChannelName">Channel / Username</label>
             <input id="rvChannelName" type="text" placeholder="Channel name" maxlength="80">
 
             <label class="rv-field-label" for="rvVideoTitle">Video Title</label>
-            <input id="rvVideoTitle" type="text" placeholder="Video का नाम लिखें" maxlength="180">
+            <input id="rvVideoTitle" type="text" placeholder="Write the video name" maxlength="180">
 
             <label class="rv-field-label" for="rvAdminCode">Secret Code</label>
-            <input id="rvAdminCode" type="password" placeholder="Secret code (sirf owner ke liye)" autocomplete="off">
-            <p class="rv-note">Video add karte hi SABKO dikhegi. Secret Code sirf owner ke liye hai — code se add ki video par owner ka pura control rehta hai.</p>
+            <input id="rvAdminCode" type="password" placeholder="Secret code (owner only)" autocomplete="off">
+            <p class="rv-note">Once added, the video will be visible to EVERYONE. The Secret Code is only for the owner — videos added with the code stay under the owner's full control.</p>
 
             <div class="rv-message" id="rvMessage" role="status"></div>
 
-            <p class="rv-note" id="rvPlatformNote">केवल उपलब्ध YouTube वीडियो का लिंक डालें।</p>
+            <p class="rv-note" id="rvPlatformNote">Enter a link to an available YouTube video only.</p>
 
             <div class="rv-modal-actions">
               <button type="submit" class="rv-modal-btn rv-btn-submit">Add Video</button>
@@ -2476,7 +2476,7 @@
           <button class="wish-close" id="wishClose" type="button" aria-label="Close wishlist"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
         </div>
         <div id="wishList"></div>
-        <p class="wish-empty" id="wishEmpty">Wishlist khaali hai — kisi product par ♥ dabakar yahan jodein.</p>
+        <p class="wish-empty" id="wishEmpty">Wishlist is empty — tap ♥ on any product to add it here.</p>
       </div>
     </div>
 
@@ -2922,7 +2922,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           document.body.appendChild(ta); ta.select();
           document.execCommand("copy");
           document.body.removeChild(ta);
-          toast("Link copy ho gaya");
+          toast("Link copied");
         } catch(e){ toast(SITE_URL); }
       }
       function shareProduct(title){
@@ -2932,7 +2932,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           return;
         }
         if (navigator.clipboard && navigator.clipboard.writeText){
-          navigator.clipboard.writeText(SITE_URL).then(function(){ toast("Link copy ho gaya"); }, function(){ legacyCopyLink(); });
+          navigator.clipboard.writeText(SITE_URL).then(function(){ toast("Link copied"); }, function(){ legacyCopyLink(); });
         } else legacyCopyLink();
       }
 
@@ -3129,7 +3129,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           wishBtnSec.addEventListener("click", function(){
             var added = wishToggle(secId);
             syncHeart();
-            toast(added ? "Wishlist mein add ho gaya" : "Wishlist se hata diya");
+            toast(added ? "Added to wishlist" : "Wishlist se hata diya");
           });
         }
         /* gallery: tapping a thumbnail swaps the main photo, and
@@ -3207,7 +3207,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (rNameIn) rNameIn.value = "";
             if (rTextIn) rTextIn.value = "";
             picked = 0; paintPick();
-            toast("Review save ho gaya — shukriya!");
+            toast("Review saved — thank you!");
           });
         }
         /* featured items only: size chips pick the size; the buy
@@ -3387,7 +3387,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var buildWaMessage = function(orderId, ending){
             var v = addrValues();
             var title = titleEl ? titleEl.textContent : "";
-            return "Namaste! Mujhe ye product chahiye: " + title + " — Fashion Goals website se. Size: " + selSize + (selColour ? ". Colour: " + selColour : "") + ". Price: ₹" + secPrice + ". Naam: " + v.name + ". Mobile: " + v.mobile + ". Address: " + v.addr + ", " + v.pin + ". " + ending + " Order ID: " + orderId;
+            return "Namaste! Mujhe ye product chahiye: " + title + " — from Fashion Goals website. Size: " + selSize + (selColour ? ". Colour: " + selColour : "") + ". Price: ₹" + secPrice + ". Naam: " + v.name + ". Mobile: " + v.mobile + ". Address: " + v.addr + ", " + v.pin + ". " + ending + " Order ID: " + orderId;
           };
           var refreshUpiWa = function(){
             if (!upiWa || !lastOrderId) return;
@@ -3475,7 +3475,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 chip.classList.add("sel");
                 chip.setAttribute("aria-pressed", "true");
                 selPay = chip.getAttribute("data-pay") || "advance";
-                if (buyNote) buyNote.textContent = selPay === "cod" ? "Cash on Delivery — delivery par payment karein." : "Advance payment par order confirm hoga.";
+                if (buyNote) buyNote.textContent = selPay === "cod" ? "Cash on Delivery — pay on delivery." : "Order will be confirmed on advance payment.";
                 /* Advance shows "Pay ₹<price>" (opens the UPI app),
                    COD shows "Buy Now" (straight to WhatsApp);
                    switching method also hides any UPI panel left
@@ -3562,7 +3562,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                  the link itself still fires exactly as before. */
               var codOrderId = "FG" + Date.now();
               lastOrderId = codOrderId;
-              lastWaEnding = "Main Cash on Delivery par order karna chahta hun.";
+              lastWaEnding = "I want to order with Cash on Delivery.";
               if (titleEl){
                 buyLink.href = "https://wa.me/918595318608?text=" + encodeURIComponent(buildWaMessage(codOrderId, lastWaEnding));
               }
@@ -3591,10 +3591,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               };
               var resetBtn = function(){
                 rzpBtn.disabled = false;
-                rzpBtn.textContent = "Razorpay se pay karo (UPI / Card)";
+                rzpBtn.textContent = "Pay with Razorpay (UPI / Card)";
               };
               rzpBtn.disabled = true;
-              rzpBtn.textContent = "Razorpay khul raha hai…";
+              rzpBtn.textContent = "Opening Razorpay…";
               if (rzpErr) rzpErr.hidden = true;
               fetch("/api/razorpay-order", {
                 method: "POST",
@@ -3605,7 +3605,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               }).then(function(out){
                 if (!out.d || !out.d.ok){
                   resetBtn();
-                  showErr(out.d && out.d.error ? out.d.error : "Razorpay se order nahi bana — dobara try karein ya UPI use karein.");
+                  showErr(out.d && out.d.error ? out.d.error : "Order could not be created via Razorpay — try again or use UPI.");
                   return;
                 }
                 var orderId = out.d.orderId;
@@ -3639,11 +3639,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                       }).then(function(vout){
                         resetBtn();
                         if (!vout.d || !vout.d.ok){
-                          showErr(vout.d && vout.d.error ? vout.d.error : "Payment verify nahi hua — UPI wale button se try karein.");
+                          showErr(vout.d && vout.d.error ? vout.d.error : "Payment not verified — try with the UPI button.");
                           return;
                         }
                         lastOrderId = receipt;
-                        lastWaEnding = "Maine Razorpay se advance payment kar diya hai.";
+                        lastWaEnding = "I have made the advance payment via Razorpay.";
                         if (upiWa){
                           upiWa.href = "https://wa.me/918595318608?text=" + encodeURIComponent(buildWaMessage(receipt, lastWaEnding));
                         }
@@ -3651,18 +3651,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                         saveOrder(receipt, "Advance");
                       }).catch(function(){
                         resetBtn();
-                        showErr("Payment verify nahi hua — UPI wale button se try karein.");
+                        showErr("Payment not verified — try with the UPI button.");
                       });
                     }
                   });
                   rzp.open();
                 }).catch(function(){
                   resetBtn();
-                  showErr("Razorpay load nahi hua — dobara try karein ya UPI use karein.");
+                  showErr("Razorpay did not load — try again or use UPI.");
                 });
               }).catch(function(){
                 resetBtn();
-                showErr("Razorpay se jod nahi paya — dobara try karein ya UPI use karein.");
+                showErr("Could not connect to Razorpay — try again or use UPI.");
               });
             });
           }
@@ -3780,16 +3780,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            hoodies under their own "h-…" ids, exactly like the
            featured products under theirs. */
         var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></span><span class="m-rcount">0 reviews</span><span class="m-ravg"></span></div>' +
-          '<p class="m-rnone">Abhi koi review nahi hai — pehla review likhein.</p>';
+          '<p class="m-rnone">No reviews yet — write the first review.</p>';
         var reviewHTML = '';
         {
           var pick = '';
           for (var pi = 1; pi <= 5; pi++) pick += '<button type="button" data-star="' + pi + '" aria-label="' + pi + ' star">★</button>';
           reviewHTML = '<div class="m-rform"><h4>Review likhein</h4>' +
             '<div class="m-pickstars" role="group" aria-label="Stars chunein"><span class="pick-label">Stars:</span>' + pick + '</div>' +
-            '<label>Aapka naam<input type="text" class="r-name" maxlength="60" placeholder="Apna naam" autocomplete="name" /></label>' +
+            '<label>Your name<input type="text" class="r-name" maxlength="60" placeholder="Your name" autocomplete="name" /></label>' +
             '<label>Comment<textarea class="r-text" rows="2" maxlength="500" placeholder="Product kaisa laga?"></textarea></label>' +
-            '<p class="m-rhint" hidden>Naam, stars aur comment — teeno bharo.</p>' +
+            '<p class="m-rhint" hidden>Fill name, stars and comment — all three.</p>' +
             '<button type="button" class="m-rsubmit">Review bhejein</button></div>' +
             '<div class="m-rlist"></div>';
         }
@@ -3822,25 +3822,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<button type="button" class="pay-chip sel" data-pay="advance" aria-pressed="true">Advance Payment (UPI)</button>' +
               '<button type="button" class="pay-chip" data-pay="cod" aria-pressed="false">Cash on Delivery</button></div>' +
               '<div class="m-addr">' +
-                '<label>Apna naam<input type="text" class="addr-name" autocomplete="name" placeholder="Apna pura naam" /></label>' +
+                '<label>Your name<input type="text" class="addr-name" autocomplete="name" placeholder="Your full name" /></label>' +
                 '<div class="m-addr-row">' +
                   '<label>Mobile number<input type="tel" class="addr-mobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
                   '<label>Pincode<input type="text" class="addr-pin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" /></label>' +
                 '</div>' +
-                '<label>Pura address<textarea class="addr-full" autocomplete="street-address" rows="2" placeholder="House no, gali, area, sheher"></textarea></label>' +
-                '<p class="m-addr-hint" hidden>Pehle apna naam, mobile aur address bharo.</p>' +
+                '<label>Full address<textarea class="addr-full" autocomplete="street-address" rows="2" placeholder="House no, street, area, city"></textarea></label>' +
+                '<p class="m-addr-hint" hidden>First fill your name, mobile and address.</p>' +
               '</div>' +
               '<div class="m-policy">' +
                 '<h4>Delivery &amp; Return</h4>' +
-                '<p>🚚 <b>Delivery:</b> order confirm hone ke baad 6–8 din mein</p>' +
-                '<p>↩️ <b>Return:</b> delivery ke 3 din ke andar, FREE return</p>' +
-                '<p>💰 <b>Refund:</b> 48 ghante mein, usi account mein jis se payment kiya tha</p>' +
-                '<p><b>Return ki shart:</b> product bina use kiye ho, tag laga ho, original packing mein ho.</p>' +
+                '<p>🚚 <b>Delivery:</b> Within 6–8 days after order confirmation</p>' +
+                '<p>↩️ <b>Return:</b> FREE return within 3 days of delivery</p>' +
+                '<p>💰 <b>Refund:</b> Within 48 hours, to the same account used for payment</p>' +
+                '<p><b>Return condition:</b> product must be unused, tag attached, in original packing.</p>' +
                 '<p><b>Return kaise karein:</b> WhatsApp par message bhejo — wahi number jis par order gaya tha — return pickup ki jaankari wahin milegi.</p>' +
-                '<p><b>COD order:</b> COD wale apni UPI ID WhatsApp par dein — refund usi UPI ID par 48 ghante mein aayega.</p>' +
+                '<p><b>COD order:</b> COD customers: share your UPI ID on WhatsApp — refund will come to that UPI ID within 48 hours.</p>' +
                 '<p><b>Galat ya damage product:</b> aaye to bhi free return + poora refund — wahi 3 din, wahi 48 ghante.</p>' +
               '</div>' +
-              '<a class="m-buy" target="_blank" rel="noopener" href="https://wa.me/918595318608?text=' + encodeURIComponent("Namaste! Mujhe ye product chahiye: " + it.title + " — Fashion Goals website se. Size: M. Price: ₹" + it.price + ". Main advance payment karke order confirm karunga.") + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.25 8.24zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.23-.08-.39-.13-.56.13-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z"/></svg><span class="m-buy-label">Pay ₹' + it.price + '</span></a><button type="button" class="m-rzp">Razorpay se pay karo (UPI / Card)</button><p class="m-rzp-err" hidden></p><p class="m-buy-note">Advance payment par order confirm hoga.</p><div class="m-upi" hidden><p class="m-upi-msg">Payment kar diya? Ab WhatsApp par order bhejein.</p><p class="m-upi-id">UPI ID: 85953186081@ibl</p><a class="m-upi-wa" target="_blank" rel="noopener" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.25 8.24zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.23-.08-.39-.13-.56.13-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z"/></svg>WhatsApp par Order Bhejein</a></div><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Aapka order bhej diya gaya hai</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva jald WhatsApp par order confirm karenge.</p><p class="m-congrats-remind">Agar message nahi gaya ho to dobara WhatsApp kholkar Send dabayein.</p></div>') + reviewHTML +
+              '<a class="m-buy" target="_blank" rel="noopener" href="https://wa.me/918595318608?text=' + encodeURIComponent("Namaste! Mujhe ye product chahiye: " + it.title + " — from Fashion Goals website. Size: M. Price: ₹" + it.price + ". Main advance payment karke order confirm karunga.") + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.25 8.24zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.23-.08-.39-.13-.56.13-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z"/></svg><span class="m-buy-label">Pay ₹' + it.price + '</span></a><button type="button" class="m-rzp">Pay with Razorpay (UPI / Card)</button><p class="m-rzp-err" hidden></p><p class="m-buy-note">Order will be confirmed on advance payment.</p><div class="m-upi" hidden><p class="m-upi-msg">Paid already? Now send the order on WhatsApp.</p><p class="m-upi-id">UPI ID: 85953186081@ibl</p><a class="m-upi-wa" target="_blank" rel="noopener" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.25 8.24zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.23-.08-.39-.13-.56.13-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z"/></svg>Send Order on WhatsApp</a></div><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been sent</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order on WhatsApp soon.</p><p class="m-congrats-remind">Agar message nahi gaya ho to dobara WhatsApp kholkar Send dabayein.</p></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
           /* EVERY section: below the review form, fitted right
@@ -3962,9 +3962,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             label.textContent = "Pay ₹" + (rItem && rItem.price ? rItem.price : 700);
           }
           var note = sec.querySelector(".m-buy-note");
-          if (note) note.textContent = "Advance payment par order confirm hoga.";
+          if (note) note.textContent = "Order will be confirmed on advance payment.";
           var rzp = sec.querySelector(".m-rzp");
-          if (rzp){ rzp.hidden = false; rzp.disabled = false; rzp.textContent = "Razorpay se pay karo (UPI / Card)"; }
+          if (rzp){ rzp.hidden = false; rzp.disabled = false; rzp.textContent = "Pay with Razorpay (UPI / Card)"; }
           var rzpE = sec.querySelector(".m-rzp-err");
           if (rzpE) rzpE.hidden = true;
           var addrBox = sec.querySelector(".m-addr");
@@ -4286,11 +4286,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (rvPlatform.value === "instagram"){
           rvUrlLabel.textContent = "Instagram Reel / Post Link";
           rvVideoUrl.placeholder = "https://www.instagram.com/reel/SHORTCODE/";
-          rvPlatformNote.textContent = "Public Instagram Reel/Post होना चाहिए। Instagram embeds अपने आप नहीं चलते — reel पर tap करना होगा।";
+          rvPlatformNote.textContent = "Must be a public Instagram Reel/Post. Instagram embeds do not play automatically — tap the reel to play.";
         } else {
           rvUrlLabel.textContent = "YouTube Video Link";
           rvVideoUrl.placeholder = "https://www.youtube.com/watch?v=...";
-          rvPlatformNote.textContent = "YouTube वीडियो card पर tap करते ही sound के साथ चलेगा।";
+          rvPlatformNote.textContent = "The YouTube video will play with sound when you tap the card.";
         }
       });
 
@@ -4743,7 +4743,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvStickOn = !rvStickOn;
         rvStickSync();
         if (navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
-        rvPinToast(rvFrameCard(), rvStickOn ? "\u{1F4CC} Video pin ho gayi" : "Pin hat gayi");
+        rvPinToast(rvFrameCard(), rvStickOn ? "\u{1F4CC} Video pinned" : "Pin hat gayi");
       }
       function rvStickSync(){
         var big = rvFrameCard();
@@ -5304,7 +5304,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvSelDoneEl.textContent = "✓ Done";
           rvSelDoneEl.addEventListener("click", function(){
             rvSelExit(false);
-            rvSelToast("✓ Normal — selected videos strip me hain, ek-ek karke chalenge");
+            rvSelToast("✓ Normal — selected videos are in the strip, will play one by one");
           });
           rvView.appendChild(rvSelDoneEl);
         }
@@ -5344,7 +5344,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvSelXEl.addEventListener("click", function(e){
             if (e) e.stopPropagation();
             rvSelClearAll();
-            rvSelToast("✕ Normal — strip wapas apne-aap wale video par");
+            rvSelToast("✕ Normal — strip back to auto videos");
           });
         }
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
@@ -5420,7 +5420,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvFeed.classList.add("rv-selmode");
         if (rvSelDoneEl) rvSelDoneEl.classList.add("show");
         if (typeof rvStickSync === "function") rvStickSync();
-        rvSelToast("📌 Select mode — gola = strip me jodo • video par tap = chalao");
+        rvSelToast("📌 Select mode — circle = add to strip • tap video = play");
       }
       function rvSelExit(clearList){
         rvSelMode = false;
@@ -5608,7 +5608,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              aspect-ratio and left the box in flow: it stayed
              glued to the top of the turned frame (and in the
              CSS turn it overflowed the bottom) — the owner's
-             "dusri baar dabane ke baad tedha-medha hota hai". */
+             "gets crooked after the second tap". */
           var turnedIn = card.classList.contains("rv-rotated") ||
             (typeof rvFsElement === "function" && rvFsElement() === card);
           var W2 = card.clientWidth, H2 = card.clientHeight;
@@ -5749,7 +5749,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         b.type = "button";
         b.className = "rv-act";
         b.id = "rvActTv";
-        b.setAttribute("aria-label", "TV mode: video khatm hone par agla apne aap chale");
+        b.setAttribute("aria-label", "TV mode: next video plays automatically when one ends");
         b.innerHTML = "<span style=\"font-size:22px;line-height:1.1\">\uD83D\uDCFA</span>" +
           "<span class=\"rv-act-label\">TV mode</span>" +
           "<span class=\"rv-act-count\" id=\"rvTvState\"></span>";
@@ -5831,7 +5831,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvTvToastEl.className = "rv-tvtoast";
         }
         if (rvTvToastEl.parentNode !== card) card.appendChild(rvTvToastEl);
-        rvTvToastEl.textContent = "\u25B6 Agla video: " + (title || "");
+        rvTvToastEl.textContent = "\u25B6 Next video: " + (title || "");
         rvTvToastEl.classList.add("on");
         if (rvTvToastTimer) clearTimeout(rvTvToastTimer);
         rvTvToastTimer = setTimeout(function(){
@@ -6024,14 +6024,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvCwRenderedSig = sig;
         if (!l.length){ row.hidden = true; row.innerHTML = ""; return; }
         row.hidden = (typeof rvHistHidden === "function") ? rvHistHidden() : false;
-        var h = "<div class=\"rv-cw-head\">\u25B6 Continue Watching <span>jahan chhoda, wahan se aage</span></div><div class=\"rv-cw-strip\">";
+        var h = "<div class=\"rv-cw-head\">\u25B6 Continue Watching <span>pick up where you left off</span></div><div class=\"rv-cw-strip\">";
         l.forEach(function(e2){
           var pct = Math.min(100, Math.round(e2.s / e2.d * 100));
           var left = Math.max(1, Math.round((e2.d - e2.s) / 60));
           h += "<div class=\"rv-cw-card\" data-k=\"" + e2.k + "\">" +
             "<div class=\"rv-cw-thumb\"><img src=\"https://i.ytimg.com/vi/" + e2.id + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
             "<button class=\"rv-cw-x\" data-k=\"" + e2.k + "\" aria-label=\"Continue Watching se hatao\">\u2715</button>" +
-            "<span class=\"rv-cw-left\">" + left + " min baki</span></div>" +
+            "<span class=\"rv-cw-left\">" + left + " min left</span></div>" +
             "<div class=\"rv-cw-title\">" + rvEsc(e2.t || rvIndexTitle(e2.id) || "") + "</div>" +
             "<div class=\"rv-cw-bar\"><i style=\"width:" + pct + "%\"></i></div></div>";
         });
@@ -6131,10 +6131,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvDailyCard = card;
         var dstr = "";
         try{ dstr = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }catch(e){}
-        row.innerHTML = "<div class=\"rv-daily-head\">\uD83C\uDFAC Aaj ki film <span>" + dstr + " \u2022 roz ek nayi film</span><button type=\"button\" class=\"rv-daily-x\" aria-label=\"Aaj ki film hatao\">✕</button></div>" +
+        row.innerHTML = "<div class=\"rv-daily-head\">\uD83C\uDFAC Today's film <span>" + dstr + " \u2022 a new film every day</span><button type=\"button\" class=\"rv-daily-x\" aria-label=\"Remove today's film\">✕</button></div>" +
           "<div class=\"rv-daily-card\">" +
           "<div class=\"rv-daily-thumb\"><img src=\"https://i.ytimg.com/vi/" + card._rvYtId + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
-          "<span class=\"rv-daily-play\">\u25B6 Abhi dekho</span></div>" +
+          "<span class=\"rv-daily-play\">\u25B6 Watch now</span></div>" +
           "<div class=\"rv-daily-title\">" + rvEsc(title) + "</div></div>";
         row.hidden = false;
         row.querySelector(".rv-daily-card").addEventListener("click", function(){
@@ -6201,7 +6201,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
 
       /* ----- MERI LIST (sync 208): the videos saved with
-         the Save button, all in one row under Aaj ki film.
+         the Save button, all in one row under Today's film.
          The Save button already keeps the list on this
          phone (RV_SAVEDSET_KEY) — this row only shows it.
          Tap a card to play that video; the x on a card is
@@ -6215,7 +6215,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var m = /^(trailer|gym|music)-(.+)$/.exec(key);
         if (m){
           var list = m[1] === "trailer" ? RV_TRAILER_WOVEN : (m[1] === "gym" ? RV_GYM_WOVEN : RV_MUSIC_WOVEN);
-          var lb = m[1] === "trailer" ? "Trailer" : (m[1] === "gym" ? "Gym" : "Gaana");
+          var lb = m[1] === "trailer" ? "Trailer" : (m[1] === "gym" ? "Gym" : "Song");
           for (var i = 0; i < list.length; i++)
             if (list[i].id === m[2]) return { w: m[1], id: m[2], t: list[i].title || "", f: list[i].fit, lb: lb };
           return { w: m[1], id: m[2], t: "", f: undefined, lb: lb };
@@ -6250,7 +6250,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!force && sig === rvSavedRenderedSig) return;
         rvSavedRenderedSig = sig;
         if (!keys.length){ row.hidden = true; row.innerHTML = ""; return; }
-        var h = "<div class=\"rv-cw-head\">\uD83D\uDD16 Meri List <span>save kiye hue video</span></div><div class=\"rv-cw-strip\">";
+        var h = "<div class=\"rv-cw-head\">\uD83D\uDD16 My List <span>saved videos</span></div><div class=\"rv-cw-strip\">";
         var shown = 0;
         keys.forEach(function(key){
           var r = rvSavedResolve(key);
@@ -6259,7 +6259,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var img = r.img || (r.id ? "https://i.ytimg.com/vi/" + r.id + "/hqdefault.jpg" : "");
           h += "<div class=\"rv-cw-card\" data-k=\"" + rvEsc(key) + "\">" +
             "<div class=\"rv-cw-thumb\">" + (img ? "<img src=\"" + rvEsc(img) + "\" alt=\"\" loading=\"lazy\">" : "") +
-            "<button class=\"rv-cw-x\" data-k=\"" + rvEsc(key) + "\" aria-label=\"Meri List se hatao\">\u2715</button>" +
+            "<button class=\"rv-cw-x\" data-k=\"" + rvEsc(key) + "\" aria-label=\"Remove from My List\">\u2715</button>" +
             "<span class=\"rv-cw-left\">" + rvEsc(r.lb || "") + "</span></div>" +
             "<div class=\"rv-cw-title\">" + rvEsc(r.t || "Video") + "</div></div>";
         });
@@ -6301,7 +6301,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       try { rvSavedRender(true); } catch(e){}
       /* ----- MERI LIST PAGE (sync 216, Shiva's order):
-         tapping the Meri List chip opens a separate full
+         tapping the My List chip opens a separate full
          page holding every saved video as a grid; tapping
          a card closes the page and plays it; the x on a
          card removes it. The in-feed row stays hidden. -- */
@@ -6320,12 +6320,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var img = r.img || (r.id ? "https://i.ytimg.com/vi/" + r.id + "/hqdefault.jpg" : "");
           h += "<div class=\"rv-savedcard\" data-k=\"" + rvEsc(key) + "\">" +
             "<div class=\"th\">" + (img ? "<img src=\"" + rvEsc(img) + "\" alt=\"\" loading=\"lazy\">" : "") +
-            "<button class=\"x\" data-k=\"" + rvEsc(key) + "\" aria-label=\"Meri List se hatao\">\u2715</button>" +
+            "<button class=\"x\" data-k=\"" + rvEsc(key) + "\" aria-label=\"Remove from My List\">\u2715</button>" +
             "<span class=\"lb\">" + rvEsc(r.lb || "") + "</span></div>" +
             "<div class=\"t\">" + rvEsc(r.t || "Video") + "</div></div>";
         });
         if (!shown){
-          grid.innerHTML = "<div class=\"rv-savedempty\">Abhi koi video save nahi hai.<br>Kisi video par \uD83D\uDD16 Save dabao \u2014 wo yahan milega.</div>";
+          grid.innerHTML = "<div class=\"rv-savedempty\">No saved videos yet.<br>Tap \uD83D\uDD16 Save on any video \u2014 it will appear here.</div>";
           return;
         }
         grid.innerHTML = h;
@@ -6381,7 +6381,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       })();
 
       /* ----- TUMHARE LIYE (sync 209): a "For You" row
-         under Meri List. It reads what this phone already
+         under My List. It reads what this phone already
          leans towards — Continue Watching entries, saved
          videos and liked videos, counted by kind — and
          suggests more of the same kinds, rotating daily.
@@ -6426,7 +6426,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvForYouRender(force){
         var row = document.getElementById("rvForYouRow");
         if (!row) return;
-        row.hidden = true; return; /* sync 218: Tumhare Liye hataya (Shiva ka order) — code dormant hai */
+        row.hidden = true; return; /* sync 218: For You hataya (Shiva ka order) — code dormant hai */
         var w = rvForYouSignals();
         var kinds = Object.keys(w).sort(function(a, b){ return w[b] - w[a]; });
         if (!kinds.length){ row.hidden = true; row.innerHTML = ""; rvForYouRenderedSig = "__none__"; return; }
@@ -6467,8 +6467,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         if (!picks.length){ row.hidden = true; row.innerHTML = ""; return; }
         rvForYouItems = picks;
-        var labels = { music: "Gaana", trailer: "Trailer", gym: "Gym", movie: "Movie", cartoon: "Cartoon", feed: "Reel" };
-        var h = "<div class=\"rv-cw-head\">\u2728 Tumhare Liye <span>tum jo dekhte ho, usi hisab se</span></div><div class=\"rv-cw-strip\">";
+        var labels = { music: "Song", trailer: "Trailer", gym: "Gym", movie: "Movie", cartoon: "Cartoon", feed: "Reel" };
+        var h = "<div class=\"rv-cw-head\">\u2728 For You <span>based on what you watch</span></div><div class=\"rv-cw-strip\">";
         picks.forEach(function(p, ix){
           h += "<div class=\"rv-cw-card\" data-ix=\"" + ix + "\">" +
             "<div class=\"rv-cw-thumb\"><img src=\"https://i.ytimg.com/vi/" + p.id + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
@@ -6606,9 +6606,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvUpNextItems = rvUpNextQueue();
         rvUpNextSig = rvUpNextItems.map(function(x){ return x.id; }).join(",");
         var h = "<div class=\"rv-upnext-head\">\u23ED\uFE0F Up Next <span>" +
-          (rvTvOn ? "TV mode ON \u2014 ye apne aap chalenge, ya tap karke abhi chalao" : "tap karke abhi chalao") +
-          "</span><button type=\"button\" id=\"rvUpNextClose\" aria-label=\"Band karo\">\u2715</button></div>";
-        if (!rvUpNextItems.length) h += "<div class=\"rv-upnext-item\"><div class=\"t\">Aage koi video line me nahi hai</div></div>";
+          (rvTvOn ? "TV mode ON \u2014 these will play automatically, or tap to play now" : "tap karke abhi chalao") +
+          "</span><button type=\"button\" id=\"rvUpNextClose\" aria-label=\"Close\">\u2715</button></div>";
+        if (!rvUpNextItems.length) h += "<div class=\"rv-upnext-item\"><div class=\"t\">No more videos in line</div></div>";
         rvUpNextItems.forEach(function(q, ix){
           var img = q.img || (q.id ? "https://i.ytimg.com/vi/" + q.id + "/hqdefault.jpg" : "");
           h += "<div class=\"rv-upnext-item\" data-ix=\"" + ix + "\"><span class=\"n\">" + (ix + 1) + "</span>" +
@@ -6714,7 +6714,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           b.type = "button";
           b.className = "rv-act";
           b.id = "rvActSleep";
-          b.setAttribute("aria-label", "Sleep timer: tay samay par video band");
+          b.setAttribute("aria-label", "Sleep timer: stop video after set time");
           b.innerHTML = "<span style=\"font-size:22px;line-height:1.1\">\uD83C\uDF19</span>" +
             "<span class=\"rv-act-label\">Sleep</span>" +
             "<span class=\"rv-act-count\" id=\"rvSleepLeft\"></span>";
@@ -6742,13 +6742,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!rvSleepPanelEl) return;
         var left = rvSleepDeadline ? Math.max(1, Math.ceil((rvSleepDeadline - Date.now()) / 60000)) : 0;
         var h = "<div class=\"rv-upnext-head\">\uD83C\uDF19 Sleep Timer <span>" +
-          (left ? "abhi " + left + " min baki hai" : "kitni der baad video band ho?") +
-          "</span><button type=\"button\" id=\"rvSleepClose\" aria-label=\"Band karo\">\u2715</button></div>";
+          (left ? "abhi " + left + " min left" : "Stop video after how long?") +
+          "</span><button type=\"button\" id=\"rvSleepClose\" aria-label=\"Close\">\u2715</button></div>";
         [15, 30, 45, 60].forEach(function(m){
           h += "<div class=\"rv-upnext-item\" data-m=\"" + m + "\"><div class=\"t\">" +
             (m === 60 ? "1 ghanta" : m + " minute") + " baad band</div></div>";
         });
-        if (left) h += "<div class=\"rv-upnext-item\" data-m=\"0\"><div class=\"t\">\u274C Timer band karo</div></div>";
+        if (left) h += "<div class=\"rv-upnext-item\" data-m=\"0\"><div class=\"t\">\u274C Turn off timer</div></div>";
         rvSleepPanelEl.innerHTML = h;
         rvSleepPanelEl.hidden = false;
         var cb = document.getElementById("rvSleepClose");
@@ -6768,12 +6768,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!m){
           rvSleepDeadline = 0;
           rvSleepRenderBtn();
-          if (typeof rvShowSaved === "function") rvShowSaved("Sleep timer band ho gaya");
+          if (typeof rvShowSaved === "function") rvShowSaved("Sleep timer turned off");
           return;
         }
         rvSleepDeadline = Date.now() + m * 60000;
         rvSleepRenderBtn();
-        if (typeof rvShowSaved === "function") rvShowSaved("\uD83C\uDF19 " + (m === 60 ? "1 ghante" : m + " minute") + " baad video band ho jayega");
+        if (typeof rvShowSaved === "function") rvShowSaved("\uD83C\uDF19 " + (m === 60 ? "1 ghante" : m + " minute") + " video will stop after");
       }
       function rvSleepRenderBtn(){
         var el = document.getElementById("rvSleepLeft");
@@ -6787,7 +6787,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvSleepRenderBtn();
         try { if (rvTvPlayer && rvTvPlayer.pauseVideo) rvTvPlayer.pauseVideo(); } catch(e){}
         try { if (typeof rvStopAllPlayers === "function") rvStopAllPlayers(); } catch(e){}
-        if (typeof rvShowSaved === "function") rvShowSaved("\uD83C\uDF19 Sleep timer khatm \u2014 video band ho gaya");
+        if (typeof rvShowSaved === "function") rvShowSaved("\uD83C\uDF19 Sleep timer ended \u2014 video stopped");
       }
       function rvSleepTick(){
         rvSleepEnsure();
@@ -6826,7 +6826,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvNewRender(force){
         var row = document.getElementById("rvNewRow");
         if (!row) return;
-        row.hidden = true; return; /* sync 219: Naya Aaya Hai hataya (Shiva ka order) — code dormant hai */
+        row.hidden = true; return; /* sync 219: New Arrivals hataya (Shiva ka order) — code dormant hai */
         var picks = rvNewBuild();
         if (!picks) return;
         var sig = picks.map(function(p){ return p.kind + ":" + p.id; }).join(",");
@@ -6834,7 +6834,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvNewSig = sig;
         rvNewItems = picks;
         if (!picks.length){ row.hidden = true; row.innerHTML = ""; return; }
-        var h = "<div class=\"rv-cw-head\">\uD83C\uDD95 Naya Aaya Hai <span>\u2014 sabse naye film, cartoon aur gaane</span></div><div class=\"rv-cw-strip\">";
+        var h = "<div class=\"rv-cw-head\">\uD83C\uDD95 New Arrivals <span>\u2014 latest movies, cartoons and songs</span></div><div class=\"rv-cw-strip\">";
         picks.forEach(function(p, ix){
           h += "<div class=\"rv-cw-card\" data-ix=\"" + ix + "\">" +
             "<span class=\"rv-cw-thumb\"><img src=\"https://i.ytimg.com/vi/" + p.id + "/hqdefault.jpg\" alt=\"\" loading=\"lazy\">" +
@@ -6879,7 +6879,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
       /* ----- below the big top frame: ONE WOVEN GRID -----
          A card's place follows its saved size class (card
-         ._rvFit, from the upload form's "Video ka Size" pick
+         ._rvFit, from the upload form's "Video Size" pick
          or the auto-detect) and its position in the order —
          nothing else. Everything below the big frame is laid
          out by rvRelayout as a single flow in list order,
@@ -6959,10 +6959,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          use baar-baar purani lagti thi. Ab All ki list me
          sirf site ki library aayegi: Dil, built-ins aur
          shared reels. Uske save videos DELETE nahi hote —
-         phone me waise hi rahenge, Meri List me milenge, ✕
+         phone me waise hi rahenge, My List me milenge, ✕
          se hataye bhi ja sakenge; sirf All me nahi dikhenge.
          Ek chhoot: jo video USI visit me haath se add ya
-         Meri List/CW se chalaaya gaya ho, woh is visit me
+         My List/CW se chalaaya gaya ho, woh is visit me
          dikhta rahega (warna lagega video gaya hi nahi);
          agle visit se woh bhi All se bahar. ----- */
       var rvLiveAddedRecs = [];
@@ -7094,7 +7094,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         var badge = document.createElement("span");
         badge.className = "rv-ph-badge";
-        badge.textContent = "▶ Upar chal raha hai";
+        badge.textContent = "▶ Now playing above";
         fac.appendChild(badge);
         ph.appendChild(fac);
         var t = card.querySelector(".rv-card-title");
@@ -7137,7 +7137,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            (jaise All se bahar rakhe gaye apne save videos),
            uski zone "flow" rahe — "big" sirf usi card ki hai
            jo sach me frame me baitha hai; warna haath se
-           chalane (Meri List / search) par uski purani "big"
+           chalane (My List / search) par uski purani "big"
            zone use rok degi aur wo chalega hi nahi */
         rvOrder.forEach(function(card){ card._rvZone = "flow"; });
         var stale = rvFeed.querySelectorAll(".rv-flow-block");
@@ -7242,7 +7242,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           s = document.createElement("div");
           s.id = "rvFlowMore";
           s.className = "rv-flow-more";
-          s.textContent = "Aur videos aa rahe hain…";
+          s.textContent = "More videos coming…";
         }
         rvFeed.appendChild(s);
         if (!rvFlowObs){
@@ -7411,13 +7411,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvTapPromote(card){
         if (!card || card._rvZone === "big") return;
         /* sync 317: jo card paged feed me abhi jagah par
-           aaya hi nahi (search / Meri List / Continue
+           aaya hi nahi (search / My List / Continue
            Watching se aaya tap), use chalane se pehle
            saari kataar jagah par le aao */
         if (card && !card.parentNode && typeof rvFlowShowAll === "function") rvFlowShowAll();
         var rec = card._rvRecord || null;
         /* sync 308: apna save video haath se chalaya gaya
-           (Meri List / CW / search se) to is visit ke liye
+           (My List / CW / search se) to is visit ke liye
            All me jagah do, warna wo chalega hi nahi */
         if (rec) rvAllAllowSessionRec(rec);
         if (rec && rec.shared){
@@ -7622,7 +7622,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              is put back at its saved spot so it never jumps to
              the default corner */
           rvRestoreLogoPos();
-          rvShowSaved("Video hata diya");
+          rvShowSaved("Video removed");
         });
         card.appendChild(del);
         }
@@ -7686,7 +7686,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            selected, ITS "Coming soon" line is the empty
            state — the no-videos hint stays hidden.
            sync 310: taiyaari chal rahi ho ya library abhi
-           aayi hi na ho, tab bhi ye "koi nahi hai" wali line
+           aayi hi na ho, tab bhi ye "nothing here" wali line
            NAHI dikhegi — wo sirf tab ke liye hai jab sach
            me feed khaali ho */
         rvEmptyEl.hidden = rvIsSoonCat() || !!rvFeed.querySelector(".rv-card") ||
@@ -7714,7 +7714,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          form closes and the feed scrolls up to the new card */
       function rvFinishAdd(){
         rvClearPromotions();
-        rvShowSaved("Video save ho gaya ✓");
+        rvShowSaved("Video saved ✓");
         rvCloseUpload();
         rvForm.reset();
         rvPlatform.value = "youtube";
@@ -7745,7 +7745,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (selected === "youtube"){
           var id = rvGetYouTubeId(url);
           if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)){
-            rvShowMessage("सही YouTube वीडियो, Shorts या Live लिंक डालें।");
+            rvShowMessage("Enter a correct YouTube video, Shorts or Live link.");
             return;
           }
           var src = "https://www.youtube.com/embed/" + id +
@@ -7754,7 +7754,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } else {
           var igSrc = rvGetInstagramEmbed(url);
           if (!igSrc){
-            rvShowMessage("सही Instagram Reel या Post लिंक डालें।");
+            rvShowMessage("Enter a correct Instagram Reel or Post link.");
             return;
           }
           rec = { type:"instagram", src:igSrc, url:url, channel:channel, title:title, fit:fitPick };
@@ -7770,7 +7770,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            says why */
         if (!code){
           rvSubmitting = true;
-          rvShowMessage("Video sabke liye add ho raha hai…");
+          rvShowMessage("Adding video for everyone…");
           fetch("/api/reels", {
             method:"POST", cache:"no-store",
             headers:{ "Content-Type":"application/json" },
@@ -7801,18 +7801,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvAddLocalVideo(rec);
             rvClearPromotions();
             if (out.data && out.data.error === "not_embeddable"){
-              rvShowMessage("Ye video website par nahi chal sakti — sirf tumhare phone par add hui hai");
+              rvShowMessage("This video cannot play on the website — added only on your phone");
             } else if (out.data && out.data.error === "list_full"){
-              rvShowMessage("Public list bhar gayi hai — video sirf tumhare phone par add hui hai");
+              rvShowMessage("Public list is full — video added only on your phone");
             } else {
-              rvShowMessage("Public add nahi ho paya — video sirf tumhare phone par add hui hai");
+              rvShowMessage("Could not add publicly — video added only on your phone");
             }
             rvVideoUrl.value = "";
           }).catch(function(){
             rvSubmitting = false;
             rvAddLocalVideo(rec);
             rvClearPromotions();
-            rvShowMessage("Public add nahi ho paya — video sirf tumhare phone par add hui hai");
+            rvShowMessage("Could not add publicly — video added only on your phone");
             rvVideoUrl.value = "";
           });
           return;
@@ -7827,7 +7827,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            says so; the link field is cleared so the same
            video cannot be added twice by tapping again. */
         rvSubmitting = true;
-        rvShowMessage("Video sabke liye add ho raha hai…");
+        rvShowMessage("Adding video for everyone…");
         fetch("/api/reels", {
           method:"POST", cache:"no-store",
           headers:{ "Content-Type":"application/json" },
@@ -7857,16 +7857,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvAddLocalVideo(rec);
           rvClearPromotions();
           if (out.status === 401){
-            rvShowMessage("Code galat hai — video sirf tumhare phone par add hui hai");
+            rvShowMessage("Wrong code — video added only on your phone");
           } else {
-            rvShowMessage("Shared list abhi ready nahi hai — video sirf tumhare phone par add hui hai");
+            rvShowMessage("Shared list is not ready yet — video added only on your phone");
           }
           rvVideoUrl.value = "";
         }).catch(function(){
           rvSubmitting = false;
           rvAddLocalVideo(rec);
           rvClearPromotions();
-          rvShowMessage("Shared list abhi ready nahi hai — video sirf tumhare phone par add hui hai");
+          rvShowMessage("Shared list is not ready yet — video added only on your phone");
           rvVideoUrl.value = "";
         });
       });
@@ -7903,7 +7903,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          songs: 111 NoCopyrightSounds full tracks and 104
          T-Series Hindi film songs (see RV_NCS_IDS and
          RV_TS_DANCE / RV_TS_ROMANTIC below). The whole
-         library follows the owner's "teen aur ek" rhythm —
+         library follows the owner's "three and one" rhythm —
          three vertical Shorts, then one wide song, repeated —
          in the woven order RV_WOVEN_IDS below, which is the
          order the feed is actually built in. */
@@ -7967,7 +7967,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       /* the wide pool, in order: the 111 NCS videos first,
          then the 104 T-Series songs in their sequence order */
       var RV_WIDE_POOL_IDS = []; /* sync 292: rvBuildBuiltinPools banata hai */
-      /* the woven library order — the owner's "teen aur ek"
+      /* the woven library order — the owner's "three and one"
          rhythm: cycles of three vertical Shorts then one wide
          song, drawing from the two pools in order; when the
          Shorts run out, all remaining wide songs follow in
@@ -8490,7 +8490,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (rvHdLoading) return;
         rvHdLoading = true;
         var cnt = document.getElementById("rvHdCount");
-        if (cnt) cnt.textContent = "Movies load ho rahi hain…";
+        if (cnt) cnt.textContent = "Loading movies…";
         fetch("/api/products?action=hd").then(function(r){ return r.json(); }).then(function(d){
           rvHdLoading = false;
           rvHdList = (d && d.movies) || [];
@@ -8499,7 +8499,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvHdRenderMore(true);
         }).catch(function(){
           rvHdLoading = false;
-          if (cnt) cnt.textContent = "Movies nahi aayi — net check karke phir kholo";
+          if (cnt) cnt.textContent = "Movies did not load — check your net and reopen";
         });
       }
       function rvHdSetMode(mode){
@@ -8895,7 +8895,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         gSnakeFood(true); gSnakeDraw();
         rvGameScore("Score: 0");
         var m = document.getElementById("gSnakeMsg");
-        if (m) m.textContent = "Swipe ya arrow dabao — ▶ Start karo!";
+        if (m) m.textContent = "Swipe or press arrow — ▶ Start!";
       }
       function gSnakeFood(near){
         /* the FIRST food of a run lands within a few cells
@@ -9036,7 +9036,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         gCarDraw();
         rvGameScore("Score: 0");
         var m = document.getElementById("gCarMsg");
-        if (m) m.textContent = "Drag ya ◀ ▶ se bachao — ▶ Start karo!";
+        if (m) m.textContent = "Drag or use ◀ ▶ to dodge — ▶ Start!";
       }
       function gCarDrawCar(x, y, col){
         var ctx = gCr.ctx; if (!ctx) return;
@@ -9159,7 +9159,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (gSh.field) gSh.field.innerHTML = "";
         rvGameScore("Score: 0 · Time: 30");
         var m = document.getElementById("gShootMsg");
-        if (m) m.textContent = "Target par tap karo — ▶ Start karo!";
+        if (m) m.textContent = "Tap the target — ▶ Start!";
       }
       function gShootSpawn(){
         if (!gSh.field || !gSh.run) return;
@@ -9234,7 +9234,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvGameScore("Moves: 0 · Pairs: 0/8");
         rvGameBtn(true);
         var m = document.getElementById("gPuzMsg");
-        if (m) m.textContent = "Do card kholo, jodi milao!";
+        if (m) m.textContent = "Flip two cards, match the pair!";
       }
       function gPuzFlip(b){
         if (gPz.lock || b.classList.contains("up") || b.classList.contains("done")) return;
@@ -9250,7 +9250,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvGameScore("Moves: " + gPz.moves + " · Pairs: " + gPz.done + "/8");
           if (gPz.done === 8){
             var m = document.getElementById("gPuzMsg");
-            if (m) m.textContent = "You Win! 🎉 Sirf " + gPz.moves + " moves me saari jodiyan mil gayi!";
+            if (m) m.textContent = "You Win! 🎉 Sirf " + gPz.moves + " moves — all pairs matched!";
           }
         } else {
           gPz.lock = true;
@@ -9632,7 +9632,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!results || !results.length){
           rvYtHeadEl.hidden = true;
           rvYtStatusEl.hidden = false;
-          rvYtStatusEl.textContent = "YouTube par bhi is naam ka video nahi mila।";
+          rvYtStatusEl.textContent = "No video with this name on YouTube either.";
           return;
         }
         rvYtStatusEl.hidden = true;
@@ -9657,7 +9657,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var mySeq = rvYtSeq;
         rvYtWrapEl.hidden = false;
         rvYtStatusEl.hidden = false;
-        rvYtStatusEl.textContent = "Website mein nahi mila — YouTube par dhundh rahe hain…";
+        rvYtStatusEl.textContent = "Not found on the website — searching YouTube…";
         var cached = rvYtCacheGet(q);
         if (cached){ rvYtRender(cached); return; }
         rvYtTimer = setTimeout(function(){
@@ -9678,7 +9678,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (mySeq !== rvYtSeq) return;
             rvYtHeadEl.hidden = true;
             rvYtStatusEl.hidden = false;
-            rvYtStatusEl.textContent = "YouTube se jod nahi paya — net check karke dobara khojo।";
+            rvYtStatusEl.textContent = "Could not connect to YouTube — check your net and search again.";
           });
         }, 700);
       }
@@ -10119,7 +10119,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          The Trailers category works EXACTLY like All — the
          owner's call: rows of three tall trailer-reel cards
          (9:16) with one wide trailer card (16:9) woven after
-         every three, the same "teen aur ek" rhythm the
+         every three, the same "three and one" rhythm the
          built-in library is woven with; when the reels run
          out, the remaining trailers follow in order. Above
          the grid sits ONE BIG FRAME (the stage) holding the
@@ -10424,7 +10424,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          arrangement as the Trailers view above: rows of
          three tall gym-reel cards (9:16) with one wide gym
          video card (16:9) woven after every three, the same
-         "teen aur ek" rhythm; when the reels run out, the
+         "three and one" rhythm; when the reels run out, the
          remaining gym videos follow in order. Above the
          grid sits ONE BIG FRAME (the stage — see CATEGORY
          STAGES in the Trailers block) holding the current
@@ -10597,7 +10597,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          line as "id|title|artist", no image files of their
          own: every thumbnail is the video's own YouTube
          thumbnail, like everywhere else on the site. The
-         grid weaves the songs in the same "teen aur ek"
+         grid weaves the songs in the same "three and one"
          rhythm as the other category grids — three tall
          Shorts, then one wide song — and the remaining wide
          songs follow in order. UNLIKE the other grids,
@@ -10858,10 +10858,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         RV_MUSIC_WOVEN = [];
         rvMusicRebuild();
-        rvLangNote("Gaane load ho rahe hain…");
+        rvLangNote("Loading songs…");
         rvLangFetch(lang, 0, function(d){
           if (!d){
-            if (rvMusicLang === lang) rvLangNote("Gaane load nahi ho paye — net check karke phir try karo।");
+            if (rvMusicLang === lang) rvLangNote("Songs could not load — check your net and try again.");
             return;
           }
           var entry = { list: rvLangItems(d), total: d.total };
@@ -11258,7 +11258,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvRelayout();
           rvSyncEmpty();
           rvSyncPromoteLayers();
-          /* Aaj ki film wala card purani kataar ka tha to
+          /* Today's film wala card purani kataar ka tha to
              use nayi kataar ke usi video wale card se
              badal do — warna us par tap bekaar jayega */
           if (typeof rvDailyCard !== "undefined" && rvDailyCard && rvOrder.indexOf(rvDailyCard) === -1){
@@ -11312,7 +11312,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           for (; idx < end; idx++) addOne(jobs[idx]);
           /* sync 310: PEHLA DIKHAWA — dheeme phone par poori
              taiyaari (6,880 cards) me 40-60 second lag jate
-             the aur tab tak screen par "Abhi koi nahi hai"
+             the aur tab tak screen par "Nothing here yet"
              wali khaali jagah khadi rehti thi (Shiva ki video
              2026-12-05). Ab agar screen par ek bhi card nahi
              hai aur kuch cards ban chuke hain, to taiyaari ke
@@ -11659,7 +11659,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          this file. Fetched once when the reels view opens;
          the feed rebuilds when they land (the All mix is
          emptied first, for the same stale-mix reason as in
-         rvFetchWild), and Aaj ki film is rendered again
+         rvFetchWild), and Today's film is rendered again
          because its pool only exists from this moment. */
       var rvMoviesLoading = false;
       var rvMoviesLoaded = false;
@@ -11871,7 +11871,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           delete rvSharedCards[rec.sid];
           rvSyncEmpty();
           rvRestoreLogoPos();
-          rvShowSaved("Video hata diya");
+          rvShowSaved("Video removed");
           return;
         }
         fetch("/api/reels", {
@@ -11884,7 +11884,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
         }).then(function(out){
           if (out.status === 401){
-            rvShowSaved("Code galat hai");
+            rvShowSaved("Wrong code");
             return;
           }
           if (out.data && out.data.ok){
@@ -11895,12 +11895,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             delete rvSharedCards[rec.sid];
             rvSyncEmpty();
             rvRestoreLogoPos();
-            rvShowSaved("Video hata diya");
+            rvShowSaved("Video removed");
           } else {
-            rvShowSaved("Video nahi hata — dobara try karein");
+            rvShowSaved("Video not removed — try again");
           }
         }).catch(function(){
-          rvShowSaved("Video nahi hata — dobara try karein");
+          rvShowSaved("Video not removed — try again");
         });
       }
       /* ================= end SHARED REELS ================= */
@@ -12143,7 +12143,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvAdjustCounts(rvActionKey, "saves", saved ? -1 : 1);
         rvSendEvent(rvActionKey, saved ? "unsave" : "save");
         rvRenderActionBar();
-        rvShowSaved(saved ? "Save hata diya" : "Video save ho gaya ✓");
+        rvShowSaved(saved ? "Save hata diya" : "Video saved ✓");
         if (typeof rvSavedRender === "function") rvSavedRender(true);
       });
       /* Share — the phone's share sheet with the video's own
@@ -12164,7 +12164,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           navigator.share({ title:title, url:url }).catch(function(){});
         } else if (navigator.clipboard && navigator.clipboard.writeText){
           navigator.clipboard.writeText(url).then(function(){
-            rvShowSaved("Link copy ho gaya ✓");
+            rvShowSaved("Link copied ✓");
           }).catch(function(){ rvShowSaved("Link copy nahi hua"); });
         } else {
           rvShowSaved("Link: " + url);
@@ -12204,7 +12204,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!list.length){
           var empty = document.createElement("p");
           empty.className = "rv-comments-empty";
-          empty.textContent = "Abhi koi comment nahi hai — pehla comment aap likhein।";
+          empty.textContent = "No comments yet — write the first one.";
           rvCommentsList.appendChild(empty);
           return;
         }
@@ -12250,7 +12250,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvRenderComments(Array.isArray(all[key]) ? all[key] : []);
           return;
         }
-        rvCommentsList.innerHTML = '<p class="rv-comments-empty">Comments load ho rahe hain…</p>';
+        rvCommentsList.innerHTML = '<p class="rv-comments-empty">Loading comments…</p>';
         if (typeof fetch !== "function"){ rvRenderComments([]); return; }
         fetch("/api/reels?action=comments&key=" + encodeURIComponent(key), { cache:"no-store" })
           .then(function(r){
@@ -12311,11 +12311,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var name = rvCommentName.value.trim();
         var text = rvCommentText.value.trim();
         if (name.length < 1 || name.length > 40){
-          rvCommentMsg("Apna naam likhein (1–40 characters)।");
+          rvCommentMsg("Write your name (1–40 characters).");
           return;
         }
         if (text.length < 1 || text.length > 300){
-          rvCommentMsg("Comment likhein (1–300 characters)।");
+          rvCommentMsg("Write a comment (1–300 characters).");
           return;
         }
         var key = rvCommentsKey;
@@ -12331,7 +12331,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           return;
         }
         rvCommentPosting = true;
-        rvCommentMsg("Comment post ho raha hai…");
+        rvCommentMsg("Posting comment…");
         fetch("/api/reels?action=comment", {
           method:"POST", cache:"no-store",
           headers:{ "Content-Type":"application/json" },
@@ -12349,11 +12349,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (rvActionKey === key) rvRenderActionBar();
             rvLoadComments();
           } else {
-            rvCommentMsg("Comment post nahi hua — dobara try karein।");
+            rvCommentMsg("Comment not posted — try again.");
           }
         }).catch(function(){
           rvCommentPosting = false;
-          rvCommentMsg("Comment post nahi hua — dobara try karein।");
+          rvCommentMsg("Comment not posted — try again.");
         });
       });
       /* owner-only: with this phone's saved admin code, a
@@ -12372,7 +12372,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
         }).then(function(out){
           if (out.status === 401){
-            rvCommentMsg("Code galat hai — comment delete nahi hua।");
+            rvCommentMsg("Wrong code — comment not deleted.");
             return;
           }
           if (out.data && out.data.ok){
@@ -12380,10 +12380,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (rvActionKey === key) rvRenderActionBar();
             rvLoadComments();
           } else {
-            rvCommentMsg("Comment delete nahi hua — dobara try karein।");
+            rvCommentMsg("Comment not deleted — try again.");
           }
         }).catch(function(){
-          rvCommentMsg("Comment delete nahi hua — dobara try karein।");
+          rvCommentMsg("Comment not deleted — try again.");
         });
       }
       /* ================= end ACTION BAR ================= */
@@ -12436,7 +12436,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
           rvSyncEmpty();
           rvRestoreLogoPos();
-          rvShowSaved("Video hata diya");
+          rvShowSaved("Video removed");
         });
       }
 
@@ -12605,7 +12605,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var name = document.getElementById("loginName").value.trim();
         var id = document.getElementById("loginId").value.trim();
         var pass = document.getElementById("loginPass").value;
-        if (!id || !pass){ toast("Apni ID aur password daalo"); return; }
+        if (!id || !pass){ toast("Enter your ID and password"); return; }
         profile = { name:name, id:id };
         try{ window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); }catch(err){}
         document.getElementById("loginPass").value = "";
