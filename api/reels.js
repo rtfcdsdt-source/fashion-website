@@ -27,6 +27,11 @@
 //   cancel/remove, friend-messages/send (dost hi chat kare),
 //   friend-delete-me (apna data hatana). Online = last_seen
 //   90 second ke andar.
+// sync 359 typing: ?action=typing (POST) {token,kind,key?,
+//   with?,on?} — kind "comment" (per video key, guest bhi
+//   ginti me) ya "chat" (dost pair, sirf dost dekh sake).
+//   on=true signal, on=false band, on na ho to sirf padhna.
+//   Signal 7 second me purana; jawab me dusro ki ginti.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -300,6 +305,10 @@ module.exports = async (req, res) => {
       "CREATE TABLE IF NOT EXISTS fg_friend_requests (id SERIAL PRIMARY KEY, from_user INT NOT NULL, to_user INT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(from_user, to_user))", []);
     await neonQuery(connString,
       "CREATE TABLE IF NOT EXISTS fg_messages (id SERIAL PRIMARY KEY, from_user INT NOT NULL, to_user INT NOT NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), read_at TIMESTAMPTZ)", []);
+    // sync 359 typing signal: ek row per (jagah, phone); purani
+    // rows typing action me hi saaf hoti hain, table phulta nahi
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS fg_typing (scope TEXT NOT NULL, who_hash TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (scope, who_hash))", []);
 
     // ---- GET routes ----
     if (req.method === "GET" && action === "") {
@@ -599,6 +608,47 @@ module.exports = async (req, res) => {
       return;
     }
 
+
+    // ---- sync 359 typing (teen dot wali patti) ----
+    if (req.method === "POST" && action === "typing") {
+      const body = await readBody(req);
+      const hash = tokenHash(body && body.token);
+      if (!hash) { send(res, 401, { ok: false, error: "bad_token" }); return; }
+      let scope = "";
+      if (body.kind === "comment") {
+        if (!isGlobalKey(body.key)) { send(res, 400, { ok: false, error: "bad_key" }); return; }
+        scope = "c:" + body.key;
+      } else if (body.kind === "chat") {
+        const meT = await userByToken(connString, body);
+        const other = parseInt(body.with, 10);
+        if (!meT || !other || !(await areFriends(connString, meT.id, other))) {
+          send(res, 403, { ok: false, error: "not_friends" }); return;
+        }
+        scope = "f:" + Math.min(meT.id, other) + ":" + Math.max(meT.id, other);
+      } else {
+        send(res, 400, { ok: false, error: "bad_kind" }); return;
+      }
+      // purani rows saaf: 30 second se purana signal kisi kaam ka nahi
+      await neonQuery(connString,
+        "DELETE FROM fg_typing WHERE updated_at < now() - interval '30 seconds'", []);
+      if (body.on === true) {
+        // har keystroke par likhai na ho: 2 second se taaza row
+        // waisi hi rehne do (client waise bhi 3s me ek bhejta hai)
+        await neonQuery(connString,
+          "INSERT INTO fg_typing (scope, who_hash, updated_at) VALUES ($1,$2,now()) " +
+          "ON CONFLICT (scope, who_hash) DO UPDATE SET updated_at = now() " +
+          "WHERE fg_typing.updated_at < now() - interval '2 seconds'",
+          [scope, hash]);
+      } else if (body.on === false) {
+        await neonQuery(connString,
+          "DELETE FROM fg_typing WHERE scope = $1 AND who_hash = $2", [scope, hash]);
+      }
+      const rows = await neonQuery(connString,
+        "SELECT COUNT(*)::int AS c FROM fg_typing WHERE scope = $1 AND who_hash <> $2 " +
+        "AND updated_at > now() - interval '7 seconds'", [scope, hash]);
+      send(res, 200, { ok: true, typing: rows[0] ? rows[0].c : 0 });
+      return;
+    }
 
     // ---- sync 358 friendship actions ----
     if (req.method === "POST" && action.indexOf("friend-") === 0) {
