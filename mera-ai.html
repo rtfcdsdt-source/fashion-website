@@ -106,12 +106,12 @@ button:disabled{opacity:.6}
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
 <div class="row"><span class="lbl">Rang</span><button type="button" class="chip" data-t="auto">🌞 Auto</button><button type="button" class="chip" data-t="light">Halka</button><button type="button" class="chip" data-t="dark">Andhera</button><button type="button" class="chip" data-t="blue">Neela</button></div>
 <div class="row"><span class="lbl">Akshar</span><button type="button" class="chip" data-f="small">Chhota</button><button type="button" class="chip" data-f="normal">Aam</button><button type="button" class="chip" data-f="large">Bada</button></div>
-<div class="row"><span class="lbl">Hindi font</span><button type="button" class="chip" id="hindiBtn">Hindi saaf font: Band</button></div>
+<div class="row"><span class="lbl">Hindi font</span><button type="button" class="chip" id="hindiBtn">Clean Hindi font: Off</button></div>
 </div>
 <div id="roadmap" class="panel"><h3>📋 Coding Roadmap — YouTube jaisa app (MVP)</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
 <div style="font-size:.85rem;color:var(--muted)">Ye steps aapke saved plan se hain. Tick lagao, progress dekho.</div>
-<div id="rmbar"><div id="rmfill"></div></div><div id="rmcount">0 / 11 poora</div>
+<div id="rmbar"><div id="rmfill"></div></div><div id="rmcount">0 / 11 complete</div>
 <div id="rmlist"></div>
 <div class="row"><button type="button" class="chip" id="rmReset">↺ Reset</button></div>
 </div>
@@ -147,7 +147,7 @@ button:disabled{opacity:.6}
 </div>
 <div id="panel-kharcha" class="panel"><h3>💰 Kharcha Tracker</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
-<div style="font-size:.85rem;color:var(--muted)">Roz ka hisaab — sirf is phone par bachta hai.</div>
+<div style="font-size:.85rem;color:var(--muted)">Daily accounts — saved only on this phone.</div>
 <input id="khAmt" class="fld" type="number" min="1" placeholder="Rashi ₹ (jaise: 500)">
 <select id="khCat" class="fld"><option>Khana</option><option>Kapde</option><option>Bill</option><option>Travel</option><option>Dusra</option></select>
 <input id="khNote" class="fld" type="text" placeholder="Note (optional)">
@@ -167,8 +167,8 @@ button:disabled{opacity:.6}
 </div>
 <div id="panel-chart" class="panel"><h3>📊 Chart Banao</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
-<div style="font-size:.85rem;color:var(--muted)">Number likho — bar, pie ya line chart ban jayega. Har line mein naam aur number likho.</div>
-<input id="chTitle" class="fld" type="text" placeholder="Chart ka naam (jaise: Mere kharche)">
+<div style="font-size:.85rem;color:var(--muted)">Write numbers — a bar, pie or line chart will be made. Write name and number on each line.</div>
+<input id="chTitle" class="fld" type="text" placeholder="Chart name (e.g. My expenses)">
 <select id="chType" class="fld"><option value="bar">📊 Bar chart</option><option value="pie">🥧 Pie chart</option><option value="line">📈 Line chart</option></select>
 <textarea id="chData" class="fld" rows="5" placeholder="Har line mein: naam aur number&#10;Khana 5000&#10;Kapde 3000&#10;Bill 2000"></textarea>
 <div class="row"><button type="button" class="chip" id="chGo">Chart banao</button><button type="button" class="chip" id="chKharcha">💰 Kharcha se chart</button><button type="button" class="chip" id="chClear">Saaf karo</button></div>
@@ -176,20 +176,20 @@ button:disabled{opacity:.6}
 </div>
 <div id="panel-memory" class="panel"><h3>🧠 Yaad rakho</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
-<div style="font-size:.85rem;color:var(--muted)">Jo baat hamesha yaad rakhni hai, yahan likho — Mera AI har baar use yaad rakhega. (Jaise: mera naam Shiva hai, mujhe laal rang pasand hai.)</div>
+<div style="font-size:.85rem;color:var(--muted)">Write what should always be remembered here — Mera AI will remember it every time. (E.g. my name is Shiva, I like red colour.)</div>
 <div id="memNote" style="font-size:.85rem;color:var(--muted);display:none">Yaad rakhne ke liye pehle login karo aur admin code ek baar daalo (wahi jo Orders/Photos mein lagta hai).</div>
-<input id="memInput" class="fld" type="text" placeholder="Kya yaad rakhun? (jaise: mera naam Shiva hai)">
+<input id="memInput" class="fld" type="text" placeholder="What should I remember? (e.g. my name is Shiva)">
 <div class="row"><button type="button" class="chip" id="memAdd">Yaad rakho</button></div>
 <div id="memList"></div>
 </div>
 <div id="panel-habit" class="panel"><h3>✅ Aadat + To-Do</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
-<div style="font-size:.85rem;color:var(--muted)">Roz ki aadat aur kaam — sirf is phone par bachta hai.</div>
+<div style="font-size:.85rem;color:var(--muted)">Daily habits and tasks — saved only on this phone.</div>
 <h3 style="margin-top:14px">Aadat</h3>
-<div class="row"><input id="hbName" class="fld" type="text" placeholder="Aadat likho… (jaise: Subah walk)" style="margin:0;flex:1"><button type="button" class="chip" id="hbAdd">+ Jodo</button></div>
+<div class="row"><input id="hbName" class="fld" type="text" placeholder="Write a habit… (e.g. Morning walk)" style="margin:0;flex:1"><button type="button" class="chip" id="hbAdd">+ Jodo</button></div>
 <div id="hbList"></div>
 <h3 style="margin-top:14px">To-Do</h3>
-<div class="row"><input id="tdName" class="fld" type="text" placeholder="Kaam likho…" style="margin:0;flex:1"><button type="button" class="chip" id="tdAdd">+ Jodo</button></div>
+<div class="row"><input id="tdName" class="fld" type="text" placeholder="Write a task…" style="margin:0;flex:1"><button type="button" class="chip" id="tdAdd">+ Jodo</button></div>
 <div id="tdList"></div>
 </div>
 <div id="panel-calc" class="panel"><h3>🧮 Calculator</h3>
@@ -203,19 +203,19 @@ button:disabled{opacity:.6}
 <h3 style="margin-top:14px">Percentage</h3>
 <input id="pcX" class="fld" type="number" placeholder="X (jaise: 20)">
 <input id="pcY" class="fld" type="number" placeholder="Y (jaise: 500)">
-<div class="row"><button type="button" class="chip" id="pcGo">Hisab karo</button></div>
+<div class="row"><button type="button" class="chip" id="pcGo">Calculate</button></div>
 <div id="pcOut" style="font-weight:700"></div>
 <h3 style="margin-top:14px">Unit badlo</h3>
 <select id="ucType" class="fld"><option value="length">Lambai</option><option value="weight">Vazan</option><option value="temp">Temperature</option></select>
-<input id="ucV" class="fld" type="number" placeholder="Number likho">
+<input id="ucV" class="fld" type="number" placeholder="Write a number">
 <div class="row"><select id="ucFrom" class="fld" style="flex:1;margin:0"></select><select id="ucTo" class="fld" style="flex:1;margin:0"></select></div>
 <div class="row"><button type="button" class="chip" id="ucGo">Badlo</button></div>
 <div id="ucOut" style="font-weight:700"></div>
 </div>
 <div id="panel-bill" class="panel"><h3>🧾 Bill Banane Wala</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
-<input id="billShop" class="fld" type="text" value="Fashion Goals" placeholder="Dukaan ka naam">
-<input id="billCust" class="fld" type="text" placeholder="Customer ka naam (optional)">
+<input id="billShop" class="fld" type="text" value="Fashion Goals" placeholder="Shop name">
+<input id="billCust" class="fld" type="text" placeholder="Customer name (optional)">
 <div id="billItems"></div>
 <div class="row"><button type="button" class="chip" id="billAddRow">+ Item jodo</button></div>
 <div id="billTotal" style="font-weight:700;margin:8px 0"></div>
@@ -239,16 +239,16 @@ button:disabled{opacity:.6}
 <h3 style="margin-top:14px">Tic-Tac-Toe</h3>
 <div id="tttStatus" style="font-size:.9rem;color:var(--muted)">Tumhari baari — X</div>
 <div id="tttBoard" class="ttt"></div>
-<div class="row"><button type="button" class="chip" id="tttReset">Dobara khelo</button></div>
+<div class="row"><button type="button" class="chip" id="tttReset">Play again</button></div>
 <h3 style="margin-top:14px">Saanp-Seedhi</h3>
 <div id="slStatus" style="font-size:.9rem;color:var(--muted)">Dice dabao!</div>
 <div id="slBoard" class="slboard"></div>
-<div class="row"><button type="button" class="chip" id="slRoll">🎲 Dice</button><button type="button" class="chip" id="slReset">Dobara khelo</button></div>
+<div class="row"><button type="button" class="chip" id="slRoll">🎲 Dice</button><button type="button" class="chip" id="slReset">Play again</button></div>
 </div>
 <div id="panel-comic" class="panel"><h3>📖 Comic / Storybook</h3>
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
 <div style="font-size:.85rem;color:var(--muted)">Kahani likho — AI 3 scenes mein todkar har scene ki drawing banayega. Har scene ki drawing mein ~8 second lagte hain.</div>
-<input id="comicTopic" class="fld" type="text" placeholder="Kahani kya ho? (jaise: ek bahadur ladka aur andhera jungle)">
+<input id="comicTopic" class="fld" type="text" placeholder="What should the story be? (e.g. a brave boy and a dark jungle)">
 <div class="row"><button type="button" class="chip" id="comicGo">Comic banao</button></div>
 <div id="comicArea"></div>
 </div>
@@ -263,17 +263,17 @@ button:disabled{opacity:.6}
 <div class="row"><button type="button" class="backBtn" data-back>← Wapas</button></div>
 <div style="font-size:.85rem;color:var(--muted)">Roz kuch likho — AI patterns batayega. Sirf is phone par bachta hai.</div>
 <input id="dgDate" class="fld" type="date">
-<input id="dgText" class="fld" type="text" placeholder="Aaj kya socha / kya idea aaya?">
+<input id="dgText" class="fld" type="text" placeholder="What did you think / what idea came today?">
 <div class="row"><button type="button" class="chip" id="dgAdd">+ Jodo</button><button type="button" class="chip" id="dgPattern">Pattern batayo</button></div>
 <div id="dgPatternOut" style="white-space:pre-wrap"></div>
 <div id="dgList"></div>
 </div>
-<div id="log"><div id="hint">Namaste! Apna sawal neeche likho.</div></div>
+<div id="log"><div id="hint">Hello! Write your question below.</div></div>
 <input type="file" id="fp" accept="image/*" hidden>
 <input type="file" id="ff" hidden>
-<div id="pv"><img id="pvi" alt="photo"><span>Photo jod di gayi hai</span><button type="button" id="pvx" title="Photo hatao">✕</button></div>
+<div id="pv"><img id="pvi" alt="photo"><span>Photo attached</span><button type="button" id="pvx" title="Photo hatao">✕</button></div>
 <div id="styles"><span class="lbl">Tasveer ka style:</span><button type="button" class="chip on" data-style="simple">🎨 Simple</button><button type="button" class="chip" data-style="cartoon">🎭 Cartoon</button><button type="button" class="chip" data-style="naksha">🗺️ Naksha</button><button type="button" class="chip" data-style="logo">🔰 Logo</button></div>
-<form id="f"><div id="qwrap"><button type="button" id="plusBtn" title="Jodo">+</button><textarea id="q" placeholder="Yahan likho..."></textarea></div><button id="b" title="Bhejo">➤</button><button type="button" id="cam" title="Photo jodo" hidden>📷</button><button type="button" id="ib" title="Tasveer banao" hidden>🎨</button><div id="plusMenu"><button type="button" id="pmPhoto">📷 Photo se sawal</button><button type="button" id="pmDraw">🎨 Tasveer banao</button><button type="button" id="pmFile">📁 File</button><button type="button" id="pmMemory">🧠 Yaad rakho</button><button type="button" id="pmCode">💾 Chat hamesha save karo</button><button type="button" id="pmAgent">🌐 Browser Agent</button><button type="button" id="pmTools">🧰 Tools</button><button type="button" id="pmRoadmap">📋 Roadmap</button><button type="button" id="pmClear">🗑️ Chat saaf karo</button><button type="button" id="pmSettings">⚙️ Settings</button></div></form>
+<form id="f"><div id="qwrap"><button type="button" id="plusBtn" title="Jodo">+</button><textarea id="q" placeholder="Yahan likho..."></textarea></div><button id="b" title="Bhejo">➤</button><button type="button" id="cam" title="Photo jodo" hidden>📷</button><button type="button" id="ib" title="Tasveer banao" hidden>🎨</button><div id="plusMenu"><button type="button" id="pmPhoto">📷 Ask from photo</button><button type="button" id="pmDraw">🎨 Tasveer banao</button><button type="button" id="pmFile">📁 File</button><button type="button" id="pmMemory">🧠 Yaad rakho</button><button type="button" id="pmCode">💾 Chat hamesha save karo</button><button type="button" id="pmAgent">🌐 Browser Agent</button><button type="button" id="pmTools">🧰 Tools</button><button type="button" id="pmRoadmap">📋 Roadmap</button><button type="button" id="pmClear">🗑️ Chat saaf karo</button><button type="button" id="pmSettings">⚙️ Settings</button></div></form>
 <script>
 // ---- Profile (fashion site ki Google login se) ----
 function prof(){try{var p=JSON.parse(localStorage.getItem("fgProfile")||"null");if(p&&p.id)return{name:p.name||"",email:String(p.id)}}catch(e){}return{name:"",email:""}}
@@ -373,7 +373,7 @@ function renderMemories(){
  if(!serverChatOn()){if(note)note.style.display="block";list.innerHTML="";return}
  if(note)note.style.display="none";
  list.innerHTML="";
- if(!savedMemories.length){list.innerHTML="<div style='font-size:.85rem;color:var(--muted)'>Abhi koi yaad nahi hai. Upar likh kar 'Yaad rakho' dabao.</div>";return}
+ if(!savedMemories.length){list.innerHTML="<div style='font-size:.85rem;color:var(--muted)'>No memories yet. Write above and tap 'Remember'.</div>";return}
  savedMemories.forEach(function(m,i){
   var row=document.createElement("div");
   row.style.cssText="display:flex;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:.9rem";
@@ -384,7 +384,7 @@ function renderMemories(){
   row.appendChild(sp);row.appendChild(x);list.appendChild(row);
  });
 }
-function showHint(){if(!log.querySelector("#hint")){var h=document.createElement("div");h.id="hint";h.textContent="Namaste! Apna sawal neeche likho.";log.appendChild(h)}}
+function showHint(){if(!log.querySelector("#hint")){var h=document.createElement("div");h.id="hint";h.textContent="Hello! Write your question below.";log.appendChild(h)}}
 function add(cls,txt){var d=document.createElement("div");d.className="m "+cls;d.textContent=txt;log.appendChild(d);if(d.scrollIntoView)d.scrollIntoView();return d}
 // ---- Copy button ----
 function copyText(t){
@@ -449,7 +449,7 @@ function askInChat(mode,text){settings.mode=mode;saveSettings();applySettings();
 var RM_STEPS=[
  {ph:"Plan — Features (MVP)",steps:["User sign up / login","Video upload karna","Videos ki list aur video play karna","Search","Like, comment, subscribe"]},
  {ph:"Kya use hota hai — Tech",steps:["Frontend: React ya Flutter (mobile ke liye)","Backend: Node.js ya Python (Django/FastAPI)","Database: PostgreSQL ya MongoDB","Video storage aur streaming: AWS S3, Cloudflare Stream, ya Firebase Storage"]},
- {ph:"Meri madad — Seekhna aur code",steps:["Plan aur features ki list banana","Code likhna step by step"]}
+ {ph:"My help — Learning and code",steps:["Plan aur features ki list banana","Code likhna step by step"]}
 ];
 var RM_KEY="meraai-roadmap-v1"+suffix();
 var rmDone={};
@@ -490,7 +490,7 @@ var photo=null,photoUrl=""; // {mime,data} — base64, "data:..." prefix nahi
 var fileData=null; // {mime,data,name} — PDF / gaana / video (base64 bina prefix)
 var fileText=null; // {name,text} — text file ka content
 var fileName=""; // preview + chat bubble mein dikhane ke liye
-function clearPhoto(){photo=null;photoUrl="";fileData=null;fileText=null;fileName="";pv.style.display="none";pvi.removeAttribute("src");pvi.style.display="";pv.querySelector("span").textContent="Photo jod di gayi hai";fp.value="";ff.value=""}
+function clearPhoto(){photo=null;photoUrl="";fileData=null;fileText=null;fileName="";pv.style.display="none";pvi.removeAttribute("src");pvi.style.display="";pv.querySelector("span").textContent="Photo attached";fp.value="";ff.value=""}
 function note(m){var b=add("a",m);return b}
 function showFilePreview(name){
  fileName=name;
@@ -512,10 +512,10 @@ fp.onchange=function(){
   URL.revokeObjectURL(url);
   var d=c.toDataURL("image/jpeg",0.8);
   photo={mime:"image/jpeg",data:d.split(",")[1]};photoUrl=d;
-  pvi.style.display="";pv.querySelector("span").textContent="Photo jod di gayi hai";
+  pvi.style.display="";pv.querySelector("span").textContent="Photo attached";
   pvi.src=d;pv.style.display="flex";
  };
- im.onerror=function(){URL.revokeObjectURL(url);alert("Photo khul nahi payi. Doosri photo try karo.");fp.value=""};
+ im.onerror=function(){URL.revokeObjectURL(url);alert("Photo could not open. Try another photo.");fp.value=""};
  im.src=url;
 };
 // ---- File bhejo (Photo / Text / PDF / Gaana / Video / Zip) ----
@@ -636,7 +636,7 @@ async function handleFile(f,fromZip){
  if(/^image\//.test(type)||["jpg","jpeg","png","webp","gif"].indexOf(ext)>=0){
   try{
    var dt=new DataTransfer();dt.items.add(f);fp.files=dt.files;fp.onchange();
-  }catch(e){note("Photo khul nahi payi. Doosri photo try karo.")}
+  }catch(e){note("Photo could not open. Try another photo.")}
   return;
  }
  // Text file -> content padhkar bhejo
@@ -650,13 +650,13 @@ async function handleFile(f,fromZip){
  }
  // PDF
  if(type==="application/pdf"||ext==="pdf"){
-  if(f.size>2500000){note("PDF bahut badi hai (2.5MB se chhoti bhejo).");return}
+  if(f.size>2500000){note("PDF is too large (send smaller than 2.5MB).");return}
   try{var d=await readAsDataURL(f);fileData={mime:"application/pdf",data:String(d).split(",")[1],name:name};showFilePreview(name)}catch(e){note("PDF padh nahi paya. Doosri file try karo.")}
   return;
  }
  // Gaana (chhota clip) — MP3 seedha nahi sun pata, isliye browser mein hi WAV (16kHz mono, pehle 60 second) mein badal kar bhejo
  if(/^audio\//.test(type)||AUDIO_MIMES[ext]){
-  if(f.size>2000000){note("Gaana bahut bada hai (2MB tak ka clip bhejo — pehle 60 second sunega).");return}
+  if(f.size>2000000){note("Song is too large (send a clip up to 2MB — first 60 seconds will be heard).");return}
   try{
    if(type==="audio/wav"||ext==="wav"){
     var d2=await readAsDataURL(f);fileData={mime:"audio/wav",data:String(d2).split(",")[1],name:name};showFilePreview(name);
@@ -665,7 +665,7 @@ async function handleFile(f,fromZip){
     if(wav){fileData={mime:"audio/wav",data:wav.data,name:name};showFilePreview(name)}
     else note("Ye gaana WAV mein convert nahi ho paya. WAV file bhejo ya doosra gaana try karo.");
    }
-  }catch(e){note("Gaana padh nahi paya. Doosri file try karo.")}
+  }catch(e){note("Could not read the song. Try another file.")}
   return;
  }
  // Video (chhota clip)
@@ -695,7 +695,7 @@ document.getElementById("memAdd").onclick=function(){
  if(!serverChatOn()){note("Yaad rakhne ke liye pehle login karo aur admin code ek baar daalo.");return}
  v=v.slice(0,500);
  if(savedMemories.indexOf(v)>=0){document.getElementById("memInput").value="";return}
- if(savedMemories.length>=30){note("30 yaadein ho gayi hain — pehle koi purani yaad hatao.");return}
+ if(savedMemories.length>=30){note("30 memories reached — remove an old one first.");return}
  savedMemories.push(v);saveMemories();renderMemories();
  document.getElementById("memInput").value="";
 };
@@ -739,11 +739,11 @@ async function buildSite(t){
   out.appendChild(card);
   function wbtn(label,fn){var x=document.createElement("button");x.type="button";x.className="sbtn";x.textContent=label;x.onclick=fn;card.appendChild(x)}
   wbtn("▶ Kholo",function(){openSite(site)});
-  wbtn("✏️ Badlav karo",function(){webEditing=true;q.placeholder="Kya badlav chahiye?";closeSite();showChat();q.focus()});
+  wbtn("✏️ Badlav karo",function(){webEditing=true;q.placeholder="What change do you want?";closeSite();showChat();q.focus()});
   wbtn("🌐 Live karo",function(){publishSite(site,card)});
   openSite(site);
   if(card.scrollIntoView)card.scrollIntoView();
- }catch(e){clearInterval(timer);head.textContent="Internet ya server se jod nahi paya. Dobara try karo."}
+ }catch(e){clearInterval(timer);head.textContent="Could not connect to internet or server. Try again."}
  b.disabled=false;cam.disabled=false;ib.disabled=false;q.disabled=false;
 }
 // ---- Website ko GitHub → Vercel par live karo ----
@@ -756,7 +756,7 @@ async function publishSite(site,card){
  }
  var code=getCode();
  if(!code){
-  status.textContent="Live karne ke liye admin code chahiye (wahi jo Orders/Photos mein lagta hai):";
+  status.textContent="Admin code needed to go live (same as Orders/Photos):";
   var row=document.createElement("div");row.style.marginTop="6px";
   var inp=document.createElement("input");
   inp.type="password";inp.placeholder="Admin code daalo";
@@ -782,7 +782,7 @@ async function publishSite(site,card){
   a.style.cssText="display:block;margin-top:6px;word-break:break-all;color:#2563eb";
   card.appendChild(a);
   attachCopy(card,function(){return d.url});
- }catch(e){status.textContent="❌ Internet ya server se jod nahi paya. Dobara try karo."}
+ }catch(e){status.textContent="❌ Could not connect to internet or server. Try again."}
 }
 // ---- Auto mode: likhe hue sawal se mode khud pehchano ----
 var MODE_LABELS={aam:"Aam",padhai:"Padhai",coding:"Coding",translator:"Translator",kahani:"Kahani",quiz:"Quiz",summary:"Summary",homework:"Homework",english:"English",likho:"Likho",kirdar:"Kirdar",script:"Script",business:"Business",resume:"Resume",interview:"Interview",recipe:"Recipe"};
@@ -810,7 +810,7 @@ async function send(keepMode){
  showChat();
  var t=q.value.trim();
  if(!t&&!photo&&!fileData&&!fileText)return;
- if(!t)t=(fileData||fileText)?"Is file ke baare mein batao.":"Is photo ke baare mein batao.";
+ if(!t)t=(fileData||fileText)?"Tell me about this file.":"Tell me about this photo.";
  if(!keepMode){
   var autoMode=detectMode(t);
   if(autoMode!==settings.mode){settings.mode=autoMode;saveSettings();applySettings()}
@@ -833,11 +833,11 @@ async function send(keepMode){
   if(savedMemories.length)payload.memories=savedMemories.slice();
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   var d={};try{d=await r.json()}catch(e){}
-  if(!r.ok){box.textContent=d.error||("Kuch gadbad hui (code "+r.status+"). Thodi der baad dobara try karo.");if(box.scrollIntoView)box.scrollIntoView();b.disabled=false;cam.disabled=false;ib.disabled=false;q.disabled=false;return}
+  if(!r.ok){box.textContent=d.error||("Kuch gadbad hui (code "+r.status+"). Try again after a short while.");if(box.scrollIntoView)box.scrollIntoView();b.disabled=false;cam.disabled=false;ib.disabled=false;q.disabled=false;return}
   var ans=(d.reply||"").trim();
-  if(!ans){box.textContent="Khali jawab aaya. Dobara try karo.";if(box.scrollIntoView)box.scrollIntoView();b.disabled=false;cam.disabled=false;ib.disabled=false;q.disabled=false;return}
+  if(!ans){box.textContent="Empty answer received. Try again.";if(box.scrollIntoView)box.scrollIntoView();b.disabled=false;cam.disabled=false;ib.disabled=false;q.disabled=false;return}
   box.textContent=ans;attachCopy(box,function(){return ans});if(Array.isArray(d.sources)&&d.sources.length){attachSources(box,d.sources,d.searchQuery||t)}hist.push({role:"assistant",text:ans});saveHist();saveServerHist();if(box.scrollIntoView)box.scrollIntoView();
- }catch(e){box.textContent="Internet ya server se jod nahi paya. Dobara try karo.";if(box.scrollIntoView)box.scrollIntoView();}
+ }catch(e){box.textContent="Could not connect to internet or server. Try again.";if(box.scrollIntoView)box.scrollIntoView();}
  b.disabled=false;cam.disabled=false;ib.disabled=false;q.disabled=false;
 }
 // ---- Tasveer banana (🎨 SVG illustration; asli photo nahi banti) ----
@@ -845,7 +845,7 @@ var STYLES={simple:{label:"Simple",pre:""},cartoon:{label:"Cartoon",pre:"Cartoon
 var ib=document.getElementById("ib");
 function attachEdit(box,origT){
  var wrap=document.createElement("div");wrap.className="editrow";
- var inp=document.createElement("input");inp.type="text";inp.placeholder="Kya badalna hai? (jaise: rang neela kar do)";
+ var inp=document.createElement("input");inp.type="text";inp.placeholder="What to change? (e.g. make the colour blue)";
  var go=document.createElement("button");go.type="button";go.textContent="Bhejo";
  go.onclick=function(){var e=inp.value.trim();if(!e)return;inp.value="";draw("Pehli wali tasveer jaisi hi banao, lekin "+e,"✏️ "+e)};
  wrap.appendChild(inp);wrap.appendChild(go);box.appendChild(wrap);
@@ -855,7 +855,7 @@ async function draw(tOverride,labelOverride){
  document.getElementById("styles").style.display="flex";
  webEditing=false;q.placeholder="Yahan likho...";
  var t=(tOverride!==undefined)?tOverride:q.value.trim();
- if(!t){alert("Pehle likho ki kaisi tasveer chahiye.");return}
+ if(!t){alert("First write what kind of image you want.");return}
  var h=document.getElementById("hint");if(h)h.remove();
  if(tOverride===undefined)q.value="";
  var st=STYLES[settings.style]||STYLES.simple;
@@ -866,7 +866,7 @@ async function draw(tOverride,labelOverride){
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"image",messages:[{role:"user",text:prompt}]})});
   var d={};try{d=await r.json()}catch(e){}
-  if(!r.ok){box.textContent=d.error||("Kuch gadbad hui (code "+r.status+"). Thodi der baad dobara try karo.");}
+  if(!r.ok){box.textContent=d.error||("Kuch gadbad hui (code "+r.status+"). Try again after a short while.");}
   else{
    var txt=(d.reply||"");
    var m=txt.match(/<svg[\s\S]*<\/svg>/i);
@@ -879,7 +879,7 @@ async function draw(tOverride,labelOverride){
     if(box.scrollIntoView)box.scrollIntoView();
    }
   }
- }catch(e){box.textContent="Internet ya server se jod nahi paya. Dobara try karo."}
+ }catch(e){box.textContent="Could not connect to internet or server. Try again."}
  b.disabled=false;ib.disabled=false;q.disabled=false;
 }
 ib.onclick=function(){draw()};
@@ -910,8 +910,8 @@ document.getElementById("pmClear").onclick=function(){
 };
 document.getElementById("pmCode").onclick=function(){
  closePlus();
- if(!chatEmail){note("Pehle login karo, phir admin code daal sakte ho.");return}
- if(getAdminCode()){note("Admin code pehle se daala hua hai — chat hamesha ke liye save ho rahi hai.");return}
+ if(!chatEmail){note("First log in, then you can enter the admin code.");return}
+ if(getAdminCode()){note("Admin code already entered — chat is being saved permanently.");return}
  showChat();askChatCode();
 };
 var AGENT_URL="https://5848c35efb4c3a5e-87-81-224-124.serveousercontent.com/";
@@ -940,7 +940,7 @@ function parseJsonReply(txt){
 var quizData=null,quizIdx=0,quizScore=0,quizAnswered=false;
 function quizFail(area,topic){
  area.innerHTML="";
- var er=document.createElement("div");er.textContent="Quiz nahi ban paya, dobara try karo.";area.appendChild(er);
+ var er=document.createElement("div");er.textContent="Quiz could not be made, try again.";area.appendChild(er);
  var cb=document.createElement("button");cb.type="button";cb.className="chip";cb.textContent="Chat mein poochho";
  cb.onclick=function(){askInChat("quiz","Mujhe is topic par quiz banao: "+topic)};
  area.appendChild(cb);
@@ -950,7 +950,7 @@ function renderQuizQ(){
  if(!quizData||quizIdx>=quizData.length){
   var sc=document.createElement("div");sc.style.cssText="font-size:1.2rem;font-weight:700;text-align:center;margin:12px 0";
   sc.textContent="Score: "+quizScore+" / "+(quizData?quizData.length:0);area.appendChild(sc);
-  var again=document.createElement("button");again.type="button";again.className="chip";again.textContent="Dobara khelo";
+  var again=document.createElement("button");again.type="button";again.className="chip";again.textContent="Play again";
   again.onclick=function(){quizIdx=0;quizScore=0;renderQuizQ()};
   area.appendChild(again);
   return;
@@ -975,7 +975,7 @@ function renderQuizQ(){
 }
 document.getElementById("quizGo").onclick=async function(){
  var topic=document.getElementById("quizTopic").value.trim();
- if(!topic){alert("Pehle topic likho.");return}
+ if(!topic){alert("First write the topic.");return}
  var area=document.getElementById("quizArea");area.innerHTML="";area.textContent="Quiz bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"quiz",messages:[{role:"user",text:topic}]})});
@@ -1004,11 +1004,11 @@ function renderFl(){
  var next=document.createElement("button");next.type="button";next.className="chip";next.textContent="Aage →";
  next.onclick=function(){if(flIdx<flCards.length-1){flIdx++;flFlipped=false;renderFl()}};
  nav.appendChild(prev);nav.appendChild(cnt);nav.appendChild(next);area.appendChild(nav);
- var h=document.createElement("div");h.style.cssText="font-size:.85rem;color:var(--muted);text-align:center";h.textContent="Card par tap karo — jawab dikhega.";area.appendChild(h);
+ var h=document.createElement("div");h.style.cssText="font-size:.85rem;color:var(--muted);text-align:center";h.textContent="Tap the card — answer will show.";area.appendChild(h);
 }
 document.getElementById("flGo").onclick=async function(){
  var topic=document.getElementById("flTopic").value.trim();
- if(!topic){alert("Pehle topic likho.");return}
+ if(!topic){alert("First write the topic.");return}
  var area=document.getElementById("flArea");area.innerHTML="";area.textContent="Cards bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"flashcards",messages:[{role:"user",text:topic}]})});
@@ -1045,7 +1045,7 @@ function renderKh(){
   del.onclick=function(){var a=loadKh();a.splice(i,1);saveKh(a);renderKh()};
   row.appendChild(nm);row.appendChild(del);area.appendChild(row);
  });
- document.getElementById("khTotals").textContent="Aaj: ₹"+totToday+" · Is mahine: ₹"+totMonth;
+ document.getElementById("khTotals").textContent="Today: ₹"+totToday+" · Is mahine: ₹"+totMonth;
  // Kamaai list + is mahine ka budget summary (Kamaai − Kharcha = Bachat)
  var obj=loadKhObj();var incMonth=0;
  obj.income.forEach(function(e){if(String(e.ts||"").slice(0,7)===month)incMonth+=e.amt});
@@ -1088,14 +1088,14 @@ document.getElementById("budgetGo").onclick=async function(){
  o.income.forEach(function(e){if(String(e.ts||"").slice(0,7)===month)inc+=e.amt});
  o.expenses.forEach(function(e){if(String(e.ts||"").slice(0,7)===month)exp+=e.amt});
  var out=document.getElementById("budgetOut");
- if(!inc&&!exp){out.textContent="Pehle kamaai ya kharcha jodo.";return}
- var msg="Is mahine meri kamaai ₹"+inc+" hai aur kharcha ₹"+exp+" hai, bachat ₹"+(inc-exp)+" hai. Bachat badhane ke liye 3-4 chhote, practical suggestion do (Hindi/Hinglish mein).";
+ if(!inc&&!exp){out.textContent="First add income or expense.";return}
+ var msg="My income this month ₹"+inc+" hai aur kharcha ₹"+exp+" hai, bachat ₹"+(inc-exp)+" hai. Bachat badhane ke liye 3-4 chhote, practical suggestion do (Hindi/Hinglish mein).";
  out.textContent="Soch raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"aam",messages:[{role:"user",text:msg}]})});
   var d={};try{d=await r.json()}catch(e){}
   out.textContent=r.ok?(d.reply||"").trim()||"Khali jawab aaya.":(d.error||"Jawab nahi mila.");
- }catch(e){out.textContent="Internet ya server se jod nahi paya. Dobara try karo."}
+ }catch(e){out.textContent="Could not connect to internet or server. Try again."}
 };
 // ---- Aadat + To-Do Tracker ----
 var HB_KEY="meraai-habit-v1"+suffix();
@@ -1116,7 +1116,7 @@ function renderHb(){
   var nm=document.createElement("span");nm.className="nm";nm.textContent=h.name;
   var st=document.createElement("span");st.className="streak";st.textContent="🔥 "+streakOf(h.days)+" din";
   var tick=document.createElement("button");tick.type="button";tick.className="mini";
-  var done=!!(h.days&&h.days.indexOf(dayStr())!==-1);tick.textContent=done?"✓ Aaj ho gaya":"Aaj ✓";
+  var done=!!(h.days&&h.days.indexOf(dayStr())!==-1);tick.textContent=done?"✓ Aaj ho gaya":"Today ✓";
   tick.onclick=function(){var oo=loadHb();var hh=oo.habits[i];if(!hh)return;hh.days=hh.days||[];var t=dayStr();var ix=hh.days.indexOf(t);if(ix>=0)hh.days.splice(ix,1);else hh.days.push(t);saveHb(oo);renderHb()};
   var del=document.createElement("button");del.type="button";del.className="mini";del.textContent="✕";
   del.onclick=function(){var oo=loadHb();oo.habits.splice(i,1);saveHb(oo);renderHb()};
@@ -1135,13 +1135,13 @@ function renderHb(){
 }
 document.getElementById("hbAdd").onclick=function(){
  var name=document.getElementById("hbName").value.trim();
- if(!name){alert("Aadat likho.");return}
+ if(!name){alert("Write a habit.");return}
  var o=loadHb();o.habits.push({name:name,days:[]});saveHb(o);
  document.getElementById("hbName").value="";renderHb();
 };
 document.getElementById("tdAdd").onclick=function(){
  var text=document.getElementById("tdName").value.trim();
- if(!text){alert("Kaam likho.");return}
+ if(!text){alert("Write a task.");return}
  var o=loadHb();o.todos.push({text:text,done:false});saveHb(o);
  document.getElementById("tdName").value="";renderHb();
 };
@@ -1220,7 +1220,7 @@ function renderBillRows(){
 }
 document.getElementById("billAddRow").onclick=function(){billRows.push({name:"",qty:1,price:0});renderBillRows()};
 document.getElementById("billGo").onclick=function(){
- if(!billRows.length||!billRows.some(function(r){return r.name.trim()&&r.price>0})){alert("Pehle kam se kam ek item jodo.");return}
+ if(!billRows.length||!billRows.some(function(r){return r.name.trim()&&r.price>0})){alert("First add at least one item.");return}
  var shop=document.getElementById("billShop").value.trim()||"Fashion Goals";
  var cust=document.getElementById("billCust").value.trim();
  var no="FG-BILL-"+Date.now();
@@ -1248,13 +1248,13 @@ document.getElementById("billGo").onclick=function(){
 };
 // ---- FAQ (dukaan ke asli sawal-jawab) ----
 var FAQ_SEED=[
- {q:"Delivery kitne din mein?",a:"Order confirm hone ke baad 6–8 din mein.",k:["delivery","din","kab","milega","pahunchega"]},
+ {q:"Delivery in how many days?",a:"Order confirm hone ke baad 6–8 din mein.",k:["delivery","din","kab","milega","pahunchega"]},
  {q:"Return kaise karein?",a:"Delivery ke 3 din ke andar, FREE return.",k:["return","wapas","badalna"]},
  {q:"Refund kab milega?",a:"48 ghante mein, usi account mein.",k:["refund","paisa","wapas","kab"]},
- {q:"Price kya hai?",a:"6 featured products, sab ₹700.",k:["price","daam","kitne","rate","700"]},
+ {q:"What is the price?",a:"6 featured products, sab ₹700.",k:["price","daam","kitne","rate","700"]},
  {q:"Size kaun se hain?",a:"S, M, L, XL (M default hai).",k:["size","s","m","l","xl"]},
- {q:"Order kaise karein?",a:"WhatsApp par order bhejkar — Advance Payment (UPI) ya Cash on Delivery.",k:["order","kaise","kharidna","buy","whatsapp"]},
- {q:"Galat ya damage product aaye to?",a:"Free return + poora refund.",k:["galat","damage","kharaab","toota"]}
+ {q:"How to order?",a:"WhatsApp par order bhejkar — Advance Payment (UPI) ya Cash on Delivery.",k:["order","kaise","kharidna","buy","whatsapp"]},
+ {q:"What if a wrong or damaged product arrives?",a:"Free return + poora refund.",k:["galat","damage","kharaab","toota"]}
 ];
 var FAQ_KEY="meraai-faq-v1"+suffix();
 function loadFaqExtra(){try{var a=JSON.parse(localStorage.getItem(FAQ_KEY)||"null");return Array.isArray(a)?a:[]}catch(e){return[]}}
@@ -1291,8 +1291,8 @@ document.getElementById("faqGo").onclick=function(){
  var ans=document.getElementById("faqAns");ans.innerHTML="";
  if(f){showFaqAns(f)}
  else{
-  var d=document.createElement("div");d.textContent="Iska jawab yahan nahi mila.";
-  var b=document.createElement("button");b.type="button";b.className="chip";b.textContent="Mera AI se poochho";
+  var d=document.createElement("div");d.textContent="Answer not found here.";
+  var b=document.createElement("button");b.type="button";b.className="chip";b.textContent="Ask Mera AI";
   b.onclick=function(){askInChat("aam",t)};
   ans.appendChild(d);ans.appendChild(b);
  }
@@ -1313,7 +1313,7 @@ function tttWinner(bd){
  return null;
 }
 function showTttStatus(w){
- document.getElementById("tttStatus").textContent=w==="draw"?"Draw ho gaya!":(w==="X"?"Tum jeet gaye! 🎉":"Computer jeet gaya!");
+ document.getElementById("tttStatus").textContent=w==="draw"?"It's a draw!":(w==="X"?"Tum jeet gaye! 🎉":"Computer jeet gaya!");
 }
 function tttComputerMove(){
  var move=-1;
@@ -1383,7 +1383,7 @@ document.getElementById("slReset").onclick=function(){slMe=0;slCp=0;slOver=false
 // ---- Comic / Storybook ----
 function comicFail(area,topic){
  area.innerHTML="";
- var er=document.createElement("div");er.textContent="Comic nahi ban paya, dobara try karo.";area.appendChild(er);
+ var er=document.createElement("div");er.textContent="Comic could not be made, try again.";area.appendChild(er);
  var cb=document.createElement("button");cb.type="button";cb.className="chip";cb.textContent="Chat mein poochho";
  cb.onclick=function(){askInChat("kahani","Mujhe is kahani par comic banao: "+topic)};
  area.appendChild(cb);
@@ -1397,7 +1397,7 @@ function drawSceneSvg(prompt){
 }
 document.getElementById("comicGo").onclick=async function(){
  var topic=document.getElementById("comicTopic").value.trim();
- if(!topic){alert("Pehle kahani likho.");return}
+ if(!topic){alert("First write the story.");return}
  var area=document.getElementById("comicArea");area.innerHTML="";area.textContent="Comic bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"comic",messages:[{role:"user",text:topic}]})});
@@ -1419,7 +1419,7 @@ document.getElementById("comicGo").onclick=async function(){
     var im=document.createElement("img");im.alt="scene "+(si+1);im.style.cssText="width:100%;max-width:420px;border-radius:10px;background:#fff;display:block;margin-top:8px";im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);box.appendChild(im);
     attachCopy(box,(function(sv){return function(){return sv}})(svg));
    }else{
-    var nf=document.createElement("div");nf.style.cssText="font-size:.85rem;color:var(--muted)";nf.textContent="Is scene ki tasveer nahi ban payi.";box.appendChild(nf);
+    var nf=document.createElement("div");nf.style.cssText="font-size:.85rem;color:var(--muted)";nf.textContent="Image for this scene could not be made.";box.appendChild(nf);
    }
   }
  }catch(e){comicFail(area,topic)}
@@ -1438,7 +1438,7 @@ function mmWrap(t,maxLen){
 function renderMindMap(j){
  var area=document.getElementById("mmArea");area.innerHTML="";
  var branches=(j.branches||[]).slice(0,6);
- if(!branches.length){area.textContent="Naksha nahi ban paya, dobara try karo.";return}
+ if(!branches.length){area.textContent="Map could not be made, try again.";return}
  var maxKids=0;branches.forEach(function(b){var n=Math.min((b.children||[]).length,4);if(n>maxKids)maxKids=n});
  var W=720,colW=W/branches.length,H=164+maxKids*46+10;
  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block" xmlns="http://www.w3.org/2000/svg">';
@@ -1468,14 +1468,14 @@ function renderMindMap(j){
 }
 function mmFail(area,topic){
  area.innerHTML="";
- var er=document.createElement("div");er.textContent="Naksha nahi ban paya, dobara try karo.";area.appendChild(er);
+ var er=document.createElement("div");er.textContent="Map could not be made, try again.";area.appendChild(er);
  var cb=document.createElement("button");cb.type="button";cb.className="chip";cb.textContent="Chat mein poochho";
  cb.onclick=function(){askInChat("aam","Mujhe is topic ka mind map samjhao: "+topic)};
  area.appendChild(cb);
 }
 document.getElementById("mmGo").onclick=async function(){
  var topic=document.getElementById("mmTopic").value.trim();
- if(!topic){alert("Pehle topic likho.");return}
+ if(!topic){alert("First write the topic.");return}
  var area=document.getElementById("mmArea");area.innerHTML="";area.textContent="Naksha bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"mindmap",messages:[{role:"user",text:topic}]})});
@@ -1508,7 +1508,7 @@ function chRender(){
  var type=document.getElementById("chType").value;
  var rows=chParse(document.getElementById("chData").value);
  var area=document.getElementById("chArea");
- if(!rows.length){area.innerHTML="Pehle data likho — har line mein naam aur number (jaise: Khana 5000).";return}
+ if(!rows.length){area.innerHTML="First write data — name and number on each line (e.g. Food 5000).";return}
  var max=0,total=0;
  rows.forEach(function(r){if(r.value>max)max=r.value;total+=r.value});
  var html="";
@@ -1582,11 +1582,11 @@ function chLoadKharcha(){
  var byCat={};
  obj.expenses.forEach(function(e){byCat[e.cat]=(byCat[e.cat]||0)+e.amt});
  var cats=Object.keys(byCat);
- if(!cats.length){document.getElementById("chArea").textContent="Kharcha Tracker mein abhi koi kharcha nahi hai. Pehle wahan kharcha jodo.";return false}
+ if(!cats.length){document.getElementById("chArea").textContent="No expenses in Expense Tracker yet. Add an expense there first.";return false}
  var lines=cats.map(function(c){return c+" "+byCat[c]});
  document.getElementById("chData").value=lines.join("\n");
  document.getElementById("chType").value="pie";
- document.getElementById("chTitle").value="Mere kharche — category ke hisaab se";
+ document.getElementById("chTitle").value="My expenses — by category";
  chRender();
  return true;
 }
@@ -1613,7 +1613,7 @@ function renderDg(){
 }
 document.getElementById("dgAdd").onclick=function(){
  var t=document.getElementById("dgText").value.trim();
- if(!t){alert("Pehle kuch likho.");return}
+ if(!t){alert("First write something.");return}
  var dt=document.getElementById("dgDate").value||dayStr();
  var a=loadDg();a.unshift({date:dt,text:t});saveDg(a);
  document.getElementById("dgText").value="";renderDg();
@@ -1621,14 +1621,14 @@ document.getElementById("dgAdd").onclick=function(){
 document.getElementById("dgPattern").onclick=async function(){
  var a=loadDg().slice(0,10);
  var out=document.getElementById("dgPatternOut");
- if(!a.length){out.textContent="Pehle diary mein kuch likho.";return}
+ if(!a.length){out.textContent="First write something in the diary.";return}
  out.textContent="Pattern dekh raha hun...";
  var msg="Meri ideas diary ki ye entries dekho aur batayo: inmein kaun se common themes/patterns dikh rahe hain, aur agla kadam kya ho sakta hai?\n"+a.map(function(e){return e.date+": "+e.text}).join("\n");
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"aam",messages:[{role:"user",text:msg}]})});
   var d={};try{d=await r.json()}catch(e){}
   out.textContent=r.ok?(d.reply||"").trim()||"Khali jawab aaya.":(d.error||"Jawab nahi mila.");
- }catch(e){out.textContent="Internet ya server se jod nahi paya. Dobara try karo."}
+ }catch(e){out.textContent="Could not connect to internet or server. Try again."}
 };
 </script>
 </body>

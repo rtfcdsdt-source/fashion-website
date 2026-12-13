@@ -42,11 +42,11 @@
     <h1>➕ Add Product</h1>
     <span class="pill">Fashion Goals</span>
   </header>
-  <p class="sub muted">Photo ka link + naam + price daalo — product shop mein dikhne lagega. Sirf tum (admin code se) add kar sakte ho.</p>
+  <p class="sub muted">Add photo link + name + price — the product will appear in the shop. Only you (with admin code) can add.</p>
 
   <div class="card" id="loginCard">
     <h2>Admin code daalo</h2>
-    <p class="muted">Wahi code jo dashboard / My Photos ke liye use hota hai.</p>
+    <p class="muted">Same code used for dashboard / My Photos.</p>
     <div class="row">
       <input type="password" id="codeInput" placeholder="Admin code" autocomplete="off">
       <button id="loginBtn">Kholo</button>
@@ -56,19 +56,19 @@
 
   <div id="main" style="display:none">
     <div class="card">
-      <h2>Naya product add karo</h2>
-      <label for="photoInput">Photo ka link</label>
+      <h2>Add new product</h2>
+      <label for="photoInput">Photo link</label>
       <input type="text" id="photoInput" placeholder="https://fashion-website-theta-taupe.vercel.app/api/photo?id=1" autocomplete="off">
-      <p class="muted">My Photos se link copy karke yahan paste karo. <a href="/photos">My Photos kholo →</a></p>
+      <p class="muted">Copy the link from My Photos and paste it here. <a href="/photos">My Photos kholo →</a></p>
       <img id="photoPreview" alt="Photo preview">
-      <label for="nameInput">Product ka naam</label>
+      <label for="nameInput">Product name</label>
       <input type="text" id="nameInput" placeholder="Jaise: Light Blue Ripped Jeans" autocomplete="off">
       <label for="priceInput">Price (₹)</label>
       <input type="number" id="priceInput" placeholder="Jaise: 700" min="1" step="1" inputmode="numeric">
       <div class="row" style="margin-top:14px">
-        <button id="addBtn">Add karo</button>
+        <button id="addBtn">Add</button>
         <button class="ghost small" id="logoutBtn">Code badlo</button>
-        <a href="/" style="margin-left:auto;font-size:14px">← Shop par wapas</a>
+        <a href="/" style="margin-left:auto;font-size:14px">← Back to Shop</a>
       </div>
       <div class="err" id="addErr" style="display:none"></div>
       <div class="ok" id="addOk" style="display:none"></div>
@@ -144,17 +144,17 @@
     addOk.style.display = "none";
     if (!photo || (photo.indexOf("http://") !== 0 && photo.indexOf("https://") !== 0)) {
       addErr.style.display = "block";
-      addErr.textContent = "Pehle photo ka link paste karo (My Photos se copy karo).";
+      addErr.textContent = "First paste the photo link (copy from My Photos).";
       return;
     }
     if (!name) {
       addErr.style.display = "block";
-      addErr.textContent = "Product ka naam likho.";
+      addErr.textContent = "Write the product name.";
       return;
     }
     if (!price || price <= 0) {
       addErr.style.display = "block";
-      addErr.textContent = "Sahi price likho (₹ mein).";
+      addErr.textContent = "Write the correct price (in ₹).";
       return;
     }
     addBtn.disabled = true;
@@ -167,7 +167,7 @@
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
         addOk.style.display = "block";
-        addOk.textContent = "Product add ho gaya! Ab shop mein dikhega: " + d.product.name + " — ₹" + d.product.price;
+        addOk.textContent = "Product added! Now visible in the shop: " + d.product.name + " — ₹" + d.product.price;
         photoInput.value = "";
         nameInput.value = "";
         priceInput.value = "";
@@ -179,33 +179,33 @@
         showLogin();
       } else {
         addErr.style.display = "block";
-        addErr.textContent = "Add nahi hua. Dobara try karo.";
+        addErr.textContent = "Not added. Try again.";
       }
     } catch (e) {
       addErr.style.display = "block";
-      addErr.textContent = "Net nahi mila. Dobara try karo.";
+      addErr.textContent = "No connection. Try again.";
     }
     addBtn.disabled = false;
   });
 
   async function loadProducts() {
-    listEl.innerHTML = '<div class="empty">Load ho raha hai…</div>';
+    listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
       r = await fetch(API);
     } catch (e) {
-      listEl.innerHTML = '<div class="empty">Net nahi mila. Dobara try karo.</div>';
+      listEl.innerHTML = '<div class="empty">No connection. Try again.</div>';
       return;
     }
     var d = null;
     try { d = await r.json(); } catch (e) {}
     if (!r.ok || !d || !d.ok) {
-      listEl.innerHTML = '<div class="empty">Products nahi mile. Dobara try karo.</div>';
+      listEl.innerHTML = '<div class="empty">Products not found. Try again.</div>';
       return;
     }
     var products = d.products || [];
     if (!products.length) {
-      listEl.innerHTML = '<div class="empty">Abhi koi product add nahi kiya.</div>';
+      listEl.innerHTML = '<div class="empty">No products added yet.</div>';
       return;
     }
     listEl.innerHTML = products.map(function (p) {
@@ -233,9 +233,9 @@
         body: JSON.stringify({ code: code, id: Number(id) })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) { showMsg("Product delete ho gaya."); loadProducts(); }
-      else showMsg("Delete nahi hua. Dobara try karo.", true);
-    } catch (e) { showMsg("Net nahi mila.", true); }
+      if (r.ok && d && d.ok) { showMsg("Product deleted."); loadProducts(); }
+      else showMsg("Not deleted. Try again.", true);
+    } catch (e) { showMsg("No connection.", true); }
   }
 
   function showLogin() {

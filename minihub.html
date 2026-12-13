@@ -83,7 +83,7 @@
       <div>
         <h1>Shiva</h1>
         <div class="uname">@shiva-dev</div>
-        <div class="bio">Mere saare projects aur code — ek jagah 📦</div>
+        <div class="bio">All my projects and code — in one place 📦</div>
         <div class="stats"><span>📦 <b id="statRepos">0</b> repositories</span><span>📄 <b id="statFiles">0</b> files</span><span>⭐ <b id="statStars">0</b> stars</span></div>
       </div>
     </div>
@@ -107,7 +107,7 @@
       <div class="cbody"><div class="readme" id="readmeBody"></div></div>
     </div>
     <div class="rowbtns">
-      <button class="btn danger" id="deleteRepoBtn">🗑 Ye repo delete karo</button>
+      <button class="btn danger" id="deleteRepoBtn">🗑 Delete this repo</button>
     </div>
   </section>
 
@@ -116,7 +116,7 @@
     <div class="crumbs"><a href="#" id="crumbHome2">shiva-dev</a><span class="sep">/</span><a href="#" id="crumbRepo2"></a><span class="sep">/</span><b id="crumbFileName"></b></div>
     <div class="rowbtns" style="margin:0 0 12px">
       <button class="btn small hidden" id="previewFileBtn">👁 Preview</button>
-      <button class="btn small green hidden" id="liveFileBtn">🌐 Live karo</button>
+      <button class="btn small green hidden" id="liveFileBtn">🌐 Go Live</button>
       <button class="btn small" id="copyFileBtn">📋 Copy</button>
       <button class="btn small" id="downloadFileBtn">⬇ Download</button>
       <button class="btn small" id="editFileBtn">✏️ Edit</button>
@@ -125,7 +125,7 @@
     <div id="liveResult" class="hidden" style="border:1px solid #238636;background:#0f2417;border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:14.5px">
       ✅ <b>Tumhari website LIVE hai!</b><br>
       <a id="liveUrl" href="#" target="_blank" rel="noopener" style="word-break:break-all"></a>
-      <div class="rowbtns" style="margin-top:10px"><button class="btn small" id="copyLiveBtn">📋 Link copy karo</button></div>
+      <div class="rowbtns" style="margin-top:10px"><button class="btn small" id="copyLiveBtn">📋 Copy link</button></div>
     </div>
     <div class="codebox"><table><tr><td class="ln" id="codeLines"></td><td class="lc" id="codeBody"></td></tr></table></div>
     <p style="color:#8b949e;font-size:12.5px;margin-top:10px" id="fileMeta"></p>
@@ -141,15 +141,15 @@
         <div class="hint" id="nameHint"></div>
       </div>
       <div id="descField">
-        <label>Description (chhota sa varnan)</label>
-        <input type="text" id="formDesc" placeholder="Ye kis baare mein hai…" />
+        <label>Description (short summary)</label>
+        <input type="text" id="formDesc" placeholder="What is this about…" />
       </div>
       <div id="contentField">
         <label>File ka code / text</label>
-        <textarea id="formContent" rows="14" placeholder="Yahan apna code ya text likho / paste karo…"></textarea>
+        <textarea id="formContent" rows="14" placeholder="Write / paste your code or text here…"></textarea>
       </div>
       <div class="rowbtns">
-        <button class="btn green" id="formSaveBtn">💾 Save karo</button>
+        <button class="btn green" id="formSaveBtn">💾 Save</button>
         <button class="btn" id="formCancelBtn">Cancel</button>
       </div>
     </div>
@@ -168,17 +168,17 @@
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(function () { t.style.display = "none"; }, 2200); }
   function ago(ts) {
     var d = Date.now() - ts;
-    if (d < 60000) return "abhi-abhi";
-    if (d < 3600000) return Math.floor(d / 60000) + " minute pehle";
+    if (d < 60000) return "just now";
+    if (d < 3600000) return Math.floor(d / 60000) + " minutes ago";
     if (d < 86400000) return Math.floor(d / 3600000) + " ghante pehle";
-    if (d < 2592000000) return Math.floor(d / 86400000) + " din pehle";
+    if (d < 2592000000) return Math.floor(d / 86400000) + " days ago";
     return new Date(ts).toLocaleDateString("en-IN");
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   function seed() {
     var now = Date.now();
     return { repos: [
-      { id: "r1", name: "hello-world", desc: "Meri pehli repository — MiniHub seekhne ke liye", star: true, updated: now, files: [
+      { id: "r1", name: "hello-world", desc: "My first repository — to learn MiniHub", star: true, updated: now, files: [
         { name: "README.md", updated: now, content: "# Hello World 👋\n\nYe meri pehli repository hai.\n\n## MiniHub kaise use karein\n\n1. **+ New repo** dabakar nayi repository banao\n2. Repo kholkar **+ File jodo** se apna code daalo\n3. File par tap karke code dekho, Copy ya Download karo\n4. Sab kuch isi phone/browser mein **save** rehta hai\n\n`All the best!`" },
         { name: "app.js", updated: now, content: "// Mera pehla program\nvar naam = \"Shiva\";\n\nfunction namaste(naam) {\n  if (naam) {\n    return \"Namaste, \" + naam + \"!\";\n  }\n  return \"Namaste!\";\n}\n\nfor (var i = 1; i <= 3; i++) {\n  console.log(namaste(naam), i);\n}" }
       ]},
@@ -259,7 +259,7 @@
     });
     $("fileList").innerHTML = files.map(function (f) {
       return '<div class="filerow" data-file="' + esc(f.name) + '"><span>📄</span><span class="fname"><a href="#">' + esc(f.name) + '</a></span><span class="fmeta">' + (f.content.length / 1024).toFixed(1) + " KB · " + ago(f.updated) + "</span></div>";
-    }).join("") || '<div class="filerow"><span class="fname" style="color:#8b949e">Abhi koi file nahi — "+ File jodo" dabao</span></div>';
+    }).join("") || '<div class="filerow"><span class="fname" style="color:#8b949e">No files yet — "+ File jodo" dabao</span></div>';
     Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (el) {
       el.addEventListener("click", function () { openFile(el.getAttribute("data-file")); });
     });
@@ -292,20 +292,20 @@
     $("descField").style.display = mode === "newRepo" ? "" : "none";
     $("contentField").style.display = mode === "newRepo" ? "none" : "";
     if (mode === "newRepo") {
-      $("formTitle").textContent = "✨ Nayi repository banao";
-      $("nameLabel").textContent = "Repository ka naam *";
-      $("formName").value = ""; $("formName").placeholder = "jaise: mera-project";
-      $("nameHint").textContent = "Sirf a-z, 0-9, - aur _ chalega. Naam hi repo ki pehchan hai.";
+      $("formTitle").textContent = "✨ Create new repository";
+      $("nameLabel").textContent = "Repository name *";
+      $("formName").value = ""; $("formName").placeholder = "e.g. my-project";
+      $("nameHint").textContent = "Only a-z, 0-9, - and _ allowed. The name is the repo's identity.";
       $("formDesc").value = "";
     } else if (mode === "newFile") {
-      $("formTitle").textContent = "📄 Nayi file — " + curRepo.name;
-      $("nameLabel").textContent = "File ka naam *";
+      $("formTitle").textContent = "📄 New file — " + curRepo.name;
+      $("nameLabel").textContent = "File name *";
       $("formName").value = ""; $("formName").placeholder = "jaise: index.html ya script.js";
       $("nameHint").textContent = "Naam ke aakhir mein .html / .js / .css / .md jaisa type zaroor do.";
       $("formContent").value = "";
     } else {
       $("formTitle").textContent = "✏️ File badlo — " + curFile.name;
-      $("nameLabel").textContent = "File ka naam *";
+      $("nameLabel").textContent = "File name *";
       $("formName").value = curFile.name;
       $("nameHint").textContent = "";
       $("formContent").value = curFile.content;
@@ -315,22 +315,22 @@
   function formSave() {
     var name = $("formName").value.trim();
     if (formMode === "newRepo") {
-      if (!/^[a-zA-Z0-9._-]+$/.test(name)) { toast("⚠️ Naam mein sirf a-z, 0-9, - _ . chalega"); return; }
-      if (store.repos.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) { toast("⚠️ Is naam ki repo pehle se hai"); return; }
+      if (!/^[a-zA-Z0-9._-]+$/.test(name)) { toast("⚠️ Name can only have a-z, 0-9, - _ ."); return; }
+      if (store.repos.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) { toast("⚠️ A repo with this name already exists"); return; }
       var now = Date.now();
       var r = { id: "r" + now, name: name, desc: $("formDesc").value.trim(), star: false, updated: now, files: [
-        { name: "README.md", updated: now, content: "# " + name + "\n\n" + ($("formDesc").value.trim() || "Meri nayi repository.") }
+        { name: "README.md", updated: now, content: "# " + name + "\n\n" + ($("formDesc").value.trim() || "My new repository.") }
       ]};
       store.repos.push(r); save(); toast("✅ Repo ban gayi: " + name); openRepo(r.id);
     } else if (formMode === "newFile") {
       if (!name || name.indexOf("/") !== -1) { toast("⚠️ File ka sahi naam do"); return; }
-      if (curRepo.files.some(function (f) { return f.name === name; })) { toast("⚠️ Is naam ki file pehle se hai"); return; }
+      if (curRepo.files.some(function (f) { return f.name === name; })) { toast("⚠️ A file with this name already exists"); return; }
       curRepo.files.push({ name: name, content: $("formContent").value, updated: Date.now() });
-      curRepo.updated = Date.now(); save(); toast("✅ File save ho gayi"); openRepo(curRepo.id);
+      curRepo.updated = Date.now(); save(); toast("✅ File saved"); openRepo(curRepo.id);
     } else {
       if (!name || name.indexOf("/") !== -1) { toast("⚠️ File ka sahi naam do"); return; }
       curFile.name = name; curFile.content = $("formContent").value; curFile.updated = Date.now();
-      curRepo.updated = Date.now(); save(); toast("✅ Badlav save ho gaya"); openFile(name);
+      curRepo.updated = Date.now(); save(); toast("✅ Changes saved"); openFile(name);
     }
   }
   $("topNewBtn").addEventListener("click", function () { openForm("newRepo"); });
@@ -349,21 +349,21 @@
   $("crumbRepo2").addEventListener("click", function (e) { e.preventDefault(); if (curRepo) openRepo(curRepo.id); });
   $("deleteRepoBtn").addEventListener("click", function () {
     if (!curRepo) return;
-    if (confirm("Pakka? '" + curRepo.name + "' repo aur uski saari files delete ho jayengi.")) {
+    if (confirm("Pakka? '" + curRepo.name + "' repo and all its files will be deleted.")) {
       store.repos = store.repos.filter(function (r) { return r.id !== curRepo.id; });
-      save(); curRepo = null; toast("🗑 Repo delete ho gayi"); renderHome(); show("viewHome");
+      save(); curRepo = null; toast("🗑 Repo deleted"); renderHome(); show("viewHome");
     }
   });
   $("deleteFileBtn").addEventListener("click", function () {
     if (!curRepo || !curFile) return;
     if (confirm("Pakka? '" + curFile.name + "' file delete ho jayegi.")) {
       curRepo.files = curRepo.files.filter(function (f) { return f.name !== curFile.name; });
-      curRepo.updated = Date.now(); save(); toast("🗑 File delete ho gayi"); openRepo(curRepo.id);
+      curRepo.updated = Date.now(); save(); toast("🗑 File deleted"); openRepo(curRepo.id);
     }
   });
   $("copyFileBtn").addEventListener("click", function () {
     if (!curFile) return;
-    function done() { toast("📋 Code copy ho gaya"); }
+    function done() { toast("📋 Code copied"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(curFile.content).then(done, done);
     else {
       var ta = document.createElement("textarea"); ta.value = curFile.content; document.body.appendChild(ta);
@@ -377,38 +377,38 @@
   });
   $("liveFileBtn").addEventListener("click", function () {
     if (!curRepo || !curFile) return;
-    if (curFile.content.length > 190000) { toast("⚠️ File bahut badi hai — live limit ~200 KB hai"); return; }
+    if (curFile.content.length > 190000) { toast("⚠️ File too large — live limit is ~200 KB"); return; }
     var code = "";
     try { code = localStorage.getItem("minihub_code") || ""; } catch (e) {}
     if (!code) {
-      code = window.prompt("Apna admin code dalo (wahi jo Orders/Reels mein use hota hai):", "") || "";
+      code = window.prompt("Enter your admin code (same as Orders/Reels):", "") || "";
       if (!code) return;
     }
     var title = curFile.name.toLowerCase() === "index.html" ? curRepo.name : curFile.name.replace(/\.[^.]+$/, "");
     var btn = $("liveFileBtn");
-    btn.disabled = true; btn.textContent = "⏳ Live ho rahi hai…";
+    btn.disabled = true; btn.textContent = "⏳ Going live…";
     fetch("/api/publish-site", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code, title: title, html: curFile.content, css: "", js: "" }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        btn.disabled = false; btn.textContent = "🌐 Live karo";
+        btn.disabled = false; btn.textContent = "🌐 Go Live";
         if (j && j.ok && j.url) {
           try { localStorage.setItem("minihub_code", code); } catch (e) {}
           $("liveUrl").textContent = j.url; $("liveUrl").href = j.url;
           $("liveResult").classList.remove("hidden");
-          toast(j.updated ? "✅ Website update ho gayi!" : "✅ Website LIVE ho gayi!");
+          toast(j.updated ? "✅ Website updated!" : "✅ Website is LIVE!");
         } else {
           try { localStorage.removeItem("minihub_code"); } catch (e) {}
-          toast("⚠️ " + ((j && j.error) || "Live nahi hua — code galat ho sakta hai"));
+          toast("⚠️ " + ((j && j.error) || "Could not go live — code may be wrong"));
         }
       })
       .catch(function () {
-        btn.disabled = false; btn.textContent = "🌐 Live karo";
-        toast("⚠️ Net slow hai — dobara try karo");
+        btn.disabled = false; btn.textContent = "🌐 Go Live";
+        toast("⚠️ Net is slow — try again");
       });
   });
   $("copyLiveBtn").addEventListener("click", function () {
     var url = $("liveUrl").textContent;
-    function done() { toast("📋 Link copy ho gaya"); }
+    function done() { toast("📋 Link copied"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, done);
     else done();
   });
@@ -418,7 +418,7 @@
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = curFile.name; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    toast("⬇ Download ho rahi hai: " + curFile.name);
+    toast("⬇ Downloading: " + curFile.name);
   });
 
   load();
