@@ -1867,6 +1867,14 @@
       .rv-mention-row button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #cfe6fb;background:#eef6ff;color:#1e6fb8;font-weight:700;cursor:pointer;font-family:inherit}
       .rv-mention{color:#1e6fb8;font-weight:800}
       .rv-chat-tool.reacted{background:#fff3e0;border-color:#ffcc80}
+      /* sync 357: simple bubble — fit-content, actions tap par */
+      .rv-chat-bubble{width:fit-content;max-width:78%;padding:9px 13px 7px;border-radius:18px;font-size:16px;cursor:pointer}
+      .rv-chat-replies .rv-chat-bubble{max-width:88%}
+      .rv-chat-when{font-size:11px;margin-top:3px}
+      .rv-chat-tools{display:none;gap:6px;margin-top:8px}
+      .rv-chat-row.open .rv-chat-tools{display:flex}
+      .rv-chat-row.open .rv-chat-bubble{max-width:92%}
+      .rv-chat-tool{min-height:32px;padding:0 12px;font-size:13px;gap:5px;box-shadow:none}
       .rv-report-badge{font-size:12px;font-weight:800;color:#c62828;margin-bottom:4px}
       
 
@@ -12650,7 +12658,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
           var when = document.createElement("div");
           when.className = "rv-chat-when";
-          when.textContent = rvRelTime(c.created_at) + (c.edited ? " · edited" : "");
+          var metaBits = [];
+          if (+c.likes > 0) metaBits.push("❤️ " + rvFmtCount(+c.likes));
+          RV_REACTIONS.forEach(function(pair){ var rc = +c["react_" + pair[0]] || 0; if (rc > 0) metaBits.push(pair[1] + " " + rvFmtCount(rc)); });
+          when.textContent = rvRelTime(c.created_at) + (c.edited ? " · edited" : "") + (metaBits.length ? "  " + metaBits.join(" ") : "");
           bubble.appendChild(when);
           var tools = document.createElement("div");
           tools.className = "rv-chat-tools";
@@ -12728,6 +12739,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             tools.appendChild(del);
           }
           bubble.appendChild(tools);
+          bubble.title = "Tap for options";
+          bubble.addEventListener("click", function(ev){
+            if (ev.target.closest && ev.target.closest("button,a,img,input,textarea")) return;
+            var wasOpen = row.classList.contains("open");
+            document.querySelectorAll(".rv-chat-row.open").forEach(function(r){ r.classList.remove("open"); });
+            if (!wasOpen) row.classList.add("open");
+          });
           row.appendChild(rvMakeAvatar(c, mine, mine ? rvCommenterName() : displayName));
           row.appendChild(bubble);
           return row;
