@@ -1786,6 +1786,16 @@
       .rv-chat-close{margin-left:auto;margin-top:6px;width:44px;height:44px;border-radius:50%;background:#f1f1f1;color:#111;font-size:20px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
       #rvCommentsList.rv-chat-list{flex:1;max-height:none;overflow-y:auto;padding:16px 14px 10px;background:#fff;scrollbar-width:none;display:block;margin:0}
       #rvCommentsList.rv-chat-list::-webkit-scrollbar{display:none}
+      /* sync 359: typing patti — teen dot lehar, demo jaisi */
+      .rv-typing-strip{flex:0 0 auto;display:none;align-items:center;gap:10px;padding:6px 16px 2px;background:#fff}
+      .rv-typing-strip.show{display:flex}
+      .rv-typing-dots{display:flex;align-items:center;gap:5px;background:#f0f0f2;border-radius:99px;padding:11px 14px}
+      .rv-typing-dots i{width:9px;height:9px;border-radius:50%;background:#6e6e76;display:block;animation:rvTypingWave 1.2s ease-in-out infinite}
+      .rv-typing-dots i:nth-child(2){animation-delay:.15s}
+      .rv-typing-dots i:nth-child(3){animation-delay:.3s}
+      @keyframes rvTypingWave{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}
+      .rv-typing-text{font-size:15px;color:#6b6b72;font-weight:600}
+      @media (prefers-reduced-motion: reduce){.rv-typing-dots i{animation:none;opacity:.8}}
       .rv-chat-row{display:flex;margin:0 0 14px}
       .rv-chat-row.mine{justify-content:flex-end}
       .rv-chat-bubble{max-width:86%;border-radius:26px;padding:14px 18px 12px;font-size:17px;line-height:1.45;word-wrap:break-word;overflow-wrap:anywhere}
@@ -2567,6 +2577,7 @@
             <button class="rv-reported-btn" id="rvReportedBtn" type="button">🚩 Reported</button>
           </div>
           <div class="rv-comments-list rv-chat-list" id="rvCommentsList"></div>
+          <div class="rv-typing-strip" id="rvCommentTyping"><span class="rv-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="rv-typing-text" id="rvCommentTypingText" aria-live="polite"></span></div>
           <div class="rv-mention-row" id="rvMentionRow" aria-label="Mention suggestions"></div>
           <div class="rv-plus-menu" id="rvPlusMenu" aria-label="More options">
             <button id="rvPhotoBtn" type="button" aria-label="Send a photo">📷 Photo</button>
@@ -2606,6 +2617,7 @@
               <div class="rv-chat-head-who" id="rvChatHeadWho"></div>
             </div>
             <div class="rv-chat-messages" id="rvChatList"></div>
+            <div class="rv-typing-strip" id="rvChatTyping"><span class="rv-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="rv-typing-text" id="rvChatTypingText" aria-live="polite"></span></div>
             <form class="rv-chat-composer" id="rvChatForm">
               <input id="rvChatText" type="text" placeholder="Write a message..." aria-label="Write a message" maxlength="500" autocomplete="off">
               <button class="rv-send-btn ready" type="submit" aria-label="Send message">
@@ -12578,6 +12590,77 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
         });
       }
+      /* ---- sync 359: typing patti (teen dot lehar) ----
+         Comment me ginti, dost chat me dost ka naam. Signal
+         throttled (3s me ek), poll sirf khuli sheet/chat par
+         (2.5s), server par 7s me purana — rukne par gayab.
+         Apni typing khud ko nahi dikhti (server ginti se
+         apna hash hata deta hai); guest bhi ginti me hai. */
+      var rvTypingPoll = null;
+      var rvTypingSentAt = { comment:0, chat:0 };
+      var rvTypingOn = { comment:false, chat:false };
+      var rvTypingBusy = { comment:false, chat:false };
+      var rvTypingQueued = { comment:undefined, chat:undefined };
+      function rvTypingPayload(kind, on){
+        var p = { token: rvCommentToken(), kind: kind };
+        if (kind === "comment") p.key = rvCommentsKey;
+        else p.with = rvChatWith ? rvChatWith.id : null;
+        if (on === true || on === false) p.on = on;
+        return p;
+      }
+      function rvTypingPaint(kind, n){
+        var strip = document.getElementById(kind === "comment" ? "rvCommentTyping" : "rvChatTyping");
+        var text = document.getElementById(kind === "comment" ? "rvCommentTypingText" : "rvChatTypingText");
+        if (!strip || !text) return;
+        if (!n){ strip.classList.remove("show"); text.textContent = ""; return; }
+        text.textContent = kind === "comment"
+          ? (n === 1 ? "1 person is typing..." : n + " people are typing...")
+          : ((rvChatWith && rvChatWith.name ? rvChatWith.name : "Friend") + " is typing...");
+        strip.classList.add("show");
+      }
+      function rvTypingCall(kind, on){
+        if (kind === "comment" && (!rvCommentsKey || !rvIsGlobalKey(rvCommentsKey))) return;
+        if (kind === "chat" && !rvChatWith) return;
+        /* ek samay par ek hi call: der se aaya jawab patti ko
+           peeche na le jaye; beech me aaya on/off signal
+           jawab ke turant baad bhej diya jata hai */
+        if (rvTypingBusy[kind]){
+          if (on === true || on === false) rvTypingQueued[kind] = on;
+          return;
+        }
+        rvTypingBusy[kind] = true;
+        rvCommentApi("typing", rvTypingPayload(kind, on)).then(function(out){
+          if (out.data && out.data.ok) rvTypingPaint(kind, out.data.typing || 0);
+        }).catch(function(){}).then(function(){
+          rvTypingBusy[kind] = false;
+          var q = rvTypingQueued[kind];
+          rvTypingQueued[kind] = undefined;
+          if (q === true || q === false) rvTypingCall(kind, q);
+        });
+      }
+      function rvTypingInput(kind, hasText){
+        if (!hasText){ rvTypingStop(kind); return; }
+        var now = Date.now();
+        if (rvTypingOn[kind] && now - rvTypingSentAt[kind] < 3000) return;
+        rvTypingOn[kind] = true;
+        rvTypingSentAt[kind] = now;
+        rvTypingCall(kind, true);
+      }
+      function rvTypingStop(kind){
+        if (!rvTypingOn[kind]) return;
+        rvTypingOn[kind] = false;
+        rvTypingSentAt[kind] = 0;
+        rvTypingCall(kind, false);
+      }
+      function rvTypingPollTick(){
+        if (rvCommentsModal.classList.contains("open") && rvCommentsKey) rvTypingCall("comment");
+        if (rvChatWith) rvTypingCall("chat");
+      }
+      function rvTypingPollSync(){
+        var need = rvCommentsModal.classList.contains("open") || !!rvChatWith;
+        if (need && !rvTypingPoll) rvTypingPoll = setInterval(rvTypingPollTick, 2500);
+        if (!need && rvTypingPoll){ clearInterval(rvTypingPoll); rvTypingPoll = null; }
+      }
       /* ---- sync 358: comment box se dosti ----
          Naam/photo par tap = profile sheet, wahan se friend
          request. Identity wahi device token (fgCommentTokenV1),
@@ -12900,9 +12983,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvFriendSync().then(rvRenderFriends);
       }
       function rvCloseChat(){
+        rvTypingStop("chat");
+        rvTypingPaint("chat", 0);
         var p = document.getElementById("rvChatPanel");
         if (p) p.classList.remove("open");
         rvChatWith = null;
+        rvTypingPollSync();
         if (rvChatPoll){ clearInterval(rvChatPoll); rvChatPoll = null; }
       }
       function rvRenderChatMessages(messages){
@@ -12961,6 +13047,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         mid.appendChild(st);
         head.appendChild(mid);
         p.classList.add("open");
+        rvTypingPollSync(); rvTypingCall("chat");
         rvLoadChat();
         if (rvChatPoll) clearInterval(rvChatPoll);
         rvChatPoll = setInterval(rvLoadChat, 4000);
@@ -12978,6 +13065,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (tf) tf.addEventListener("click", function(){ rvFriendsTab = "friends"; rvRenderFriends(); });
         var cc = document.getElementById("rvChatClose");
         if (cc) cc.addEventListener("click", rvCloseChat);
+        var chatInput = document.getElementById("rvChatText");
+        if (chatInput) chatInput.addEventListener("input", function(){
+          rvTypingInput("chat", !!chatInput.value.trim());
+        });
         var form = document.getElementById("rvChatForm");
         if (form) form.addEventListener("submit", function(ev){
           ev.preventDefault();
@@ -12985,6 +13076,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var text = input.value.trim();
           if (!text || !rvChatWith) return;
           input.value = "";
+          rvTypingStop("chat");
           rvCommentApi("friend-send", rvFriendPayload({ to: rvChatWith.id, text: text }))
             .then(function(out){
               if (out.data && out.data.ok) rvLoadChat();
@@ -13587,11 +13679,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var sb = document.getElementById("rvCommentSearch");
         if (sb) sb.value = "";
         rvCommentsModal.classList.add("open");
+        rvTypingPollSync(); rvTypingCall("comment");
         rvLoadComments();
         rvFriendSync();
       }
       function rvCloseComments(){
+        rvTypingStop("comment");
+        rvTypingPaint("comment", 0);
         rvCommentsModal.classList.remove("open");
+        rvTypingPollSync();
         rvCommentsKey = null;
         rvSetReply(null);
         rvSetPendingPhoto(null);
@@ -13634,6 +13730,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         });
         var sendBtn = document.getElementById("rvSendBtn");
         rvCommentText.addEventListener("input", function(){
+          rvTypingInput("comment", !!rvCommentText.value.trim());
           sendBtn.classList.toggle("ready", !!rvCommentText.value.trim() || !!rvPendingPhoto);
           rvCommentText.style.height = "auto";
           rvCommentText.style.height = Math.min(120, rvCommentText.scrollHeight) + "px";
@@ -13763,6 +13860,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var name = rvCommenterName();
         var text = rvCommentText.value.trim();
         var photo = rvPendingPhoto;
+        rvTypingStop("comment");
         if (rvEditing){
           if (!text){ rvCancelEdit(); return; }
           if (text.length > 300){ rvCommentMsg("Comment is too long (300 characters max)."); return; }
