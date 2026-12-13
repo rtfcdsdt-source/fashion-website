@@ -17,6 +17,10 @@
 // ?action=delete-comment (POST) {code|token,id} = admin, or the
 //   posting phone (its device token, stored only as a sha256
 //   hash), deletes a comment and its replies.
+// sync 355: comment {sticker?,voice?{data,mime,dur}}; edit-comment
+//   {token,id,text}; comment-react {id,reaction,delta};
+//   report-comment {id}; reported-comments {code} admin list;
+//   clear-report {code,id} admin dismisses a report.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -128,6 +132,29 @@ function decodePhoto(photo) {
     (mime === "image/webp" && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP");
   return ok ? { data: photo.data, mime } : null;
 }
+// A voice comment arrives as base64 audio; accept only real
+// webm/opus (EBML), mp4/m4a (ftyp), ogg or mp3 bytes, ~300KB cap
+// (30s at low bitrate stays well under this).
+function decodeVoice(voice) {
+  if (!voice || typeof voice.data !== "string") return null;
+  const mime = String(voice.mime || "").split(";")[0].trim();
+  if (["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/x-m4a"].indexOf(mime) < 0) return null;
+  if (voice.data.length < 100 || voice.data.length > 420000) return null;
+  let buf;
+  try { buf = Buffer.from(voice.data, "base64"); } catch (e) { return null; }
+  if (!buf.length || buf.length > 310000) return null;
+  const ok =
+    (mime === "audio/webm" && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) ||
+    ((mime === "audio/mp4" || mime === "audio/x-m4a") && buf.toString("ascii", 4, 8) === "ftyp") ||
+    (mime === "audio/ogg" && buf.toString("ascii", 0, 4) === "OggS") ||
+    (mime === "audio/mpeg" && ((buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0) || buf.toString("ascii", 0, 3) === "ID3"));
+  if (!ok) return null;
+  let dur = parseInt(voice.dur, 10) || 0;
+  if (dur < 0) dur = 0;
+  if (dur > 30) dur = 30;
+  return { data: voice.data, mime: mime === "audio/x-m4a" ? "audio/mp4" : mime, dur };
+}
+const STICKERS = ["😂","❤️","🔥","👍","👏","😍","🙏","🎉","😢","😮","💯","🥳","😎","🤔","😴","🥰","😡","🤣","👌","💪","🌹","⭐","🎂","🚀"];
 async function storePhoto(connString, photo) {
   await neonQuery(connString,
     "CREATE TABLE IF NOT EXISTS photos (id SERIAL PRIMARY KEY, data TEXT NOT NULL, mime TEXT NOT NULL DEFAULT 'image/jpeg', created_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
@@ -193,6 +220,16 @@ module.exports = async (req, res) => {
       "photo_url TEXT",
       "avatar_url TEXT",
       "owner_hash TEXT",
+      // sync 355: sticker, voice, edit mark, reactions, reports
+      "sticker TEXT",
+      "voice_url TEXT",
+      "voice_dur INT NOT NULL DEFAULT 0",
+      "edited BOOLEAN NOT NULL DEFAULT false",
+      "react_love BIGINT NOT NULL DEFAULT 0",
+      "react_laugh BIGINT NOT NULL DEFAULT 0",
+      "react_like BIGINT NOT NULL DEFAULT 0",
+      "react_wow BIGINT NOT NULL DEFAULT 0",
+      "reports BIGINT NOT NULL DEFAULT 0",
     ]) {
       await neonQuery(connString,
         "ALTER TABLE reel_comments ADD COLUMN IF NOT EXISTS " + col, []);
@@ -247,7 +284,7 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "SELECT id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url FROM reel_comments WHERE video_key = $1 ORDER BY pinned DESC, id ASC LIMIT 500",
+        "SELECT id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url, sticker, voice_url, voice_dur, edited, react_love, react_laugh, react_like, react_wow, reports FROM reel_comments WHERE video_key = $1 ORDER BY pinned DESC, id ASC LIMIT 500",
         [keyParam]
       );
       send(res, 200, { ok: true, comments: rows });
@@ -291,8 +328,14 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_photo" });
         return;
       }
+      const voice = body && body.voice ? decodeVoice(body.voice) : null;
+      if (body && body.voice && !voice) {
+        send(res, 400, { ok: false, error: "bad_voice" });
+        return;
+      }
+      const sticker = body && STICKERS.indexOf(body.sticker) >= 0 ? body.sticker : null;
       if (!isGlobalKey(body && body.key) || name.length < 1 || name.length > 40 ||
-          text.length > 300 || (text.length < 1 && !photo)) {
+          text.length > 300 || (text.length < 1 && !photo && !voice && !sticker)) {
         send(res, 400, { ok: false, error: "bad_comment" });
         return;
       }
@@ -306,6 +349,8 @@ module.exports = async (req, res) => {
       }
       let photoUrl = null;
       if (photo) photoUrl = await storePhoto(connString, photo);
+      let voiceUrl = null;
+      if (voice) voiceUrl = await storePhoto(connString, voice);
       let avatarUrl = isSafePhotoUrl(body.avatar_url) ? body.avatar_url : null;
       if (!avatarUrl && body.avatar) {
         const av = decodePhoto(body.avatar);
@@ -313,8 +358,8 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "INSERT INTO reel_comments (video_key, name, text, parent_id, photo_url, avatar_url, owner_hash) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url",
-        [body.key, name, text, parentId, photoUrl, avatarUrl, tokenHash(body.token) || null]
+        "INSERT INTO reel_comments (video_key, name, text, parent_id, photo_url, avatar_url, owner_hash, sticker, voice_url, voice_dur) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, name, text, created_at, parent_id, likes, pinned, photo_url, avatar_url, sticker, voice_url, voice_dur, edited, react_love, react_laugh, react_like, react_wow, reports",
+        [body.key, name, text, parentId, photoUrl, avatarUrl, tokenHash(body.token) || null, sticker, voiceUrl, voice ? voice.dur : 0]
       );
       send(res, 200, { ok: true, comment: rows[0] || null });
       return;
@@ -336,6 +381,93 @@ module.exports = async (req, res) => {
         return;
       }
       send(res, 200, { ok: true, id: rows[0].id, likes: Number(rows[0].likes) || 0 });
+      return;
+    }
+
+    if (req.method === "POST" && action === "edit-comment") {
+      const body = await readBody(req);
+      const id = parseInt(body && body.id, 10);
+      const text = body && typeof body.text === "string" ? body.text.trim() : "";
+      if (!id || text.length < 1 || text.length > 300) {
+        send(res, 400, { ok: false, error: "bad_edit" });
+        return;
+      }
+      const hash = tokenHash(body.token);
+      if (!hash) {
+        send(res, 401, { ok: false, error: "bad_code" });
+        return;
+      }
+      const rows = await neonQuery(connString,
+        "UPDATE reel_comments SET text = $2, edited = true WHERE id = $1 AND owner_hash = $3 RETURNING id, text, edited",
+        [id, text, hash]);
+      if (!rows[0]) {
+        send(res, 403, { ok: false, error: "not_owner" });
+        return;
+      }
+      send(res, 200, { ok: true, comment: rows[0] });
+      return;
+    }
+
+    if (req.method === "POST" && action === "comment-react") {
+      const body = await readBody(req);
+      const id = parseInt(body && body.id, 10);
+      const colMap = { love: "react_love", laugh: "react_laugh", like: "react_like", wow: "react_wow" };
+      const col = body && colMap[body.reaction];
+      const delta = body && body.delta === -1 ? -1 : body && body.delta === 1 ? 1 : 0;
+      if (!id || !col || !delta) {
+        send(res, 400, { ok: false, error: "bad_reaction" });
+        return;
+      }
+      const rows = await neonQuery(connString,
+        "UPDATE reel_comments SET " + col + " = GREATEST(0, " + col + " + $2) WHERE id = $1 RETURNING id, react_love, react_laugh, react_like, react_wow",
+        [id, delta]);
+      if (!rows[0]) {
+        send(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      send(res, 200, { ok: true, comment: rows[0] });
+      return;
+    }
+
+    if (req.method === "POST" && action === "report-comment") {
+      const body = await readBody(req);
+      const id = parseInt(body && body.id, 10);
+      if (!id) {
+        send(res, 400, { ok: false, error: "bad_id" });
+        return;
+      }
+      const rows = await neonQuery(connString,
+        "UPDATE reel_comments SET reports = reports + 1 WHERE id = $1 RETURNING id, reports",
+        [id]);
+      if (!rows[0]) {
+        send(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      send(res, 200, { ok: true, id: rows[0].id, reports: Number(rows[0].reports) || 0 });
+      return;
+    }
+
+    if (req.method === "POST" && action === "reported-comments") {
+      const body = await readBody(req);
+      if (!checkAdmin(req, res, body)) return;
+      const rows = await neonQuery(connString,
+        "SELECT id, video_key, name, text, created_at, reports FROM reel_comments WHERE reports > 0 ORDER BY reports DESC, id DESC LIMIT 200",
+        []);
+      send(res, 200, { ok: true, comments: rows });
+      return;
+    }
+
+    if (req.method === "POST" && action === "clear-report") {
+      const body = await readBody(req);
+      if (!checkAdmin(req, res, body)) return;
+      const id = parseInt(body.id, 10);
+      if (!id) {
+        send(res, 400, { ok: false, error: "bad_id" });
+        return;
+      }
+      await neonQuery(connString,
+        "UPDATE reel_comments SET reports = 0 WHERE id = $1", [id]);
+      send(res, 200, { ok: true });
       return;
     }
 
