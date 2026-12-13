@@ -1876,6 +1876,50 @@
       .rv-chat-row.open .rv-chat-bubble{max-width:92%}
       .rv-chat-tool{min-height:32px;padding:0 12px;font-size:13px;gap:5px;box-shadow:none}
       .rv-report-badge{font-size:12px;font-weight:800;color:#c62828;margin-bottom:4px}
+
+      /* sync 358: comment box se dosti — profile, dost, chat */
+      .rv-friends-btn{position:relative;flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:#f1f1f1;color:#111;font-size:20px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:6px}
+      .rv-friends-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#e7000c;color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center}
+      .rv-friends-badge.show{display:flex}
+      .rv-chat-who.tappable{cursor:pointer}
+      .rv-chat-avatar{position:relative}
+      .rv-chat-avatar.tappable{cursor:pointer}
+      .rv-online-dot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#2ecc40;border:2px solid #fff}
+      .rv-friend-pill{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:#e6f7e9;color:#1a7f37;font-size:11px;font-weight:800;vertical-align:middle}
+      .rv-friend-pill.big{margin:8px 0 0;font-size:13px;padding:5px 14px}
+      .rv-profile-sheet{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
+      .rv-profile-sheet.open{display:flex}
+      .rv-profile-box{position:relative;width:100%;background:#fff;border-radius:26px 26px 0 0;padding:26px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;box-shadow:0 -10px 34px rgba(0,0,0,.3)}
+      .rv-profile-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:#f1f1f1;color:#111;font-size:17px;cursor:pointer}
+      .rv-friend-avatar{position:relative;flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;overflow:visible;background:#888}
+      .rv-friend-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+      .rv-friend-avatar.big{width:88px;height:88px;font-size:36px;margin:0 auto}
+      .rv-friend-avatar.big .rv-online-dot{width:18px;height:18px}
+      .rv-profile-name{font-size:21px;font-weight:800;color:#111;margin-top:12px;overflow-wrap:anywhere}
+      .rv-profile-status{font-size:14px;color:#666;margin-top:4px}
+      .rv-profile-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+      .rv-profile-btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid #e3e3e3;background:#fff;color:#111;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+      .rv-profile-btn.primary{background:#1e88e5;border-color:#1e88e5;color:#fff}
+      .rv-profile-btn.small{min-height:42px;padding:0 16px;font-size:14px}
+      .rv-friends-panel,.rv-chat-panel{position:absolute;inset:0;z-index:5;background:#fff;display:none;flex-direction:column}
+      .rv-friends-panel.open,.rv-chat-panel.open{display:flex}
+      .rv-friends-top,.rv-chat-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid #eee}
+      .rv-friends-top h3{margin:0;font-size:19px;font-weight:800;color:#111}
+      .rv-friends-close,.rv-chat-back{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#f1f1f1;color:#111;font-size:19px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+      .rv-chat-back{margin-left:0}
+      .rv-friends-tabs{flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid #eee}
+      .rv-friends-tabs button{flex:1;min-height:44px;border-radius:999px;border:1px solid #e3e3e3;background:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;color:#111}
+      .rv-friends-tabs button.on{background:#1e88e5;border-color:#1e88e5;color:#fff}
+      .rv-friends-list{flex:1;overflow-y:auto;padding:12px 14px}
+      .rv-friends-head{font-size:13px;font-weight:800;color:#888;margin:14px 2px 8px;text-transform:uppercase;letter-spacing:.04em}
+      .rv-friend-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #f3f3f3}
+      .rv-friend-mid{flex:1;min-width:0}
+      .rv-friend-name{font-weight:800;font-size:16px;color:#111;overflow-wrap:anywhere}
+      .rv-friend-status{font-size:13px;color:#777;margin-top:2px}
+      .rv-chat-head-who{display:flex;align-items:center;gap:10px;min-width:0}
+      .rv-chat-messages{flex:1;overflow-y:auto;padding:16px 14px 10px}
+      .rv-chat-composer{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee;background:#fff}
+      .rv-chat-composer input{flex:1;min-width:0;height:52px;border-radius:999px;border:0;background:#f1f1f1;padding:0 18px;font:inherit;font-size:16px;color:#111;outline:none}
       
 
       /* the logo's home is just UNDER the pinned top bar at
@@ -2512,6 +2556,7 @@
           <div class="rv-chat-head">
             <h2>Comments</h2>
             <span class="rv-chat-count" id="rvCommentsCount"></span>
+            <button class="rv-friends-btn" id="rvFriendsBtn" type="button" aria-label="Friends and requests" title="Friends">👥<span class="rv-friends-badge" id="rvFriendsBadge"></span></button>
             <button class="rv-head-avatar" id="rvHeadAvatar" type="button" aria-label="Set your profile photo" title="Your photo"></button>
             <button class="rv-chat-close" id="rvCommentsClose" type="button" aria-label="Close comments">✕</button>
           </div>
@@ -2547,6 +2592,30 @@
               <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
             </button>
           </form>
+          <div class="rv-friends-panel" id="rvFriendsPanel" role="dialog" aria-label="Friends">
+            <div class="rv-friends-top"><h3>Friends</h3><button class="rv-friends-close" id="rvFriendsClose" type="button" aria-label="Close friends">✕</button></div>
+            <div class="rv-friends-tabs">
+              <button id="rvTabRequests" type="button">Requests</button>
+              <button id="rvTabFriends" type="button">Friends</button>
+            </div>
+            <div class="rv-friends-list" id="rvFriendsList"></div>
+          </div>
+          <div class="rv-chat-panel" id="rvChatPanel" role="dialog" aria-label="Chat with friend">
+            <div class="rv-chat-top">
+              <button class="rv-chat-back" id="rvChatClose" type="button" aria-label="Back">←</button>
+              <div class="rv-chat-head-who" id="rvChatHeadWho"></div>
+            </div>
+            <div class="rv-chat-messages" id="rvChatList"></div>
+            <form class="rv-chat-composer" id="rvChatForm">
+              <input id="rvChatText" type="text" placeholder="Write a message..." aria-label="Write a message" maxlength="500" autocomplete="off">
+              <button class="rv-send-btn ready" type="submit" aria-label="Send message">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
+              </button>
+            </form>
+          </div>
+          <div class="rv-profile-sheet" id="rvProfileSheet" role="dialog" aria-label="Profile">
+            <div class="rv-profile-box" id="rvProfileBox"></div>
+          </div>
         </section>
       </div>
       <div class="rv-photo-lightbox" id="rvPhotoLightbox" role="dialog" aria-label="Photo"><img id="rvPhotoLightboxImg" alt="Comment photo"></div>
@@ -12509,6 +12578,427 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
         });
       }
+      /* ---- sync 358: comment box se dosti ----
+         Naam/photo par tap = profile sheet, wahan se friend
+         request. Identity wahi device token (fgCommentTokenV1),
+         profile naam/photo comment wala hi. English UI. */
+      var rvFriendState = null; /* {me,friends,incoming,outgoing} */
+      var rvChatWith = null;    /* user object */
+      var rvChatPoll = null;
+      var rvProfileUser = null;
+      var rvFriendSeq = 0, rvFriendAppliedSeq = 0; /* purana jawab naye state ko na kuchle */
+      function rvFriendIds(){
+        var ids = {};
+        if (rvFriendState) (rvFriendState.friends || []).forEach(function(u){ ids[String(u.id)] = 1; });
+        return ids;
+      }
+      function rvFriendPayload(extra){
+        var p = { token: rvCommentToken(), name: rvCommenterName() };
+        var url = "";
+        try{ url = window.localStorage.getItem(RV_CAVATAR_URL_KEY) || ""; }catch(e){}
+        if (url) p.avatar_url = url;
+        else {
+          var avData = "";
+          try{ avData = window.localStorage.getItem(RV_CAVATAR_KEY) || ""; }catch(e){}
+          if (avData.indexOf("data:image/jpeg;base64,") === 0){
+            p.avatar = { data: avData.split(",")[1], mime: "image/jpeg" };
+          }
+        }
+        if (extra) for (var k in extra) p[k] = extra[k];
+        return p;
+      }
+      function rvPaintFriendBadge(){
+        var badge = document.getElementById("rvFriendsBadge");
+        if (!badge) return;
+        var n = rvFriendState ? (rvFriendState.incoming || []).length : 0;
+        badge.textContent = n ? String(n) : "";
+        badge.classList.toggle("show", !!n);
+      }
+      function rvApplyFriendState(data, rerender){
+        if (!data || !data.ok) return;
+        var before = JSON.stringify(Object.keys(rvFriendIds()).sort());
+        if (data.friends) rvFriendState = data;
+        else if (rvFriendState && data.me) rvFriendState.me = data.me;
+        if (data.me && data.me.avatar_url){
+          try{ window.localStorage.setItem(RV_CAVATAR_URL_KEY, data.me.avatar_url); }catch(e){}
+        }
+        rvPaintFriendBadge();
+        var after = JSON.stringify(Object.keys(rvFriendIds()).sort());
+        if (rerender && before !== after && rvCommentsKey) rvRenderComments(rvCommentsCache);
+      }
+      function rvFriendSync(){
+        if (rvCommenterName() === "Guest") return Promise.resolve(null);
+        var seq = ++rvFriendSeq;
+        return rvCommentApi("friend-state", rvFriendPayload()).then(function(out){
+          if (seq < rvFriendAppliedSeq) return out.data;
+          rvFriendAppliedSeq = seq;
+          rvApplyFriendState(out.data, true);
+          return out.data;
+        }).catch(function(){ return null; });
+      }
+      function rvFriendHeartbeat(){
+        if (rvCommenterName() === "Guest" || document.hidden) return;
+        rvCommentApi("friend-heartbeat", rvFriendPayload()).then(function(out){
+          if (out.data && out.data.ok){
+            var known = rvFriendState ? (rvFriendState.incoming || []).length : 0;
+            if ((out.data.incoming_count || 0) !== known) rvFriendSync();
+            else rvApplyFriendState(out.data, false);
+          }
+        }).catch(function(){});
+      }
+      function rvEnsureFriendName(){
+        if (rvCommenterName() !== "Guest") return true;
+        var name = "";
+        try{ name = window.prompt("Write your name for friends:", "") || ""; }catch(e){}
+        name = name.trim().slice(0, 40);
+        if (!name || name === "Guest") return false;
+        try{
+          var prof = JSON.parse(window.localStorage.getItem("fgProfile") || "null") || {};
+          prof.name = name;
+          if (!prof.id) prof.id = name;
+          window.localStorage.setItem("fgProfile", JSON.stringify(prof));
+        }catch(e){}
+        rvPaintHeadAvatar();
+        rvFriendSync();
+        return true;
+      }
+      function rvFriendAvatarEl(u, big){
+        var av = document.createElement("div");
+        av.className = "rv-friend-avatar" + (big ? " big" : "");
+        var src = rvSafePhotoSrc(u && u.avatar_url);
+        if (src){
+          var img = document.createElement("img");
+          img.src = src; img.alt = "";
+          av.appendChild(img);
+        } else {
+          av.style.background = rvAvatarColour(u && u.name);
+          av.textContent = (String((u && u.name) || "G").trim().charAt(0) || "G").toUpperCase();
+        }
+        if (u && u.online){
+          var dot = document.createElement("span");
+          dot.className = "rv-online-dot";
+          av.appendChild(dot);
+        }
+        return av;
+      }
+      function rvRelationOf(userId){
+        if (!rvFriendState) return "unknown";
+        var id = String(userId), i;
+        var f = rvFriendState.friends || [];
+        for (i = 0; i < f.length; i++) if (String(f[i].id) === id) return "friend";
+        var inc = rvFriendState.incoming || [];
+        for (i = 0; i < inc.length; i++) if (String(inc[i].id) === id) return "incoming";
+        var out = rvFriendState.outgoing || [];
+        for (i = 0; i < out.length; i++) if (String(out[i].id) === id) return "outgoing";
+        return "none";
+      }
+      function rvRequestIdOf(userId, listName){
+        var list = (rvFriendState && rvFriendState[listName]) || [];
+        for (var i = 0; i < list.length; i++)
+          if (String(list[i].id) === String(userId)) return list[i].request_id;
+        return null;
+      }
+      function rvFriendAction(action, extra, done){
+        var seq = ++rvFriendSeq;
+        rvCommentApi(action, rvFriendPayload(extra)).then(function(out){
+          if (seq >= rvFriendAppliedSeq) rvFriendAppliedSeq = seq;
+          if (out.data && out.data.ok){
+            rvApplyFriendState(out.data, true);
+            if (done) done(true);
+          } else {
+            rvShowSaved(out.data && out.data.error === "too_many_requests" ?
+              "Too many requests sent — wait a little" : "Could not do that — try again");
+            if (done) done(false);
+          }
+        }).catch(function(){
+          rvShowSaved("Could not do that — try again");
+          if (done) done(false);
+        });
+      }
+      function rvCloseProfile(){
+        var sh = document.getElementById("rvProfileSheet");
+        if (sh) sh.classList.remove("open");
+        rvProfileUser = null;
+      }
+      function rvOpenProfile(u){
+        if (!u || u.id == null) return;
+        rvProfileUser = u;
+        var sh = document.getElementById("rvProfileSheet");
+        var box = document.getElementById("rvProfileBox");
+        if (!sh || !box) return;
+        box.textContent = "";
+        var close = document.createElement("button");
+        close.type = "button"; close.className = "rv-profile-close"; close.textContent = "✕";
+        close.setAttribute("aria-label", "Close profile");
+        close.addEventListener("click", rvCloseProfile);
+        box.appendChild(close);
+        box.appendChild(rvFriendAvatarEl(u, true));
+        var nm = document.createElement("div");
+        nm.className = "rv-profile-name";
+        nm.textContent = u.name || "Guest";
+        box.appendChild(nm);
+        var st = document.createElement("div");
+        st.className = "rv-profile-status";
+        st.textContent = u.online ? "🟢 Online now" : "Offline";
+        box.appendChild(st);
+        var rel = rvRelationOf(u.id);
+        var row = document.createElement("div");
+        row.className = "rv-profile-actions";
+        function actBtn(label, cls, fn){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "rv-profile-btn " + (cls || "");
+          b.textContent = label;
+          b.addEventListener("click", fn);
+          row.appendChild(b);
+          return b;
+        }
+        if (rel === "friend"){
+          var pill = document.createElement("div");
+          pill.className = "rv-friend-pill big";
+          pill.textContent = "Friend ✓";
+          box.appendChild(pill);
+          actBtn("Chat", "primary", function(){ rvCloseProfile(); rvOpenChat(u); });
+          actBtn("Remove friend", "", function(){
+            rvFriendAction("friend-remove", { user_id: u.id }, function(ok){
+              if (ok){ rvShowSaved("Friend removed"); rvOpenProfile(u); }
+            });
+          });
+        } else if (rel === "incoming"){
+          actBtn("Accept", "primary", function(){
+            rvFriendAction("friend-respond",
+              { request_id: rvRequestIdOf(u.id, "incoming"), accept: true }, function(ok){
+                if (ok){ rvShowSaved("You are friends now ✓"); rvOpenProfile(u); }
+              });
+          });
+          actBtn("Remove", "", function(){
+            rvFriendAction("friend-respond",
+              { request_id: rvRequestIdOf(u.id, "incoming"), accept: false }, function(ok){
+                if (ok) rvOpenProfile(u);
+              });
+          });
+        } else if (rel === "outgoing"){
+          actBtn("Request sent ✓", "primary", function(){});
+          actBtn("Cancel", "", function(){
+            rvFriendAction("friend-cancel",
+              { request_id: rvRequestIdOf(u.id, "outgoing") }, function(ok){
+                if (ok) rvOpenProfile(u);
+              });
+          });
+        } else {
+          actBtn("Add friend", "primary", function(){
+            if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
+            rvFriendAction("friend-request", { to: u.id }, function(ok){
+              if (ok){
+                rvShowSaved(rvRelationOf(u.id) === "friend" ?
+                  "You are friends now ✓" : "Friend request sent ✓");
+                rvOpenProfile(u);
+              }
+            });
+          });
+        }
+        box.appendChild(row);
+        sh.classList.add("open");
+        if (!rvFriendState && rvCommenterName() !== "Guest"){
+          rvFriendSync().then(function(){
+            if (rvProfileUser && String(rvProfileUser.id) === String(u.id)) rvOpenProfile(u);
+          });
+        }
+      }
+      function rvCloseFriends(){
+        var p = document.getElementById("rvFriendsPanel");
+        if (p) p.classList.remove("open");
+      }
+      function rvFriendRow(u, kind){
+        var row = document.createElement("div");
+        row.className = "rv-friend-row";
+        row.appendChild(rvFriendAvatarEl(u, false));
+        var mid = document.createElement("div");
+        mid.className = "rv-friend-mid";
+        var nm = document.createElement("div");
+        nm.className = "rv-friend-name";
+        nm.textContent = u.name || "Guest";
+        mid.appendChild(nm);
+        var st = document.createElement("div");
+        st.className = "rv-friend-status";
+        st.textContent = u.online ? "🟢 Online now" : "Offline";
+        mid.appendChild(st);
+        row.appendChild(mid);
+        function rowBtn(label, cls, fn){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "rv-profile-btn small " + (cls || "");
+          b.textContent = label;
+          b.addEventListener("click", fn);
+          row.appendChild(b);
+        }
+        if (kind === "incoming"){
+          rowBtn("Accept", "primary", function(){
+            rvFriendAction("friend-respond", { request_id: u.request_id, accept: true },
+              function(ok){ if (ok){ rvShowSaved("You are friends now ✓"); rvRenderFriends(); } });
+          });
+          rowBtn("Remove", "", function(){
+            rvFriendAction("friend-respond", { request_id: u.request_id, accept: false },
+              function(ok){ if (ok) rvRenderFriends(); });
+          });
+        } else if (kind === "outgoing"){
+          rowBtn("Cancel", "", function(){
+            rvFriendAction("friend-cancel", { request_id: u.request_id },
+              function(ok){ if (ok) rvRenderFriends(); });
+          });
+        } else {
+          rowBtn("Chat", "primary", function(){ rvCloseFriends(); rvOpenChat(u); });
+        }
+        return row;
+      }
+      var rvFriendsTab = "requests";
+      function rvRenderFriends(){
+        var list = document.getElementById("rvFriendsList");
+        if (!list) return;
+        document.getElementById("rvTabRequests").classList.toggle("on", rvFriendsTab === "requests");
+        document.getElementById("rvTabFriends").classList.toggle("on", rvFriendsTab === "friends");
+        var inc = rvFriendState ? (rvFriendState.incoming || []) : [];
+        var out = rvFriendState ? (rvFriendState.outgoing || []) : [];
+        var fr = rvFriendState ? (rvFriendState.friends || []) : [];
+        document.getElementById("rvTabRequests").textContent =
+          "Requests" + (inc.length ? " (" + inc.length + ")" : "");
+        document.getElementById("rvTabFriends").textContent =
+          "Friends" + (fr.length ? " (" + fr.length + ")" : "");
+        list.textContent = "";
+        function head(t){
+          var h = document.createElement("div");
+          h.className = "rv-friends-head";
+          h.textContent = t;
+          list.appendChild(h);
+        }
+        function empty(t){
+          var e = document.createElement("p");
+          e.className = "rv-chat-empty";
+          e.textContent = t;
+          list.appendChild(e);
+        }
+        if (rvFriendsTab === "requests"){
+          if (!inc.length && !out.length){
+            empty("No requests yet. Tap a name in the comments to add a friend.");
+          }
+          if (inc.length){
+            head("Requests for you");
+            inc.forEach(function(u){ list.appendChild(rvFriendRow(u, "incoming")); });
+          }
+          if (out.length){
+            head("Requests you sent");
+            out.forEach(function(u){ list.appendChild(rvFriendRow(u, "outgoing")); });
+          }
+        } else {
+          if (!fr.length) empty("No friends yet. Tap a name in the comments to add a friend.");
+          fr.forEach(function(u){ list.appendChild(rvFriendRow(u, "friend")); });
+        }
+      }
+      function rvOpenFriends(){
+        if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
+        var p = document.getElementById("rvFriendsPanel");
+        if (p) p.classList.add("open");
+        rvRenderFriends();
+        rvFriendSync().then(rvRenderFriends);
+      }
+      function rvCloseChat(){
+        var p = document.getElementById("rvChatPanel");
+        if (p) p.classList.remove("open");
+        rvChatWith = null;
+        if (rvChatPoll){ clearInterval(rvChatPoll); rvChatPoll = null; }
+      }
+      function rvRenderChatMessages(messages){
+        var list = document.getElementById("rvChatList");
+        if (!list || !rvFriendState || !rvFriendState.me) return;
+        var myId = String(rvFriendState.me.id);
+        list.textContent = "";
+        if (!messages.length){
+          var e = document.createElement("p");
+          e.className = "rv-chat-empty";
+          e.textContent = "Say hello to your friend.";
+          list.appendChild(e);
+          return;
+        }
+        messages.forEach(function(m){
+          var mine = String(m.from_user) === myId;
+          var row = document.createElement("div");
+          row.className = "rv-chat-row " + (mine ? "mine" : "theirs");
+          var bubble = document.createElement("div");
+          bubble.className = "rv-chat-bubble";
+          var body = document.createElement("div");
+          body.className = "rv-chat-body";
+          body.textContent = m.text || "";
+          bubble.appendChild(body);
+          var when = document.createElement("div");
+          when.className = "rv-chat-when";
+          when.textContent = rvRelTime(m.created_at);
+          bubble.appendChild(when);
+          row.appendChild(bubble);
+          list.appendChild(row);
+        });
+        list.scrollTop = list.scrollHeight;
+      }
+      function rvLoadChat(){
+        if (!rvChatWith) return;
+        rvCommentApi("friend-messages", rvFriendPayload({ with: rvChatWith.id }))
+          .then(function(out){
+            if (out.data && out.data.ok) rvRenderChatMessages(out.data.messages || []);
+          }).catch(function(){});
+      }
+      function rvOpenChat(u){
+        rvChatWith = u;
+        var p = document.getElementById("rvChatPanel");
+        if (!p) return;
+        var head = document.getElementById("rvChatHeadWho");
+        head.textContent = "";
+        head.appendChild(rvFriendAvatarEl(u, false));
+        var mid = document.createElement("div");
+        var nm = document.createElement("div");
+        nm.className = "rv-friend-name";
+        nm.textContent = u.name || "Friend";
+        mid.appendChild(nm);
+        var st = document.createElement("div");
+        st.className = "rv-friend-status";
+        st.textContent = u.online ? "🟢 Online now" : "Offline";
+        mid.appendChild(st);
+        head.appendChild(mid);
+        p.classList.add("open");
+        rvLoadChat();
+        if (rvChatPoll) clearInterval(rvChatPoll);
+        rvChatPoll = setInterval(rvLoadChat, 4000);
+        var input = document.getElementById("rvChatText");
+        if (input) input.focus();
+      }
+      function rvInitFriendship(){
+        var btn = document.getElementById("rvFriendsBtn");
+        if (btn) btn.addEventListener("click", rvOpenFriends);
+        var fc = document.getElementById("rvFriendsClose");
+        if (fc) fc.addEventListener("click", rvCloseFriends);
+        var tr = document.getElementById("rvTabRequests");
+        if (tr) tr.addEventListener("click", function(){ rvFriendsTab = "requests"; rvRenderFriends(); });
+        var tf = document.getElementById("rvTabFriends");
+        if (tf) tf.addEventListener("click", function(){ rvFriendsTab = "friends"; rvRenderFriends(); });
+        var cc = document.getElementById("rvChatClose");
+        if (cc) cc.addEventListener("click", rvCloseChat);
+        var form = document.getElementById("rvChatForm");
+        if (form) form.addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var input = document.getElementById("rvChatText");
+          var text = input.value.trim();
+          if (!text || !rvChatWith) return;
+          input.value = "";
+          rvCommentApi("friend-send", rvFriendPayload({ to: rvChatWith.id, text: text }))
+            .then(function(out){
+              if (out.data && out.data.ok) rvLoadChat();
+              else rvShowSaved("Message not sent — try again");
+            }).catch(function(){ rvShowSaved("Message not sent — try again"); });
+        });
+        var sheet = document.getElementById("rvProfileSheet");
+        if (sheet) sheet.addEventListener("click", function(ev){
+          if (ev.target === sheet) rvCloseProfile();
+        });
+        /* online presence: halka heartbeat jab site khuli ho */
+        setTimeout(rvFriendSync, 1500);
+        setInterval(rvFriendHeartbeat, 45000);
+      }
       function rvRenderComments(list){
         rvCommentsCache = Array.isArray(list) ? list : [];
         var isGlobal = rvIsGlobalKey(rvCommentsKey);
@@ -12601,7 +13091,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
           var who = document.createElement("div");
           who.className = "rv-chat-who";
-          who.textContent = displayName;
+          var whoName = document.createElement("span");
+          whoName.textContent = displayName;
+          who.appendChild(whoName);
+          if (!mine && c.author_id != null && rvFriendIds()[String(c.author_id)]){
+            var fpill = document.createElement("span");
+            fpill.className = "rv-friend-pill";
+            fpill.textContent = "Friend ✓";
+            who.appendChild(fpill);
+          }
+          if (!mine && c.author_id != null){
+            who.classList.add("tappable");
+            who.title = "Tap for profile";
+            who.addEventListener("click", function(ev){
+              ev.stopPropagation();
+              rvOpenProfile({ id:c.author_id, name:displayName,
+                avatar_url:c.avatar_url || null, online:!!c.author_online });
+            });
+          }
           bubble.appendChild(who);
           var photoSrc = rvSafePhotoSrc(c.photo_url) ||
             ((typeof c.photo_data === "string" && c.photo_data.indexOf("data:image/") === 0) ? c.photo_data : "");
@@ -12746,7 +13253,22 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             document.querySelectorAll(".rv-chat-row.open").forEach(function(r){ r.classList.remove("open"); });
             if (!wasOpen) row.classList.add("open");
           });
-          row.appendChild(rvMakeAvatar(c, mine, mine ? rvCommenterName() : displayName));
+          var avEl = rvMakeAvatar(c, mine, mine ? rvCommenterName() : displayName);
+          if (!mine && c.author_id != null){
+            avEl.classList.add("tappable");
+            avEl.title = "Tap for profile";
+            if (c.author_online){
+              var odot = document.createElement("span");
+              odot.className = "rv-online-dot";
+              avEl.appendChild(odot);
+            }
+            avEl.addEventListener("click", function(ev){
+              ev.stopPropagation();
+              rvOpenProfile({ id:c.author_id, name:displayName,
+                avatar_url:c.avatar_url || null, online:!!c.author_online });
+            });
+          }
+          row.appendChild(avEl);
           row.appendChild(bubble);
           return row;
         }
@@ -13066,6 +13588,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (sb) sb.value = "";
         rvCommentsModal.classList.add("open");
         rvLoadComments();
+        rvFriendSync();
       }
       function rvCloseComments(){
         rvCommentsModal.classList.remove("open");
@@ -13078,6 +13601,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("rvVoiceBar").classList.remove("open");
         document.getElementById("rvPlusMenu").classList.remove("open");
         document.getElementById("rvEmojiRow").classList.remove("open");
+        rvCloseProfile(); rvCloseFriends(); rvCloseChat();
       }
       function rvCommentMsg(text){
         rvCommentMessage.textContent = text;
@@ -13085,6 +13609,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       document.getElementById("rvActComment").addEventListener("click", rvOpenComments);
       document.getElementById("rvCommentsClose").addEventListener("click", rvCloseComments);
+      rvInitFriendship();
       /* composer: emoji row, mic (speech recognition when the
          phone offers it, hidden otherwise), send readiness */
       (function(){
@@ -13140,6 +13665,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }catch(e){}
             rvPaintHeadAvatar();
             rvShowSaved("Your photo is set ✓");
+            rvFriendSync();
             rvRenderComments(rvCommentsCache);
           });
         });
