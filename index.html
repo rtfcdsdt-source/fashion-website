@@ -1836,8 +1836,7 @@
       .rv-photo-preview.open{display:flex}
       .rv-photo-preview img{width:64px;height:64px;object-fit:cover;border-radius:12px}
       .rv-photo-preview button{width:36px;height:36px;border-radius:50%;border:0;background:#f1f1f1;cursor:pointer;font-size:15px}
-      .rv-photo-btn{flex:0 0 auto;width:48px;height:48px;border-radius:50%;color:#555;border:0;background:none;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;font-family:inherit}
-      .rv-head-avatar{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;padding:0;margin-top:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;overflow:hidden;background:#888;cursor:pointer}
+            .rv-head-avatar{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;padding:0;margin-top:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;overflow:hidden;background:#888;cursor:pointer}
       .rv-head-avatar img{width:100%;height:100%;object-fit:cover;display:block}
       .rv-photo-lightbox{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:16px}
       .rv-photo-lightbox.open{display:flex}
@@ -1851,10 +1850,11 @@
       .rv-reported-btn{display:none;color:#c62828}
       .rv-reported-btn.show{display:block}
       .rv-chat-sticker{font-size:76px;line-height:1.15;text-align:center;padding:4px 0}
-      .rv-sticker-row{flex:0 0 auto;display:none;gap:4px;padding:8px 14px 0;background:#fff;flex-wrap:wrap}
-      .rv-sticker-row.open{display:flex}
-      .rv-sticker-row button{width:56px;height:56px;font-size:38px;border-radius:14px;border:0;background:#f7f7f7;cursor:pointer}
-      .rv-sticker-row button:active{background:#eef6ff}
+      .rv-plus-menu{flex:0 0 auto;display:none;gap:10px;padding:10px 14px 2px;background:#fff;flex-wrap:wrap}
+      .rv-plus-menu.open{display:flex}
+      .rv-plus-menu button{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:999px;border:0;background:#f1f1f1;color:#111;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit}
+      .rv-plus-menu button:active{background:#eef6ff}
+      .rv-plus-menu button.recording{color:#e7000c}
       .rv-voice-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:999px;border:0;background:#1e88e5;color:#fff;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit;margin:4px 0 6px}
       .rv-voice-btn.playing{background:#e7000c}
       .rv-voice-bar{flex:0 0 auto;display:none;align-items:center;gap:10px;padding:8px 16px 0;background:#fff;font-size:15px;color:#333}
@@ -1868,8 +1868,7 @@
       .rv-mention{color:#1e6fb8;font-weight:800}
       .rv-chat-tool.reacted{background:#fff3e0;border-color:#ffcc80}
       .rv-report-badge{font-size:12px;font-weight:800;color:#c62828;margin-bottom:4px}
-      .rv-sticker-btn,.rv-rec-btn{flex:0 0 auto;width:48px;height:48px;border-radius:50%;color:#555;border:0;background:none;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;font-family:inherit}
-      .rv-rec-btn.recording{color:#e7000c}
+      
 
       /* the logo's home is just UNDER the pinned top bar at
          the right edge, fully inside the screen (the owner's
@@ -2516,7 +2515,11 @@
           </div>
           <div class="rv-comments-list rv-chat-list" id="rvCommentsList"></div>
           <div class="rv-mention-row" id="rvMentionRow" aria-label="Mention suggestions"></div>
-          <div class="rv-sticker-row" id="rvStickerRow" aria-label="Stickers"></div>
+          <div class="rv-plus-menu" id="rvPlusMenu" aria-label="More options">
+            <button id="rvPhotoBtn" type="button" aria-label="Send a photo">📷 Photo</button>
+            <button id="rvRecBtn" type="button" aria-label="Record a voice comment">🎙️ Voice</button>
+            <button id="rvEmojiMenuBtn" type="button" aria-label="Add emoji">😊 Emoji</button>
+          </div>
           <div class="rv-voice-bar" id="rvVoiceBar"><span class="rec-dot" id="rvVoiceDot"></span><span id="rvVoiceLabel">Recording... 0s</span><button type="button" id="rvVoiceStop">Stop</button><button type="button" id="rvVoiceCancel" style="margin-left:0">Cancel</button></div>
           <div class="rv-emoji-row" id="rvEmojiRow" aria-label="Emoji"></div>
           <div class="rv-reply-bar" id="rvReplyBar"><span>Replying to <b id="rvReplyWho"></b></span><button type="button" id="rvReplyCancel" aria-label="Cancel reply">✕</button></div>
@@ -2524,10 +2527,7 @@
           <div class="rv-chat-msg" id="rvCommentMessage" role="status"></div>
           <form id="rvCommentForm" class="rv-composer">
             <div class="rv-input-pill">
-              <button class="rv-plus-btn" id="rvEmojiBtn" type="button" aria-label="Add emoji">+</button>
-              <button class="rv-photo-btn" id="rvPhotoBtn" type="button" aria-label="Send a photo">📷</button>
-              <button class="rv-sticker-btn" id="rvStickerBtn" type="button" aria-label="Send a sticker">🎭</button>
-              <button class="rv-rec-btn" id="rvRecBtn" type="button" aria-label="Record a voice comment">🎙️</button>
+              <button class="rv-plus-btn" id="rvPlusBtn" type="button" aria-label="More options">+</button>
               <input type="file" id="rvPhotoInput" accept="image/*" hidden>
               <input type="file" id="rvAvatarInput" accept="image/*" hidden>
               <textarea id="rvCommentText" rows="1" placeholder="Write a comment..." aria-label="Write a comment" maxlength="300"></textarea>
@@ -13058,6 +13058,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvStopRecording(true);
         rvPendingVoice = null;
         document.getElementById("rvVoiceBar").classList.remove("open");
+        document.getElementById("rvPlusMenu").classList.remove("open");
+        document.getElementById("rvEmojiRow").classList.remove("open");
       }
       function rvCommentMsg(text){
         rvCommentMessage.textContent = text;
@@ -13080,7 +13082,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
           row.appendChild(b);
         });
-        document.getElementById("rvEmojiBtn").addEventListener("click", function(){
+        document.getElementById("rvPlusBtn").addEventListener("click", function(){
+          document.getElementById("rvPlusMenu").classList.toggle("open");
+        });
+        document.getElementById("rvEmojiMenuBtn").addEventListener("click", function(){
+          document.getElementById("rvPlusMenu").classList.remove("open");
           row.classList.toggle("open");
         });
         var sendBtn = document.getElementById("rvSendBtn");
@@ -13092,7 +13098,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("rvReplyCancel").addEventListener("click", function(){ rvSetReply(null); });
         document.getElementById("rvPhotoCancel").addEventListener("click", function(){ rvSetPendingPhoto(null); });
         var photoInput = document.getElementById("rvPhotoInput");
-        document.getElementById("rvPhotoBtn").addEventListener("click", function(){ photoInput.click(); });
+        document.getElementById("rvPhotoBtn").addEventListener("click", function(){ document.getElementById("rvPlusMenu").classList.remove("open"); photoInput.click(); });
         photoInput.addEventListener("change", function(){
           var f = photoInput.files && photoInput.files[0];
           photoInput.value = "";
@@ -13138,21 +13144,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvReportedView = !rvReportedView;
           rvRenderComments(rvCommentsCache);
         });
-        var stickerRow = document.getElementById("rvStickerRow");
-        RV_STICKERS.forEach(function(st){
-          var b = document.createElement("button");
-          b.type = "button"; b.textContent = st;
-          b.setAttribute("aria-label", "Sticker " + st);
-          b.addEventListener("click", function(){
-            stickerRow.classList.remove("open");
-            rvPostExtra({ sticker:st });
-          });
-          stickerRow.appendChild(b);
-        });
-        document.getElementById("rvStickerBtn").addEventListener("click", function(){
-          stickerRow.classList.toggle("open");
-        });
-        document.getElementById("rvRecBtn").addEventListener("click", function(){
+                document.getElementById("rvRecBtn").addEventListener("click", function(){
+          document.getElementById("rvPlusMenu").classList.remove("open");
           if (rvRecorder) rvStopRecording(false);
           else rvStartRecording();
         });
