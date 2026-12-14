@@ -2021,6 +2021,61 @@
         *{transition:none !important;scroll-behavior:auto !important}
         .modal .m-photo .m-shimmer::before,.modal .m-photo .m-shimmer span{animation:none !important}
       }
+    
+      /* ===== Install App strip (sync 363) =====
+         Demo-approved red Install App button in a dark strip
+         under the header (shop header + reels top bar). Hidden
+         until the phone says install is possible (or iPhone,
+         where the button explains Share > Add to Home Screen).
+         In-flow, so it never covers the video frame or the pin
+         frame; the script only reveals it while the visitor is
+         at the top, so the page never jumps mid-scroll. */
+      .fg-install-strip{
+        display:none;align-items:center;gap:10px;margin:10px 10px 12px;
+        background:#1c1c22;border:1px solid #33333d;border-radius:16px;
+        padding:10px 12px;color:#fff;font-family:Arial,Helvetica,sans-serif;
+        box-shadow:0 4px 14px rgba(0,0,0,.25);
+      }
+      .fg-install-strip.show{display:flex}
+      .fg-install-icon{
+        flex:none;width:42px;height:42px;border-radius:11px;background:#e7000c;
+        color:#fff;font-weight:900;font-size:16px;display:flex;
+        align-items:center;justify-content:center;letter-spacing:.5px;
+      }
+      .fg-install-txt{flex:1;min-width:0;line-height:1.25}
+      .fg-install-txt b{display:block;font-size:15px}
+      .fg-install-txt span{display:block;font-size:12.5px;color:#b9b9c4}
+      .fg-install-btn{
+        flex:none;border:0;background:#e7000c;color:#fff;border-radius:999px;
+        padding:11px 16px;font-size:14.5px;font-weight:800;cursor:pointer;
+        font-family:inherit;white-space:nowrap;
+      }
+      .fg-install-btn:active{transform:scale(.97)}
+      .fg-install-x{
+        flex:none;border:0;background:transparent;color:#b9b9c4;font-size:17px;
+        width:32px;height:32px;border-radius:50%;cursor:pointer;line-height:1;
+      }
+      .fg-install-help{
+        position:fixed;inset:0;z-index:200;display:none;align-items:flex-end;
+        justify-content:center;background:rgba(0,0,0,.55);
+        font-family:Arial,Helvetica,sans-serif;
+      }
+      .fg-install-help.show{display:flex}
+      .fg-install-card{
+        background:#fff;color:#17171c;width:min(430px,100%);border-radius:22px 22px 0 0;
+        padding:20px 20px 26px;box-shadow:0 -8px 30px rgba(0,0,0,.35);
+      }
+      .fg-install-card h3{margin:0 34px 8px 0;font-size:19px}
+      .fg-install-card p{margin:0 0 14px;font-size:15px;line-height:1.55;color:#3c3c46}
+      .fg-install-card ol{margin:0 0 18px;padding-left:22px;font-size:15.5px;line-height:1.9}
+      .fg-install-ok{
+        width:100%;border:0;background:#e7000c;color:#fff;border-radius:999px;
+        padding:14px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;
+      }
+      .fg-install-close{
+        float:right;border:0;background:#f0f0f4;color:#17171c;width:34px;height:34px;
+        border-radius:50%;font-size:16px;cursor:pointer;line-height:1;
+      }
     </style>
     <!-- ============================================================
          VISITOR TRACKER — Vercel Web Analytics — DO NOT REMOVE
@@ -2077,6 +2132,13 @@
       </button>
       <nav class="menu-panel" id="menuPanel" aria-label="Menu"></nav>
     </header>
+
+    <div class="fg-install-strip" hidden>
+      <div class="fg-install-icon" aria-hidden="true">FG</div>
+      <div class="fg-install-txt"><b>Fashion Goals app</b><span>Install on your home screen</span></div>
+      <button class="fg-install-btn" type="button">📲 Install App</button>
+      <button class="fg-install-x" type="button" aria-label="Close install offer">✕</button>
+    </div>
 
     <div class="filterbar" id="feed">
       <div id="chips" style="display:contents"></div>
@@ -2172,6 +2234,12 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.6 16.6"/></svg>
         </button>
       </div>
+    <div class="fg-install-strip" hidden>
+      <div class="fg-install-icon" aria-hidden="true">FG</div>
+      <div class="fg-install-txt"><b>Fashion Goals app</b><span>Install on your home screen</span></div>
+      <button class="fg-install-btn" type="button">📲 Install App</button>
+      <button class="fg-install-x" type="button" aria-label="Close install offer">✕</button>
+    </div>
       <!-- the Movies sub-genre row: hidden until the Movies
            box is tapped, then it shows BELOW the top bar —
            inside a genre there are only that genre's
@@ -14672,6 +14740,140 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       paintLoginBtn();
 
       render();
+    </script>
+    <div class="fg-install-help" id="fgInstallHelp" role="dialog" aria-modal="true" aria-label="Install Fashion Goals app">
+      <div class="fg-install-card">
+        <button class="fg-install-close" id="fgInstallHelpClose" type="button" aria-label="Close">✕</button>
+        <h3>Install Fashion Goals</h3>
+        <p>On iPhone, add this site to your home screen like an app:</p>
+        <ol>
+          <li>Tap the <b>Share</b> button in Safari</li>
+          <li>Tap <b>Add to Home Screen</b></li>
+          <li>Tap <b>Add</b></li>
+        </ol>
+        <button class="fg-install-ok" id="fgInstallHelpOk" type="button">Got it</button>
+      </div>
+    </div>
+    <script>
+      /* ===== Install App button (sync 363) =====
+         The site is already an installable PWA (manifest +
+         sw.js); this only adds the button. Chrome/Android:
+         catch beforeinstallprompt and open the phone's own
+         install box on tap. iPhone has no such event, so the
+         button opens a small Share > Add to Home Screen guide.
+         The strip stays hidden when the app is already
+         installed / opened as an app, and for 14 days after
+         the visitor closes it with the cross. It is revealed
+         only while the visitor is at the top of the shop or
+         the reels view, so appearing never shifts the page
+         mid-scroll (sarakna) and never covers the frame. */
+      (function () {
+        var strips = Array.prototype.slice.call(document.querySelectorAll(".fg-install-strip"));
+        if (!strips.length) return;
+        var help = document.getElementById("fgInstallHelp");
+        var deferred = null;
+        var wantShow = false;
+        var shown = false;
+        function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+        function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function isStandalone() {
+          try {
+            if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+          } catch (e) {}
+          return !!(window.navigator && window.navigator.standalone);
+        }
+        function isIOS() {
+          var ua = (window.navigator && navigator.userAgent) || "";
+          return /iPhone|iPad|iPod/i.test(ua) ||
+            (/Macintosh/i.test(ua) && "ontouchend" in document);
+        }
+        function dismissedRecently() {
+          var t = parseInt(read("fgInstallDismissedAt") || "0", 10);
+          return t > 0 && (Date.now() - t) < 14 * 24 * 60 * 60 * 1000;
+        }
+        function blocked() {
+          return isStandalone() || read("fgInstallDone") === "1" || dismissedRecently();
+        }
+        function atTop() {
+          var rv = document.getElementById("reelsView");
+          if (rv && rv.classList.contains("open")) return rv.scrollTop < 10;
+          return (window.scrollY || window.pageYOffset || 0) < 10;
+        }
+        function render() {
+          var can = wantShow && !blocked();
+          if (can && !shown && !atTop()) return; /* wait for the top */
+          shown = can;
+          strips.forEach(function (el) {
+            el.hidden = !can;
+            el.classList.toggle("show", can);
+          });
+        }
+        function offer() { wantShow = true; render(); }
+        function hideForever() {
+          wantShow = false; deferred = null; render();
+        }
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          deferred = e;
+          offer();
+        });
+        window.addEventListener("appinstalled", function () {
+          store("fgInstallDone", "1");
+          hideForever();
+        });
+        if (isIOS() && !blocked()) offer();
+        var ticking = false;
+        function onScroll() {
+          if (ticking || shown || !wantShow) return;
+          ticking = true;
+          window.setTimeout(function () { ticking = false; render(); }, 150);
+        }
+        window.addEventListener("scroll", onScroll, { passive: true });
+        var rvEl = document.getElementById("reelsView");
+        if (rvEl) rvEl.addEventListener("scroll", onScroll, { passive: true });
+        strips.forEach(function (el) {
+          el.querySelector(".fg-install-btn").addEventListener("click", function () {
+            if (deferred) {
+              var p = deferred;
+              deferred = null;
+              p.prompt();
+              if (p.userChoice && p.userChoice.then) {
+                p.userChoice.then(function (choice) {
+                  if (choice && choice.outcome === "accepted") {
+                    store("fgInstallDone", "1");
+                    hideForever();
+                  } else {
+                    /* native box refused: rest the offer a while */
+                    store("fgInstallDismissedAt", String(Date.now()));
+                    hideForever();
+                  }
+                }).catch(function () {});
+              }
+            } else if (isIOS() && help) {
+              help.classList.add("show");
+            }
+          });
+          el.querySelector(".fg-install-x").addEventListener("click", function () {
+            store("fgInstallDismissedAt", String(Date.now()));
+            hideForever();
+          });
+        });
+        if (help) {
+          var closeHelp = function () { help.classList.remove("show"); };
+          document.getElementById("fgInstallHelpClose").addEventListener("click", closeHelp);
+          document.getElementById("fgInstallHelpOk").addEventListener("click", closeHelp);
+          help.addEventListener("click", function (e) { if (e.target === help) closeHelp(); });
+        }
+        /* already installed as a related app: never offer */
+        try {
+          if (navigator.getInstalledRelatedApps) {
+            navigator.getInstalledRelatedApps().then(function (apps) {
+              if (apps && apps.length) { store("fgInstallDone", "1"); hideForever(); }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        render();
+      })();
     </script>
     <script>
       /* register the service worker so Chrome offers "Install app";
