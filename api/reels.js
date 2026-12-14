@@ -239,21 +239,16 @@ function checkAdmin(req, res, body) {
   return true;
 }
 
-module.exports = async (req, res) => {
-  const connString = getConnString();
-  if (!connString) {
-    send(res, 503, { ok: false, error: "not_configured" });
-    return;
-  }
-  let action = "";
-  let keyParam = "";
-  try {
-    const u = new URL(req.url, "http://localhost");
-    action = u.searchParams.get("action") || "";
-    keyParam = u.searchParams.get("key") || "";
-  } catch (e) { /* keep defaults */ }
-
-  try {
+// sync 361: schema ensure sirf ek baar per warm instance.
+// Pehle har request par 23 DDL query ek ke baad ek chalti
+// thi, isliye comment khulne me second lagte the. Ab pehli
+// (cold) request par schema banta hai, baaki seedha asal
+// query chalti hai. Galti ho to agali request phir koshish
+// karegi.
+let schemaPromise = null;
+function ensureSchema(connString) {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS shared_reels (id SERIAL PRIMARY KEY, url TEXT NOT NULL, size TEXT NOT NULL DEFAULT 'auto', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
@@ -309,6 +304,30 @@ module.exports = async (req, res) => {
     // rows typing action me hi saaf hoti hain, table phulta nahi
     await neonQuery(connString,
       "CREATE TABLE IF NOT EXISTS fg_typing (scope TEXT NOT NULL, who_hash TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (scope, who_hash))", []);
+
+      await neonQuery(connString,
+        "CREATE INDEX IF NOT EXISTS reel_comments_video_key_idx ON reel_comments (video_key)", []);
+    })().catch((e) => { schemaPromise = null; throw e; });
+  }
+  return schemaPromise;
+}
+
+module.exports = async (req, res) => {
+  const connString = getConnString();
+  if (!connString) {
+    send(res, 503, { ok: false, error: "not_configured" });
+    return;
+  }
+  let action = "";
+  let keyParam = "";
+  try {
+    const u = new URL(req.url, "http://localhost");
+    action = u.searchParams.get("action") || "";
+    keyParam = u.searchParams.get("key") || "";
+  } catch (e) { /* keep defaults */ }
+
+  try {
+    await ensureSchema(connString);
 
     // ---- GET routes ----
     if (req.method === "GET" && action === "") {
