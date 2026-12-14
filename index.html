@@ -12285,6 +12285,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         saveBtn.querySelector(".rv-bookmark-path").setAttribute("fill", saved ? "currentColor" : "none");
         likeBtn.setAttribute("aria-pressed", String(liked));
         saveBtn.setAttribute("aria-pressed", String(saved));
+        /* sync 361: video frame me aate hi uske comment
+           peeche se mangwa kar rakh lo, taaki comment dabate
+           hi taiyaar milein, loading na dikhe */
+        if (typeof rvPrefetchComments === "function") rvPrefetchComments(rvActionKey);
       }
       /* called from rvSyncPlayers on every arrangement
          change: keep the single bar directly under the big
@@ -13741,7 +13745,52 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvRecStream = null; rvRecorder = null;
         }
       }
-      function rvLoadComments(){
+      /* sync 361: comment tez khulein — phone par save
+         purane comment turant dikhao, peeche se taaza lao;
+         aur video frame me aate hi comment pehle se mangwa
+         kar rakho (prefetch), taaki tap karte hi taiyaar
+         milein. Cache zyada na phule isliye 60 video tak. */
+      var rvPrefetchAt = {};
+      var rvPrefetchTimer = null;
+      function rvStoreCommentsCache(key, list){
+        var cache = rvLsGet(RV_GCCACHE_KEY) || {};
+        cache[key] = list;
+        var keys = Object.keys(cache);
+        while (keys.length > 60){
+          var drop = keys.shift();
+          if (drop === key) break;
+          delete cache[drop];
+        }
+        rvLsSet(RV_GCCACHE_KEY, cache);
+        rvPrefetchAt[key] = Date.now();
+      }
+      function rvPrefetchComments(key){
+        if (!key || !rvIsGlobalKey(key)) return;
+        if (typeof fetch !== "function") return;
+        if (document.hidden) return;
+        if (rvCommentsKey === key && rvCommentsModal.classList.contains("open")) return;
+        if (rvPrefetchAt[key] && Date.now() - rvPrefetchAt[key] < 45000) return;
+        if (rvPrefetchTimer) clearTimeout(rvPrefetchTimer);
+        rvPrefetchTimer = setTimeout(function(){
+          rvPrefetchTimer = null;
+          if (rvActionKey !== key) return;
+          if (rvPrefetchAt[key] && Date.now() - rvPrefetchAt[key] < 45000) return;
+          rvPrefetchAt[key] = Date.now();
+          fetch("/api/reels?action=comments&key=" + encodeURIComponent(key), { cache:"no-store" })
+            .then(function(r){ if (!r.ok) throw new Error("comments"); return r.json(); })
+            .then(function(data){
+              var list = (data && data.ok && Array.isArray(data.comments)) ? data.comments : null;
+              if (!list) return;
+              rvStoreCommentsCache(key, list);
+              if (rvGlobalStats[key] && rvGlobalStats[key].comments !== list.length){
+                rvGlobalStats[key].comments = list.length;
+                if (rvActionKey === key) rvRenderActionBar();
+              }
+            })
+            .catch(function(){});
+        }, 900);
+      }
+      function rvLoadComments(instant){
         rvCommentsGen++;
         var key = rvCommentsKey;
         if (!key) return;
@@ -13750,8 +13799,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvRenderComments(Array.isArray(all[key]) ? all[key] : []);
           return;
         }
-        rvCommentsList.innerHTML = '<p class="rv-chat-empty">Loading comments…</p>';
-        if (typeof fetch !== "function"){ rvRenderComments([]); return; }
+        var shownSig = null;
+        if (instant){
+          var savedCache = rvLsGet(RV_GCCACHE_KEY) || {};
+          if (Array.isArray(savedCache[key])){
+            rvRenderComments(savedCache[key]);
+            shownSig = rvCommentsSig(savedCache[key]);
+          }
+        }
+        if (shownSig === null)
+          rvCommentsList.innerHTML = '<p class="rv-chat-empty">Loading comments…</p>';
+        if (typeof fetch !== "function"){ if (shownSig === null) rvRenderComments([]); return; }
         fetch("/api/reels?action=comments&key=" + encodeURIComponent(key), { cache:"no-store" })
           .then(function(r){
             if (!r.ok) throw new Error("comments");
@@ -13760,13 +13818,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           .then(function(data){
             if (rvCommentsKey !== key) return;
             var list = (data && data.ok && Array.isArray(data.comments)) ? data.comments : [];
-            var cache = rvLsGet(RV_GCCACHE_KEY) || {};
-            cache[key] = list;
-            rvLsSet(RV_GCCACHE_KEY, cache);
+            rvStoreCommentsCache(key, list);
             /* keep the bar's comment count in step with the
                server's list */
             if (rvGlobalStats[key]) rvGlobalStats[key].comments = list.length;
-            rvRenderComments(list);
+            /* taaza list wahi hai jo pehle se dikh rahi hai
+               to dobara mat banao, scroll na uchhle */
+            if (shownSig === null || rvCommentsSig(list) !== shownSig)
+              rvRenderComments(list);
             if (rvActionKey === key) rvRenderActionBar();
           })
           .catch(function(){
@@ -13787,7 +13846,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (sb) sb.value = "";
         rvCommentsModal.classList.add("open");
         rvTypingPollSync(); rvTypingCall("comment");
-        rvLoadComments();
+        rvLoadComments(true);
         rvFriendSync();
       }
       function rvCloseComments(){
