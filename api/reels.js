@@ -32,6 +32,12 @@
 //   ginti me) ya "chat" (dost pair, sirf dost dekh sake).
 //   on=true signal, on=false band, on na ho to sirf padhna.
 //   Signal 7 second me purana; jawab me dusro ki ginti.
+// sync 362 notification: ghanti chip par laal ginti. Khabar
+//   reply / comment like / reaction / dost request / request
+//   accept / dost message par banti hai, apne kaam par nahi,
+//   guest ko nahi (uska account nahi). ?action=notifications
+//   (POST) {token, mark_read?} = aakhri 50 khabar + unread
+//   ginti; mark_read=true list khulne par ginti saaf karta hai.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -219,6 +225,50 @@ async function friendState(connString, meId) {
   const map = (rows) => rows.map((r) => Object.assign(pubUser(r), { request_id: r.request_id }));
   return { friends: map(friends), incoming: map(incoming), outgoing: map(outgoing) };
 }
+// ---- sync 362 notification helpers ----
+// Khabar banana asal kaam ko kabhi na roke: har galti chup-chaap
+// nigal li jati hai. Recipient profile wala hi ho (guest ko
+// khabar nahi), aur apne kaam par khabar nahi.
+async function notify(connString, n) {
+  try {
+    if (!n || !n.user_id) return;
+    if (n.actor_id && Number(n.actor_id) === Number(n.user_id)) return;
+    await neonQuery(connString,
+      "INSERT INTO fg_notifications (user_id, actor_id, actor_name, actor_avatar, type, video_key, comment_id, request_id, snippet) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      [n.user_id, n.actor_id || null, String(n.actor_name || "Guest").slice(0, 40),
+       isSafePhotoUrl(n.actor_avatar) ? n.actor_avatar : null, n.type,
+       n.video_key || null, n.comment_id || null, n.request_id || null,
+       n.snippet ? String(n.snippet).slice(0, 120) : null]);
+    // table phule nahi: har bande ki aakhri 100 khabar hi rakho
+    await neonQuery(connString,
+      "DELETE FROM fg_notifications WHERE user_id = $1 AND id NOT IN " +
+      "(SELECT id FROM fg_notifications WHERE user_id = $1 ORDER BY id DESC LIMIT 100)",
+      [n.user_id]);
+  } catch (e) { /* khabar na bane to bhi asal kaam chale */ }
+}
+// comment ke malik ka profile id (owner_hash se); guest comment
+// ka malik profile nahi hota to null
+async function commentOwnerId(connString, commentId) {
+  try {
+    const rows = await neonQuery(connString,
+      "SELECT u.id AS uid, c.owner_hash, c.video_key FROM reel_comments c " +
+      "LEFT JOIN fg_users u ON u.token_hash = c.owner_hash WHERE c.id = $1", [commentId]);
+    return rows[0] || null;
+  } catch (e) { return null; }
+}
+// like/reaction karne wale ki pehchan: naam hai to profile,
+// warna Guest (actor_id null)
+async function actorOf(connString, body) {
+  const name = body && typeof body.name === "string" ? body.name.trim().slice(0, 40) : "";
+  if (name && name !== "Guest") {
+    try {
+      const u = await upsertUser(connString, { token: body.token, name });
+      if (u) return { id: u.id, name: u.name, avatar_url: u.avatar_url || null };
+    } catch (e) { /* guest jaisa chalega */ }
+  }
+  return { id: null, name: "Guest", avatar_url: null };
+}
+
 async function areFriends(connString, a, b) {
   const rows = await neonQuery(connString,
     "SELECT id FROM fg_friend_requests WHERE status = 'accepted' AND " +
@@ -305,6 +355,11 @@ function ensureSchema(connString) {
     await neonQuery(connString,
       "CREATE TABLE IF NOT EXISTS fg_typing (scope TEXT NOT NULL, who_hash TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (scope, who_hash))", []);
 
+      // sync 362 notification table
+      await neonQuery(connString,
+        "CREATE TABLE IF NOT EXISTS fg_notifications (id SERIAL PRIMARY KEY, user_id INT NOT NULL, actor_id INT, actor_name TEXT NOT NULL DEFAULT 'Guest', actor_avatar TEXT, type TEXT NOT NULL, video_key TEXT, comment_id INT, request_id INT, snippet TEXT, is_read BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
+      await neonQuery(connString,
+        "CREATE INDEX IF NOT EXISTS fg_notifications_user_idx ON fg_notifications (user_id, id DESC)", []);
       await neonQuery(connString,
         "CREATE INDEX IF NOT EXISTS reel_comments_video_key_idx ON reel_comments (video_key)", []);
     })().catch((e) => { schemaPromise = null; throw e; });
@@ -436,7 +491,7 @@ module.exports = async (req, res) => {
       let parentId = parseInt(body.parent_id, 10) || null;
       if (parentId) {
         const prows = await neonQuery(connString,
-          "SELECT id, parent_id FROM reel_comments WHERE id = $1 AND video_key = $2",
+          "SELECT id, parent_id, owner_hash FROM reel_comments WHERE id = $1 AND video_key = $2",
           [parentId, body.key]);
         if (!prows[0]) parentId = null;
         else if (prows[0].parent_id) parentId = prows[0].parent_id; // one level
@@ -460,6 +515,15 @@ module.exports = async (req, res) => {
       );
       const comment = rows[0] || null;
       if (comment && author) { comment.author_id = author.id; comment.author_online = true; }
+      // sync 362: reply ki khabar asal comment wale ko
+      if (comment && parentId) {
+        const own = await commentOwnerId(connString, parentId);
+        if (own && own.uid && own.owner_hash !== tokenHash(body.token)) {
+          await notify(connString, { user_id: own.uid, actor_id: author ? author.id : null,
+            actor_name: name, actor_avatar: avatarUrl, type: "reply",
+            video_key: body.key, comment_id: comment.id, snippet: text });
+        }
+      }
       send(res, 200, { ok: true, comment });
       return;
     }
@@ -478,6 +542,15 @@ module.exports = async (req, res) => {
       if (!rows[0]) {
         send(res, 404, { ok: false, error: "not_found" });
         return;
+      }
+      if (delta === 1) {
+        const own = await commentOwnerId(connString, id);
+        if (own && own.uid && own.owner_hash !== tokenHash(body.token)) {
+          const actor = await actorOf(connString, body);
+          await notify(connString, { user_id: own.uid, actor_id: actor.id,
+            actor_name: actor.name, actor_avatar: actor.avatar_url, type: "like",
+            video_key: own.video_key, comment_id: id });
+        }
       }
       send(res, 200, { ok: true, id: rows[0].id, likes: Number(rows[0].likes) || 0 });
       return;
@@ -523,6 +596,15 @@ module.exports = async (req, res) => {
       if (!rows[0]) {
         send(res, 404, { ok: false, error: "not_found" });
         return;
+      }
+      if (delta === 1) {
+        const own = await commentOwnerId(connString, id);
+        if (own && own.uid && own.owner_hash !== tokenHash(body.token)) {
+          const actor = await actorOf(connString, body);
+          await notify(connString, { user_id: own.uid, actor_id: actor.id,
+            actor_name: actor.name, actor_avatar: actor.avatar_url, type: "reaction",
+            video_key: own.video_key, comment_id: id, snippet: body.reaction });
+        }
       }
       send(res, 200, { ok: true, comment: rows[0] });
       return;
@@ -628,6 +710,25 @@ module.exports = async (req, res) => {
     }
 
 
+    // ---- sync 362 notifications (ghanti wali khabar) ----
+    if (req.method === "POST" && action === "notifications") {
+      const body = await readBody(req);
+      const meN = await userByToken(connString, body);
+      if (!meN) { send(res, 200, { ok: true, notifications: [], unread: 0 }); return; }
+      const rows = await neonQuery(connString,
+        "SELECT id, actor_id, actor_name, actor_avatar, type, video_key, comment_id, request_id, snippet, is_read, created_at FROM fg_notifications WHERE user_id = $1 ORDER BY id DESC LIMIT 50",
+        [meN.id]);
+      const unread = rows.filter((r) => !r.is_read).length;
+      if (body.mark_read) {
+        await neonQuery(connString,
+          "UPDATE fg_notifications SET is_read = true WHERE user_id = $1 AND is_read = false", [meN.id]);
+        send(res, 200, { ok: true, notifications: rows, unread: 0 });
+        return;
+      }
+      send(res, 200, { ok: true, notifications: rows, unread });
+      return;
+    }
+
     // ---- sync 359 typing (teen dot wali patti) ----
     if (req.method === "POST" && action === "typing") {
       const body = await readBody(req);
@@ -675,6 +776,7 @@ module.exports = async (req, res) => {
       if (action === "friend-delete-me") {
         const me0 = await userByToken(connString, body);
         if (!me0) { send(res, 200, { ok: true, deleted: false }); return; }
+        try { await neonQuery(connString, "DELETE FROM fg_notifications WHERE user_id = $1 OR actor_id = $1", [me0.id]); } catch (e) {}
         await neonQuery(connString, "DELETE FROM fg_messages WHERE from_user = $1 OR to_user = $1", [me0.id]);
         await neonQuery(connString, "DELETE FROM fg_friend_requests WHERE from_user = $1 OR to_user = $1", [me0.id]);
         await neonQuery(connString, "DELETE FROM fg_users WHERE id = $1", [me0.id]);
@@ -695,7 +797,13 @@ module.exports = async (req, res) => {
       if (action === "friend-heartbeat") {
         const inc = await neonQuery(connString,
           "SELECT COUNT(*)::int AS c FROM fg_friend_requests WHERE status = 'pending' AND to_user = $1", [me.id]);
-        send(res, 200, { ok: true, me: pubUser(me), incoming_count: inc[0] ? inc[0].c : 0 });
+        let notifCount = 0;
+        try {
+          const nc = await neonQuery(connString,
+            "SELECT COUNT(*)::int AS c FROM fg_notifications WHERE user_id = $1 AND is_read = false", [me.id]);
+          notifCount = nc[0] ? nc[0].c : 0;
+        } catch (e) { notifCount = 0; }
+        send(res, 200, { ok: true, me: pubUser(me), incoming_count: inc[0] ? inc[0].c : 0, notif_count: notifCount });
         return;
       }
       if (action === "friend-state") {
@@ -717,6 +825,8 @@ module.exports = async (req, res) => {
         if (pair[0] && pair[0].from_user === to) {
           // saamne wale ne pehle bheja tha — ye accept hi hai
           await neonQuery(connString, "UPDATE fg_friend_requests SET status = 'accepted' WHERE id = $1", [pair[0].id]);
+          await notify(connString, { user_id: to, actor_id: me.id, actor_name: me.name,
+            actor_avatar: me.avatar_url, type: "friend_accept", request_id: pair[0].id });
           send(res, 200, Object.assign({ ok: true, accepted: true }, await friendState(connString, me.id)));
           return;
         }
@@ -727,8 +837,11 @@ module.exports = async (req, res) => {
         const pend = await neonQuery(connString,
           "SELECT COUNT(*)::int AS c FROM fg_friend_requests WHERE status = 'pending' AND from_user = $1", [me.id]);
         if (pend[0] && pend[0].c >= 20) { send(res, 429, { ok: false, error: "too_many_requests" }); return; }
-        await neonQuery(connString,
-          "INSERT INTO fg_friend_requests (from_user, to_user) VALUES ($1,$2)", [me.id, to]);
+        const ins = await neonQuery(connString,
+          "INSERT INTO fg_friend_requests (from_user, to_user) VALUES ($1,$2) RETURNING id", [me.id, to]);
+        await notify(connString, { user_id: to, actor_id: me.id, actor_name: me.name,
+          actor_avatar: me.avatar_url, type: "friend_request",
+          request_id: ins[0] ? ins[0].id : null });
         send(res, 200, Object.assign({ ok: true, sent: true }, await friendState(connString, me.id)));
         return;
       }
@@ -737,9 +850,12 @@ module.exports = async (req, res) => {
         if (!rid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
         if (body.accept) {
           const rows = await neonQuery(connString,
-            "UPDATE fg_friend_requests SET status = 'accepted' WHERE id = $1 AND to_user = $2 AND status = 'pending' RETURNING id",
+            "UPDATE fg_friend_requests SET status = 'accepted' WHERE id = $1 AND to_user = $2 AND status = 'pending' RETURNING id, from_user",
             [rid, me.id]);
           if (!rows[0]) { send(res, 404, { ok: false, error: "not_found" }); return; }
+          await notify(connString, { user_id: rows[0].from_user, actor_id: me.id,
+            actor_name: me.name, actor_avatar: me.avatar_url, type: "friend_accept",
+            request_id: rid });
         } else {
           await neonQuery(connString,
             "DELETE FROM fg_friend_requests WHERE id = $1 AND to_user = $2 AND status = 'pending'", [rid, me.id]);
@@ -793,6 +909,8 @@ module.exports = async (req, res) => {
         const rows = await neonQuery(connString,
           "INSERT INTO fg_messages (from_user, to_user, text) VALUES ($1,$2,$3) RETURNING id, from_user, to_user, text, created_at",
           [me.id, to, text]);
+        await notify(connString, { user_id: to, actor_id: me.id, actor_name: me.name,
+          actor_avatar: me.avatar_url, type: "message", snippet: text });
         send(res, 200, { ok: true, message: rows[0] || null });
         return;
       }
