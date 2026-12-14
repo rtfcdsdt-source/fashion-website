@@ -1188,6 +1188,24 @@
       .rv-cat:active{background:#262626}
       .rv-cat.is-active{background:#000;border-color:#fff}
       .rv-cat.is-active:active{background:#000}
+      /* sync 362: ghanti chip Movies ke bagal, patti ke saath
+         slide hoti hai; laal ginti sirf badge par */
+      .rv-bellbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px}
+      .rv-bellbtn svg{width:20px;height:20px;display:block}
+      .rv-bell-badge{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#e7000c;color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:2}
+      .rv-bell-badge.show{display:flex}
+      #rvNotifModal{align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.55);z-index:95}
+      #rvNotifModal.open .rv-chat-sheet{transform:translateY(0)}
+      .rv-notif-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 20px}
+      .rv-notif-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #f0f0f0;padding:13px 6px;cursor:pointer;font-family:inherit}
+      .rv-notif-row:active{background:#f7f7f7}
+      .rv-notif-row.unread{background:#fff5f5}
+      .rv-notif-mid{flex:1;min-width:0}
+      .rv-notif-text{font-size:15px;color:#111;line-height:1.35}
+      .rv-notif-text b{font-weight:800}
+      .rv-notif-snip{font-size:13px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+      .rv-notif-when{font-size:12px;color:#999;margin-top:3px}
+      .rv-notif-acts{display:flex;gap:8px;flex:none}
       #rvWildBar .rv-cat{display:inline-flex;align-items:center;gap:7px}
       .rv-wlogo{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#fff;flex:none}
       .rv-histbtn{
@@ -2139,6 +2157,7 @@
         <nav class="rv-cats" id="rvCats" aria-label="Video categories">
           <button class="rv-cat is-active" type="button" data-cat="all">All</button>
           <button class="rv-cat" type="button" data-cat="movies">Movies</button>
+          <button class="rv-histbtn rv-bellbtn" id="rvBellBtn" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="rv-bell-badge" id="rvBellBadge"></span></button>
           <button class="rv-cat" type="button" data-cat="wild">Wild Explore</button>
           <button class="rv-cat" type="button" data-cat="turkish">Turkish Drama</button>
           <button class="rv-cat" type="button" data-cat="trailers">Trailers</button>
@@ -2560,6 +2579,17 @@
            this phone only. With the owner's code saved on this
            phone, every global comment gets a ✕ that deletes it
            for everyone. -->
+      <!-- sync 362: notification list, ghanti chip se khulti hai -->
+      <div class="rv-modal" id="rvNotifModal">
+        <section class="rv-chat-sheet" role="dialog" aria-modal="true" aria-label="Notifications">
+          <div class="rv-chat-grab" aria-hidden="true"></div>
+          <div class="rv-chat-head">
+            <h2>Notifications</h2>
+            <button class="rv-chat-close" id="rvNotifClose" type="button" aria-label="Close notifications">✕</button>
+          </div>
+          <div class="rv-notif-list" id="rvNotifList"></div>
+        </section>
+      </div>
       <div class="rv-modal" id="rvCommentsModal">
         <section class="rv-chat-sheet" role="dialog" aria-modal="true" aria-label="Comments">
           <div class="rv-chat-grab" aria-hidden="true"></div>
@@ -12834,6 +12864,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvCommentApi("friend-heartbeat", rvFriendPayload()).then(function(out){
           if (out.data && out.data.ok){
             var known = rvFriendState ? (rvFriendState.incoming || []).length : 0;
+            if (typeof out.data.notif_count === "number") rvPaintBellBadge(out.data.notif_count);
             if ((out.data.incoming_count || 0) !== known) rvFriendSync();
             else rvApplyFriendState(out.data, false);
           }
@@ -13201,6 +13232,172 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         setTimeout(rvFriendSync, 1500);
         setInterval(rvFriendHeartbeat, 45000);
       }
+      /* ---- sync 362: notification (ghanti chip) ----
+         Ghanti Movies ke bagal chips wali patti me hai, patti
+         ke saath slide hoti hai. Laal ginti nayi khabar par,
+         list khulte hi saaf. Guest ko khabar nahi (account
+         nahi), uski ginti kabhi nahi atkegi. */
+      var rvNotifBusy = false;
+      function rvPaintBellBadge(n){
+        var badge = document.getElementById("rvBellBadge");
+        if (!badge) return;
+        n = Math.max(0, +n || 0);
+        badge.textContent = n ? (n > 99 ? "99+" : String(n)) : "";
+        badge.classList.toggle("show", !!n);
+        var btn = document.getElementById("rvBellBtn");
+        if (btn) btn.setAttribute("aria-label",
+          n ? "Notifications, " + n + " new" : "Notifications");
+      }
+      function rvNotifPoll(){
+        if (document.hidden || rvNotifBusy) return;
+        if (rvCommenterName() === "Guest"){ rvPaintBellBadge(0); return; }
+        rvNotifBusy = true;
+        rvCommentApi("notifications", { token: rvCommentToken() }).then(function(out){
+          if (out.data && out.data.ok) rvPaintBellBadge(out.data.unread || 0);
+        }).catch(function(){}).then(function(){ rvNotifBusy = false; });
+      }
+      function rvNotifText(n){
+        var who = n.actor_name || "Guest";
+        if (n.type === "reply") return [who, " replied to your comment"];
+        if (n.type === "like") return [who, " liked your comment"];
+        if (n.type === "reaction"){
+          var emo = { love:"❤️", laugh:"😂", like:"👍", wow:"😮" }[n.snippet] || "";
+          return [who, " reacted " + emo + " to your comment"];
+        }
+        if (n.type === "friend_request") return [who, " sent you a friend request"];
+        if (n.type === "friend_accept") return [who, " accepted your friend request"];
+        if (n.type === "message") return [who, " sent you a message"];
+        return [who, " did something new"];
+      }
+      function rvCloseNotifs(){
+        var m = document.getElementById("rvNotifModal");
+        if (m) m.classList.remove("open");
+      }
+      function rvNotifGo(n){
+        rvCloseNotifs();
+        if ((n.type === "reply" || n.type === "like" || n.type === "reaction") && n.video_key){
+          rvOpenComments(n.video_key);
+          return;
+        }
+        /* dost chat / request list comment sheet ke andar hai,
+           isliye pehle sheet kholo fir wahi hissa */
+        if (!rvCommentsModal.classList.contains("open")) rvOpenComments();
+        if (n.type === "friend_request"){
+          rvFriendsTab = "requests";
+          rvOpenFriends();
+          return;
+        }
+        if (n.actor_id != null){
+          var u = null;
+          var fr = rvFriendState ? (rvFriendState.friends || []) : [];
+          for (var i = 0; i < fr.length; i++)
+            if (String(fr[i].id) === String(n.actor_id)) u = fr[i];
+          if (!u) u = { id: n.actor_id, name: n.actor_name || "Friend",
+                        avatar_url: n.actor_avatar || null, online: false };
+          rvOpenChat(u);
+        }
+      }
+      function rvRenderNotifs(list){
+        var box = document.getElementById("rvNotifList");
+        if (!box) return;
+        box.textContent = "";
+        if (!list.length){
+          var e = document.createElement("p");
+          e.className = "rv-chat-empty";
+          e.textContent = "No notifications yet. When someone replies, likes, sends a friend request or a message, it will show here.";
+          box.appendChild(e);
+          return;
+        }
+        list.forEach(function(n){
+          var row = document.createElement("div");
+          row.className = "rv-notif-row" + (n.is_read ? "" : " unread");
+          row.setAttribute("role", "button");
+          row.appendChild(rvFriendAvatarEl(
+            { name: n.actor_name, avatar_url: n.actor_avatar, online: false }, false));
+          var mid = document.createElement("div");
+          mid.className = "rv-notif-mid";
+          var tx = document.createElement("div");
+          tx.className = "rv-notif-text";
+          var parts = rvNotifText(n);
+          var b = document.createElement("b");
+          b.textContent = parts[0];
+          tx.appendChild(b);
+          tx.appendChild(document.createTextNode(parts[1]));
+          mid.appendChild(tx);
+          if (n.snippet && (n.type === "reply" || n.type === "message")){
+            var sn = document.createElement("div");
+            sn.className = "rv-notif-snip";
+            sn.textContent = n.snippet;
+            mid.appendChild(sn);
+          }
+          var when = document.createElement("div");
+          when.className = "rv-notif-when";
+          when.textContent = rvRelTime(n.created_at);
+          mid.appendChild(when);
+          row.appendChild(mid);
+          if (n.type === "friend_request" && n.request_id != null &&
+              rvRelationOf(n.actor_id) === "incoming"){
+            var acts = document.createElement("div");
+            acts.className = "rv-notif-acts";
+            [["Accept", "primary", true], ["Delete", "", false]].forEach(function(spec){
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "rv-profile-btn small " + spec[1];
+              btn.textContent = spec[0];
+              btn.addEventListener("click", function(ev){
+                ev.stopPropagation();
+                rvFriendAction("friend-respond",
+                  { request_id: n.request_id, accept: spec[2] }, function(ok){
+                    if (ok){
+                      rvShowSaved(spec[2] ? "You are friends now ✓" : "Request removed");
+                      acts.textContent = "";
+                      rvNotifPoll();
+                    }
+                  });
+              });
+              acts.appendChild(btn);
+            });
+            row.appendChild(acts);
+          }
+          row.addEventListener("click", function(){ rvNotifGo(n); });
+          box.appendChild(row);
+        });
+      }
+      function rvOpenNotifs(){
+        if (rvCommenterName() === "Guest"){
+          if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
+          rvFriendSync();
+        }
+        var m = document.getElementById("rvNotifModal");
+        if (m) m.classList.add("open");
+        var box = document.getElementById("rvNotifList");
+        if (box) box.innerHTML = '<p class="rv-chat-empty">Loading…</p>';
+        rvFriendSync().then(function(){
+          return rvCommentApi("notifications",
+            { token: rvCommentToken(), mark_read: true });
+        }).then(function(out){
+          if (out && out.data && out.data.ok){
+            rvRenderNotifs(out.data.notifications || []);
+            rvPaintBellBadge(0);
+          } else if (box) {
+            box.innerHTML = '<p class="rv-chat-empty">Could not load — try again.</p>';
+          }
+        }).catch(function(){
+          if (box) box.innerHTML = '<p class="rv-chat-empty">Could not load — try again.</p>';
+        });
+      }
+      function rvInitNotifications(){
+        var btn = document.getElementById("rvBellBtn");
+        if (btn) btn.addEventListener("click", rvOpenNotifs);
+        var close = document.getElementById("rvNotifClose");
+        if (close) close.addEventListener("click", rvCloseNotifs);
+        var modal = document.getElementById("rvNotifModal");
+        if (modal) modal.addEventListener("click", function(ev){
+          if (ev.target === modal) rvCloseNotifs();
+        });
+        setTimeout(rvNotifPoll, 2000);
+        setInterval(rvNotifPoll, 15000);
+      }
       function rvRenderComments(list){
         rvCommentsCache = Array.isArray(list) ? list : [];
         var isGlobal = rvIsGlobalKey(rvCommentsKey);
@@ -13516,7 +13713,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           return;
         }
         rvRenderComments(rvCommentsCache);
-        rvCommentApi("comment-like", { id:+c.id || c.id, delta: nowLiked ? 1 : -1 })
+        rvCommentApi("comment-like", { id:+c.id || c.id, delta: nowLiked ? 1 : -1,
+          token: rvCommentToken(), name: rvCommenterName() })
           .then(function(out){
             if (out.data && out.data.ok && typeof out.data.likes === "number" &&
                 out.data.likes !== c.likes){
@@ -13565,7 +13763,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvLsSet(RV_CREACT_KEY, mine);
           if (!rvIsGlobalKey(rvCommentsKey)){ rvRenderComments(rvSaveLocalComment(c)); return; }
           rvRenderComments(rvCommentsCache);
-          rvCommentApi("comment-react", { id:+c.id || c.id, reaction:reaction, delta:-1 }).catch(function(){});
+          rvCommentApi("comment-react", { id:+c.id || c.id, reaction:reaction, delta:-1,
+            token: rvCommentToken(), name: rvCommenterName() }).catch(function(){});
           return;
         }
         if (prev) c["react_" + prev] = Math.max(0, (+c["react_" + prev] || 0) - 1);
@@ -13574,8 +13773,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvLsSet(RV_CREACT_KEY, mine);
         if (!rvIsGlobalKey(rvCommentsKey)){ rvRenderComments(rvSaveLocalComment(c)); return; }
         rvRenderComments(rvCommentsCache);
-        if (prev) rvCommentApi("comment-react", { id:+c.id || c.id, reaction:prev, delta:-1 }).catch(function(){});
-        rvCommentApi("comment-react", { id:+c.id || c.id, reaction:reaction, delta:1 })
+        if (prev) rvCommentApi("comment-react", { id:+c.id || c.id, reaction:prev, delta:-1,
+          token: rvCommentToken(), name: rvCommenterName() }).catch(function(){});
+        rvCommentApi("comment-react", { id:+c.id || c.id, reaction:reaction, delta:1,
+          token: rvCommentToken(), name: rvCommenterName() })
           .then(function(out){
             if (out.data && out.data.ok && out.data.comment){
               ["react_love","react_laugh","react_like","react_wow"].forEach(function(k){
@@ -13836,9 +14037,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvRenderComments(Array.isArray(cache[key]) ? cache[key] : []);
           });
       }
-      function rvOpenComments(){
-        if (!rvActionKey) return;
-        rvCommentsKey = rvActionKey;
+      function rvOpenComments(keyOverride){
+        var k = (typeof keyOverride === "string" && keyOverride) ? keyOverride : rvActionKey;
+        if (!k) return;
+        rvCommentsKey = k;
         rvCommentMessage.style.display = "none";
         rvSearchQ = "";
         rvReportedView = false;
@@ -13869,9 +14071,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvCommentMessage.textContent = text;
         rvCommentMessage.style.display = "block";
       }
-      document.getElementById("rvActComment").addEventListener("click", rvOpenComments);
+      document.getElementById("rvActComment").addEventListener("click", function(){ rvOpenComments(); });
       document.getElementById("rvCommentsClose").addEventListener("click", rvCloseComments);
       rvInitFriendship();
+      rvInitNotifications();
       /* composer: emoji row, mic (speech recognition when the
          phone offers it, hidden otherwise), send readiness */
       (function(){
