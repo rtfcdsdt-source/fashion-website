@@ -2036,7 +2036,8 @@
         padding:10px 12px;color:#fff;font-family:Arial,Helvetica,sans-serif;
         box-shadow:0 4px 14px rgba(0,0,0,.25);
       }
-      .fg-install-strip.show{display:flex}
+      /* sync 365: Install App button filhal hataya (Shiva ka order); code dormant, wapas lane ke liye ye line aur JS wantShow badlo */
+      .fg-install-strip.show{display:none !important}
       .fg-install-icon{
         flex:none;width:42px;height:42px;border-radius:11px;background:#e7000c;
         color:#fff;font-weight:900;font-size:16px;display:flex;
@@ -14755,7 +14756,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       </div>
     </div>
     <script>
-      /* ===== Install App button (sync 363, always visible 364) =====
+      /* ===== Install App button (sync 363, always visible 364, filhal band 365) =====
          The site is already an installable PWA (manifest +
          sw.js); this only adds the button. The button is
          ALWAYS shown (Shiva could not see it when Chrome had
@@ -14775,7 +14776,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!strips.length) return;
         var help = document.getElementById("fgInstallHelp");
         var deferred = null;
-        var wantShow = true;
+        var wantShow = false; /* sync 365: filhal band (Shiva ka order); wapas lane ke liye true karo */
         var shown = false;
         function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
         function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
