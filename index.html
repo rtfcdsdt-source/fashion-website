@@ -14745,8 +14745,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       <div class="fg-install-card">
         <button class="fg-install-close" id="fgInstallHelpClose" type="button" aria-label="Close">✕</button>
         <h3>Install Fashion Goals</h3>
-        <p>On iPhone, add this site to your home screen like an app:</p>
-        <ol>
+        <p id="fgInstallHelpIntro">Add this site to your home screen like an app:</p>
+        <ol id="fgInstallHelpSteps">
           <li>Tap the <b>Share</b> button in Safari</li>
           <li>Tap <b>Add to Home Screen</b></li>
           <li>Tap <b>Add</b></li>
@@ -14755,24 +14755,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       </div>
     </div>
     <script>
-      /* ===== Install App button (sync 363) =====
+      /* ===== Install App button (sync 363, always visible 364) =====
          The site is already an installable PWA (manifest +
-         sw.js); this only adds the button. Chrome/Android:
-         catch beforeinstallprompt and open the phone's own
-         install box on tap. iPhone has no such event, so the
-         button opens a small Share > Add to Home Screen guide.
-         The strip stays hidden when the app is already
-         installed / opened as an app, and for 14 days after
-         the visitor closes it with the cross. It is revealed
-         only while the visitor is at the top of the shop or
-         the reels view, so appearing never shifts the page
-         mid-scroll (sarakna) and never covers the frame. */
+         sw.js); this only adds the button. The button is
+         ALWAYS shown (Shiva could not see it when Chrome had
+         not offered beforeinstallprompt yet): on tap it opens
+         the phone's own install box when Chrome has offered
+         one, otherwise a small guide (Chrome three-dot menu
+         > Install app / Add to Home screen; iPhone Share >
+         Add to Home Screen). The strip stays hidden only
+         when the app is already installed / opened as an
+         app, and for 14 days after the visitor closes it
+         with the cross. It is revealed only while the
+         visitor is at the top of the shop or the reels view,
+         so appearing never shifts the page mid-scroll
+         (sarakna) and never covers the frame. */
       (function () {
         var strips = Array.prototype.slice.call(document.querySelectorAll(".fg-install-strip"));
         if (!strips.length) return;
         var help = document.getElementById("fgInstallHelp");
         var deferred = null;
-        var wantShow = false;
+        var wantShow = true;
         var shown = false;
         function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
         function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -14821,7 +14824,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           store("fgInstallDone", "1");
           hideForever();
         });
-        if (isIOS() && !blocked()) offer();
         var ticking = false;
         function onScroll() {
           if (ticking || shown || !wantShow) return;
@@ -14831,6 +14833,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         window.addEventListener("scroll", onScroll, { passive: true });
         var rvEl = document.getElementById("reelsView");
         if (rvEl) rvEl.addEventListener("scroll", onScroll, { passive: true });
+        function openHelp() {
+          if (!help) return;
+          var intro = document.getElementById("fgInstallHelpIntro");
+          var steps = document.getElementById("fgInstallHelpSteps");
+          if (isIOS()) {
+            if (intro) intro.textContent = "On iPhone, add this site to your home screen like an app:";
+            if (steps) steps.innerHTML =
+              "<li>Tap the <b>Share</b> button in Safari</li>" +
+              "<li>Tap <b>Add to Home Screen</b></li>" +
+              "<li>Tap <b>Add</b></li>";
+          } else {
+            if (intro) intro.textContent = "Add this site to your home screen like an app:";
+            if (steps) steps.innerHTML =
+              "<li>Tap the <b>three dots (\u22ee)</b> at the top of Chrome</li>" +
+              "<li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>" +
+              "<li>Tap <b>Install</b> or <b>Add</b></li>";
+          }
+          help.classList.add("show");
+        }
         strips.forEach(function (el) {
           el.querySelector(".fg-install-btn").addEventListener("click", function () {
             if (deferred) {
@@ -14842,15 +14863,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                   if (choice && choice.outcome === "accepted") {
                     store("fgInstallDone", "1");
                     hideForever();
-                  } else {
-                    /* native box refused: rest the offer a while */
-                    store("fgInstallDismissedAt", String(Date.now()));
-                    hideForever();
                   }
+                  /* refused: button stays; next tap shows the guide */
                 }).catch(function () {});
               }
-            } else if (isIOS() && help) {
-              help.classList.add("show");
+            } else {
+              openHelp();
             }
           });
           el.querySelector(".fg-install-x").addEventListener("click", function () {
