@@ -61,6 +61,13 @@
 // ?action=track (cat/shop/search/dwell) sirf jod-ginti rakhta
 // hai — kisi ka naam ya pehchan nahi. Sabke liye khuli ginti
 // aur sheher (377-378) waisi hi khuli rehti hai.
+// sync 380: Shiva order par teeno jagah bhi ginti — K TV,
+// Mera AI, Free AI Chat. Alag table fg_site_visits, purani
+// fg_visits ko haath nahi. visit ke saath site=ktv/mera/freeai
+// aaye to wahan judta hai; bina site purana raasta hi chalta
+// hai. Ek phone ek din me ek baar, sheher/desh, naam kabhi
+// nahi. Teeno ki ginti visitors-admin jawab me sites me jaati
+// hai — Shiva ko ek hi jagah code par dikhti hai.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -445,6 +452,10 @@ function ensureSchema(connString) {
       // sync 379: sabse zyada dekhi film ka naam
       await neonQuery(connString,
         "ALTER TABLE reel_stats ADD COLUMN IF NOT EXISTS title TEXT", []);
+      // sync 380: K TV / Mera AI / Free AI Chat ki ginti —
+      // alag table, purani fg_visits waisi hi rehti hai
+      await neonQuery(connString,
+        "CREATE TABLE IF NOT EXISTS fg_site_visits (day DATE NOT NULL, site TEXT NOT NULL, visitor_hash TEXT NOT NULL, city TEXT, region TEXT, country TEXT, device TEXT, source TEXT, hour INT, PRIMARY KEY (day, site, visitor_hash))", []);
     })().catch((e) => { schemaPromise = null; throw e; });
   }
   return schemaPromise;
@@ -587,6 +598,28 @@ module.exports = async (req, res) => {
       const hash = tokenHash(body && body.token);
       if (!hash) { send(res, 401, { ok: false, error: "bad_token" }); return; }
       const geo = geoFromReq(req);
+      // sync 380: teeno jagah ki ginti alag table me; site na
+      // aaye ya galat aaye to purana Fashion Goals raasta hi hai
+      const site = body && ["ktv", "mera", "freeai"].indexOf(body.site) >= 0 ? body.site : "";
+      if (site) {
+        await neonQuery(connString,
+          "INSERT INTO fg_site_visits (day, site, visitor_hash, city, region, country, device, source, hour) " +
+          "VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1, $2, $3, $4, $5, $6, $7, " +
+          "EXTRACT(HOUR FROM (now() AT TIME ZONE 'Asia/Kolkata'))::int) " +
+          "ON CONFLICT (day, site, visitor_hash) DO UPDATE SET " +
+          "city = COALESCE(fg_site_visits.city, EXCLUDED.city), " +
+          "region = COALESCE(fg_site_visits.region, EXCLUDED.region), " +
+          "country = COALESCE(fg_site_visits.country, EXCLUDED.country), " +
+          "device = COALESCE(fg_site_visits.device, EXCLUDED.device), " +
+          "source = COALESCE(fg_site_visits.source, EXCLUDED.source), " +
+          "hour = COALESCE(fg_site_visits.hour, EXCLUDED.hour)",
+          [site, hash, geo.city, geo.region, geo.country,
+           deviceFromReq(req), cleanSource(body && body.source)]);
+        await neonQuery(connString,
+          "DELETE FROM fg_site_visits WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 90", []);
+        send(res, 200, { ok: true });
+        return;
+      }
       await neonQuery(connString,
         "INSERT INTO fg_visits (day, visitor_hash, city, region, country, device, source, hour) " +
         "VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1, $2, $3, $4, $5, $6, " +
@@ -766,7 +799,41 @@ module.exports = async (req, res) => {
         const key = d.toISOString().slice(0, 10);
         days30.push({ day: key, count: byDay2[key] || 0 });
       }
+      // sync 380: teeno jagah ki ginti (K TV/Mera AI/Free AI).
+      // Fail ho jaye to bhi 11 ginti jaati hai — gadbad nahi.
+      let sites = {};
+      try {
+        const sRows = await neonQuery(connString,
+          "SELECT site, day::text AS day, COUNT(*)::int AS c FROM fg_site_visits WHERE " + W +
+          " GROUP BY site, day ORDER BY site ASC, day ASC", []);
+        const spRows = await neonQuery(connString,
+          "SELECT site, city, region, country, COUNT(*)::int AS c FROM fg_site_visits WHERE " + W +
+          " GROUP BY site, city, region, country ORDER BY c DESC, city ASC LIMIT 90", []);
+        ["ktv", "mera", "freeai"].forEach((k) => {
+          const byD = {};
+          sRows.forEach((r) => { if (r.site === k) byD[r.day] = Number(r.c) || 0; });
+          let l7 = 0, l30 = 0;
+          for (let i = 29; i >= 0; i--) {
+            const dd = new Date(today2 + "T00:00:00Z");
+            dd.setUTCDate(dd.getUTCDate() - i);
+            const c = byD[dd.toISOString().slice(0, 10)] || 0;
+            l30 += c;
+            if (i < 7) l7 += c;
+          }
+          const yy = new Date(today2 + "T00:00:00Z");
+          yy.setUTCDate(yy.getUTCDate() - 1);
+          sites[k] = {
+            today: byD[today2] || 0,
+            yesterday: byD[yy.toISOString().slice(0, 10)] || 0,
+            last7: l7, last30: l30,
+            places: spRows.filter((r) => r.site === k).slice(0, 10).map((r) => ({
+              city: r.city || null, region: r.region || null,
+              country: r.country || null, count: Number(r.c) || 0 })),
+          };
+        });
+      } catch (e) { sites = {}; }
       send(res, 200, { ok: true, token: auth.token || undefined,
+        sites,
         devices, sources, hours,
         naye: nrRows[0] ? Number(nrRows[0].naye) || 0 : 0,
         purane: nrRows[0] ? Number(nrRows[0].purane) || 0 : 0,
