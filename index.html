@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- sync 380: teeno jagah ki ginti (K TV, Mera AI, Free AI Chat) Shiva order par, Visitors ke code wale hisse me ek hi jagah dikhti hai; ek phone ek din ek baar, sheher/desh, naam kabhi nahi; upar wali ginti+sheher sabke liye khuli waisi hi; backup index-pre-ginti-teeno.html -->
 <!-- sync 379: 11 ginti sirf Shiva code daal kar dekhe (phone, kahan se aaye, sabse zyada dekhi film, samay, naye/purane, rukna, dukaan/order, hissa, khoj, comment/dost, 30 din graph); upar wali ginti+sheher sabke liye khuli; naam kabhi nahi; backup index-pre-ginti11.html -->
 <!-- sync 378: Visitors me sheher-desh bhi Shiva order par, naam kabhi nahi, ginti sabke liye khuli bina code; Orders/Photos/Add Product code se hi; backup index-pre-sheher.html -->
 <!-- sync 377: Visitors ginti Shiva order par sabke liye khuli, code nahi mangti; Orders/Photos/Add Product code se hi; backup index-pre-ginti-sab.html -->
@@ -13556,6 +13557,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         sub.textContent = "Ye sirf code daalne par dikhta hai. Upar wali ginti aur sheher sabko dikhta hai. Naam kahin nahi hai.";
         box.appendChild(sub);
         function lab(v){ return v ? v : "Pata nahi (purane log)"; }
+        /* sync 380: teeno jagah ki ginti ek hi jagah */
+        var siteNaam = { ktv: "K TV", mera: "Mera AI", freeai: "Free AI Chat" };
+        var siteRows = ["ktv", "mera", "freeai"].map(function(k){
+          var v = (d.sites && d.sites[k]) || {};
+          return { label: siteNaam[k] + " — kal " + (v.yesterday || 0) +
+              ", 7 din " + (v.last7 || 0) + ", 30 din " + (v.last30 || 0),
+            count: v.today || 0, unit: "aaj" };
+        });
+        ["ktv", "mera", "freeai"].forEach(function(k){
+          var v = (d.sites && d.sites[k]) || {};
+          (v.places || []).slice(0, 5).forEach(function(p){
+            var jagah = p.city ? (p.city + (p.region ? ", " + p.region : "") +
+                (p.country ? " — " + p.country : "")) : "Sheher pata nahi";
+            siteRows.push({ label: siteNaam[k] + " · " + jagah,
+              count: p.count || 0, unit: "log (30 din)" });
+          });
+        });
+        rvAdminRows(box, "Teeno jagah ki ginti — K TV, Mera AI, Free AI Chat", siteRows,
+          "Ab se gina jayega — aaj se shuru hua hai.");
         rvAdminRows(box, "1. Kaun sa phone", (d.devices || []).map(function(x){
           return { label: lab(x.label), count: x.count, unit: "log" };
         }));
