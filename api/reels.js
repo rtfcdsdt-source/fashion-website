@@ -45,8 +45,8 @@
 // parichay; like event token/name/title/thumb ke saath aaye
 // to pasand video profile me judta hai. ?action=visit
 // (POST) {token} = aaj ki ginti me ek phone ek baar (IST
-// din). ?action=visitors (POST) {code} = aaj/kal/7/30 din
-// ki ginti, sirf admin code par, naam kabhi nahi.
+// din). ?action=visitors (POST) = aaj/kal/7/30 din
+// ki ginti, sync 377 se sabke liye khuli, naam kabhi nahi.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -521,8 +521,10 @@ module.exports = async (req, res) => {
       return;
     }
     if (req.method === "POST" && action === "visitors") {
-      const body = await readBody(req);
-      if (!(await checkAdmin(req, res, body))) return;
+      // sync 377: Shiva order par ginti sabke liye khuli, code nahi.
+      // Sirf ginti jaati hai, naam kabhi nahi. Baaki admin hisse
+      // (orders/photos/add-product) code se hi khulte hain.
+      await readBody(req);
       const rows = await neonQuery(connString,
         "SELECT day::text AS day, COUNT(*)::int AS c FROM fg_visits " +
         "WHERE day > (now() AT TIME ZONE 'Asia/Kolkata')::date - 30 GROUP BY day ORDER BY day ASC", []);
@@ -545,7 +547,7 @@ module.exports = async (req, res) => {
       y.setUTCDate(y.getUTCDate() - 1);
       send(res, 200, { ok: true, today: byDay[today] || 0,
         yesterday: byDay[y.toISOString().slice(0, 10)] || 0,
-        last7, last30, days, token: req._adminToken || undefined });
+        last7, last30, days });
       return;
     }
 
