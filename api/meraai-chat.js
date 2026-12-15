@@ -7,6 +7,8 @@
 // Limit: max 100 messages, har message max 4000 chars, total max ~200,000 chars.
 // NOTE: email + admin code dono chahiye — bina code ke koi chat padh/save nahi sakta.
 
+const { checkAdmin } = require("../lib/admin-auth");
+
 function getConnString() {
   return (
     process.env.DATABASE_URL ||
@@ -56,11 +58,6 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
-function checkAdminCode(code) {
-  const adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) return false;
-  return code === adminCode;
-}
 
 function validEmail(email) {
   return (
@@ -97,7 +94,7 @@ module.exports = async (req, res) => {
   try {
     const u = new URL(req.url, "http://localhost");
     action = u.searchParams.get("action") || "";
-    codeParam = u.searchParams.get("code") || "";
+    codeParam = ""; // code ab link me nahi (sync 369)
     emailParam = u.searchParams.get("email") || "";
   } catch (e) { /* keep defaults */ }
 
@@ -110,8 +107,9 @@ module.exports = async (req, res) => {
 
     // ---- Chat load karo (admin only) ----
     if (req.method === "GET" && action === "") {
-      if (!checkAdminCode(codeParam)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, null);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error });
         return;
       }
       if (!validEmail(emailParam)) {
@@ -137,8 +135,9 @@ module.exports = async (req, res) => {
     // ---- Chat save karo (admin only) ----
     if (req.method === "POST" && action === "") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       if (!validEmail(body && body.email)) {
@@ -167,8 +166,9 @@ module.exports = async (req, res) => {
     // ---- Chat delete karo (admin only) ----
     if (req.method === "POST" && action === "clear") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       if (!validEmail(body && body.email)) {

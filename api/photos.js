@@ -7,6 +7,8 @@
 // Serve a photo: GET /api/photo?id=<id> (public, no code) — see api/photo.js.
 // Limit: base64 data max ~1.4M chars (~1MB photo).
 
+const { checkAdmin } = require("../lib/admin-auth");
+
 function getConnString() {
   return (
     process.env.DATABASE_URL ||
@@ -56,10 +58,17 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
-function checkAdminCode(code) {
-  const adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) return false;
-  return code === adminCode;
+// Photo ki asli pehchan uske pehle bytes se (magic check), jaise
+// comment photo par hota hai. Browser ka bola mime nahi mana jata;
+// bytes jis type ke hain wahi mime save hota hai.
+function sniffPhotoMime(b64) {
+  let buf;
+  try { buf = Buffer.from(b64.slice(0, 64), "base64"); } catch (e) { return ""; }
+  if (buf.length < 12) return "";
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "image/png";
+  if (buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  return "";
 }
 
 module.exports = async (req, res) => {
@@ -68,7 +77,7 @@ module.exports = async (req, res) => {
   // code travels in the POST body), so a permissive origin is safe here.
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
     const connString = getConnString();
   if (!connString) {
@@ -80,7 +89,7 @@ module.exports = async (req, res) => {
   try {
     const u = new URL(req.url, "http://localhost");
     action = u.searchParams.get("action") || "";
-    codeParam = u.searchParams.get("code") || "";
+    codeParam = ""; // code ab link me nahi aata (sync 369)
   } catch (e) { /* keep defaults */ }
 
   try {
@@ -93,14 +102,13 @@ module.exports = async (req, res) => {
     // ---- Upload a photo (admin only) ----
     if (req.method === "POST" && action === "") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const data = typeof body.data === "string" ? body.data.trim() : "";
-      const mime = typeof body.mime === "string" ? body.mime.trim() : "";
-      const allowedMime = ["image/jpeg", "image/png", "image/webp"];
-      if (!data || allowedMime.indexOf(mime) < 0) {
+      if (!data) {
         send(res, 400, { ok: false, error: "bad_photo" });
         return;
       }
@@ -112,6 +120,12 @@ module.exports = async (req, res) => {
       const comma = data.indexOf(",");
       if (data.indexOf("data:") === 0 && comma >= 0) b64 = data.slice(comma + 1);
       if (!/^[A-Za-z0-9+/=]+$/.test(b64)) {
+        send(res, 400, { ok: false, error: "bad_photo" });
+        return;
+      }
+      // Asli photo hai ya nahi — bytes se jaanch (sync 369).
+      const mime = sniffPhotoMime(b64);
+      if (!mime) {
         send(res, 400, { ok: false, error: "bad_photo" });
         return;
       }
@@ -127,8 +141,9 @@ module.exports = async (req, res) => {
 
     // ---- List all photos (admin only) ----
     if (req.method === "GET" && action === "") {
-      if (!checkAdminCode(codeParam)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, null);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error });
         return;
       }
       const rows = await neonQuery(
@@ -143,8 +158,9 @@ module.exports = async (req, res) => {
     // ---- Delete a photo (admin only) ----
     if (req.method === "POST" && action === "delete") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const id = parseInt(body.id, 10);

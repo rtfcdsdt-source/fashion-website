@@ -82,11 +82,7 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
-function checkAdminCode(code) {
-  const adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) return false;
-  return code === adminCode;
-}
+const { checkAdmin } = require("../lib/admin-auth");
 
 function cleanMessages(messages) {
   if (!Array.isArray(messages)) return null;
@@ -166,7 +162,8 @@ async function resolveStoreKey(req, res, body, codeParam) {
     }
     return "user:" + who.sub;
   }
-  const codeOk = req.method === "GET" ? checkAdminCode(codeParam) : checkAdminCode(body && body.code);
+  const auth = await checkAdmin(req, req.method === "GET" ? null : body);
+  const codeOk = auth.ok;
   if (!codeOk) {
     send(res, 401, { ok: false, error: "Admin code galat hai ya diya hi nahi gaya." });
     return null;
@@ -744,7 +741,7 @@ module.exports = async (req, res) => {
     const u = new URL(req.url, "http://localhost");
     fn = u.searchParams.get("fn") || "";
     action = u.searchParams.get("action") || "";
-    codeParam = u.searchParams.get("code") || "";
+    codeParam = ""; // code ab link me nahi (sync 369)
   } catch (e) { /* keep defaults */ }
 
   if (fn === "search") return handleSearch(req, res);

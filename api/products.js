@@ -5,6 +5,8 @@
 // GET /api/products = list all user products (public — the shop fetches this).
 // POST /api/products?action=delete {code, id} = delete a product (admin only).
 
+const { checkAdmin } = require("../lib/admin-auth");
+
 function getConnString() {
   return (
     process.env.DATABASE_URL ||
@@ -54,11 +56,6 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
-function checkAdminCode(code) {
-  const adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) return false;
-  return code === adminCode;
-}
 
 // ---- Photo URL check for Add Product (security fix 2026-12-12) ----
 // The old check only asked for an http(s) prefix, so a URL like
@@ -1823,8 +1820,9 @@ module.exports = async (req, res) => {
     // ---- Language songs: add more (admin only) ----
     if (req.method === "POST" && action === "songs-add") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const lang = typeof body.lang === "string" ? body.lang.toLowerCase() : "";
@@ -1840,8 +1838,9 @@ module.exports = async (req, res) => {
     // ---- Add a product (admin only) ----
     if (req.method === "POST" && action === "") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -1889,8 +1888,9 @@ module.exports = async (req, res) => {
     // ---- Delete a product (admin only) ----
     if (req.method === "POST" && action === "delete") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const id = parseInt(body.id, 10);

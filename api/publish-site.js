@@ -38,11 +38,7 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
-function checkAdminCode(code) {
-  var adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) return false;
-  return code === adminCode;
-}
+var checkAdmin = require("../lib/admin-auth").checkAdmin;
 
 // Title se URL slug: "Chai Tapri" -> "chai-tapri". Hindi/sirf-symbol title ho to
 // title ka hash use hota hai (deterministic — dobara publish karne par wahi page update hota hai).
@@ -67,15 +63,16 @@ module.exports = async function (req, res) {
   // code travels in the POST body), so a permissive origin is safe here.
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
     if (req.method !== "POST") {
     send(res, 405, { ok: false, error: "method" });
     return;
   }
   var body = await readBody(req);
-  if (!checkAdminCode(body && body.code)) {
-    send(res, 401, { ok: false, error: "bad_code" });
+  var auth = await checkAdmin(req, body);
+  if (!auth.ok) {
+    send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
     return;
   }
   var token = process.env.GITHUB_PUBLISH_TOKEN || "";

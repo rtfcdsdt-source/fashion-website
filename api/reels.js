@@ -126,6 +126,7 @@ async function checkEmbeddable(yid) {
 }
 
 const crypto = require("crypto");
+const adminAuth = require("../lib/admin-auth");
 function tokenHash(token) {
   if (typeof token !== "string" || token.length < 16 || token.length > 128) return "";
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -276,16 +277,15 @@ async function areFriends(connString, a, b) {
   return !!rows[0];
 }
 
-function checkAdmin(req, res, body) {
-  const adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) {
-    send(res, 503, { ok: false, error: "not_configured" });
+// Sync 369: admin jaanch lib/admin-auth.js se — token chalega,
+// raw code par galat-koshish wali rok lagegi.
+async function checkAdmin(req, res, body) {
+  const auth = await adminAuth.checkAdmin(req, body);
+  if (!auth.ok) {
+    send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
     return false;
   }
-  if (!body || body.code !== adminCode) {
-    send(res, 401, { ok: false, error: "bad_code" });
-    return false;
-  }
+  if (auth.token) req._adminToken = auth.token;
   return true;
 }
 
@@ -630,7 +630,7 @@ module.exports = async (req, res) => {
 
     if (req.method === "POST" && action === "reported-comments") {
       const body = await readBody(req);
-      if (!checkAdmin(req, res, body)) return;
+      if (!(await checkAdmin(req, res, body))) return;
       const rows = await neonQuery(connString,
         "SELECT id, video_key, name, text, created_at, reports FROM reel_comments WHERE reports > 0 ORDER BY reports DESC, id DESC LIMIT 200",
         []);
@@ -640,7 +640,7 @@ module.exports = async (req, res) => {
 
     if (req.method === "POST" && action === "clear-report") {
       const body = await readBody(req);
-      if (!checkAdmin(req, res, body)) return;
+      if (!(await checkAdmin(req, res, body))) return;
       const id = parseInt(body.id, 10);
       if (!id) {
         send(res, 400, { ok: false, error: "bad_id" });
@@ -654,7 +654,7 @@ module.exports = async (req, res) => {
 
     if (req.method === "POST" && action === "pin-comment") {
       const body = await readBody(req);
-      if (!checkAdmin(req, res, body)) return;
+      if (!(await checkAdmin(req, res, body))) return;
       const id = parseInt(body.id, 10);
       if (!id) {
         send(res, 400, { ok: false, error: "bad_id" });
@@ -686,8 +686,15 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_id" });
         return;
       }
-      const adminCode = process.env.REELS_ADMIN_CODE || "";
-      const isAdmin = !!adminCode && body.code === adminCode;
+      let isAdmin = false;
+      if (body && typeof body.code === "string" && body.code) {
+        const auth = await adminAuth.checkAdmin(req, body);
+        isAdmin = auth.ok;
+        if (!auth.ok && auth.status === 429) {
+          send(res, 429, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
+          return;
+        }
+      }
       if (!isAdmin) {
         // own comment: the posting phone's device token must
         // match the stored hash
@@ -936,13 +943,13 @@ module.exports = async (req, res) => {
         body && typeof body.code === "string" && body.code.length > 0;
       if (hasCode) {
         // owner add — exactly as before, just marked pub=false
-        if (!checkAdmin(req, res, body)) return;
+        if (!(await checkAdmin(req, res, body))) return;
         const rows = await neonQuery(
           connString,
           "INSERT INTO shared_reels (url, size, pub) VALUES ($1, $2, false) RETURNING id, url, size, pub, created_at",
           [url, size]
         );
-        send(res, 200, { ok: true, reel: rows[0] || null });
+        send(res, 200, { ok: true, reel: rows[0] || null, token: req._adminToken || undefined });
         return;
       }
       // public add (no code): anyone may add, it shows to everyone
@@ -982,7 +989,7 @@ module.exports = async (req, res) => {
     // ---- DELETE route (existing: remove a shared reel) ----
     if (req.method === "DELETE") {
       const body = await readBody(req);
-      if (!checkAdmin(req, res, body)) return;
+      if (!(await checkAdmin(req, res, body))) return;
       const id = parseInt(body.id, 10);
       if (!id) {
         send(res, 400, { ok: false, error: "bad_id" });

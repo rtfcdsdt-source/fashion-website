@@ -15,6 +15,7 @@
 // stores "Razorpay (verified)"; a bad signature refuses the row.
 
 const crypto = require("crypto");
+const { checkAdmin } = require("../lib/admin-auth");
 
 function getConnString() {
   return (
@@ -65,10 +66,27 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
-function checkAdminCode(code) {
-  const adminCode = process.env.REELS_ADMIN_CODE || "";
-  if (!adminCode) return false;
-  return code === adminCode;
+
+// ---- Server par fix daam (sync 369) ----
+// Order ka daam browser se nahi liya jata. Client sirf productId
+// bhejta hai; naam aur daam yahan server ki list se milte hain
+// (wahi list jo Razorpay ke liye api/razorpay-order.js me hai).
+// User ke jode product ("u-<n>") ka daam Neon user_products se.
+const FEATURED_PRICES = {"flannel": "Red Check Flannel Shirt", "floral": "Floral Summer Shirt", "blue-jeans": "Classic Blue Jeans", "black-jeans": "Black Ripped Jeans", "light-jeans": "Light-Wash Ripped Jeans", "white-oxford": "White Oxford Shirt"};
+const HOODIE_PRICES = {"h-76v4n1": ["Urban Style Men's Black Fleece Hoodie", 600], "h-IUYV52": ["Men's Solid Black Full Sleeve Hoodie", 600], "h-j0q7h7": ["Trendy Black Hoodie For Men - Warm Fleece Winter Wear", 500], "h-i17ffk": ["Men's Black Pullover Hoodie | Classic Solid Hooded Sweatshirt with Kangaroo Pock", 550], "h-ikyftq": ["Men's & Women's oversized hoodie sweatshirt | relaxed fit hooded pullover", 550], "h-IKXMDP": ["Men's hooded sweatshirt | plain full sleeve hoodie | premium cotton blend winter", 550], "h-I18GGR": ["Men's cotton hoodie sweatshirt pack of 1 | full Sleeve hooded neck Winter wear f", 500], "h-IHQJ6V": ["Regular Solid Hoodie | Men Plain Black Cotton Blend Sweatshirt", 550], "h-bda281": ["classic zipper men's hoodies and swetshirt", 550], "h-J0NWHV": ["Stylish hoodie for Men | plain solid full sleeve hooded sweatshirt", 550], "h-IDG51L": ["Streetwear Basic Hoodie | Men Women Solid Hooded Sweatshirt", 550], "h-I7KMVG": ["Relaxed Plain Hoodie | Unisex Men Women Sweatshirt", 550], "h-imqofq": ["Unisex Hoodie for Men & Women Full Sleeve Kangaroo Pocket", 550], "h-I35R11": ["Stylish Plain Hooded Sweatshirt | Men Women Basic Hoodie", 500], "h-IAOFYH": ["Natural Solid Hooded Sweatshirt | Unisex Plain Hoodie", 550], "h-IAD6X8": ["Natural Solid Hooded Sweatshirt | Unisex Plain Hoodie", 550], "h-IVUZXJ": ["Men Black Full Zip Winter Hoodie", 600], "h-bdb6x6": ["Men half zipper hoodies for men letast hoodies for boys", 550], "h-9jzpbs": ["Premium plain black hoodie for men & women", 550], "h-iv3y4m": ["Urban Men's Zip Up Hoodie – Premium Fleece Full Zip Hooded Sweatshirt, Casual Wi", 600], "h-9pmwhv": ["Men's Anime Printed Hoodie | One Piece Joy Boy Luffy Graphic Hoodie | Oversized ", 600], "h-a91vsp": ["Trendy Anime Printed Cotton Hoodie for Men | Oversized Luffy Graphic Hoodie | Wi", 600], "h-hkgrh2": ["Men Anime Itachi Uchiha Printed Hoodie for Men - Stylish Graphic Print Fleece Ho", 600], "h-itzbau": ["Unisex Black Anime Hoodie | Three Sword Samurai Back Print | Oversized Japanese ", 550], "h-IUIDHI": ["Men Black Gym Hoodie | Anime Muscular Warrior Back Print | Oversized Bodybuildin", 550], "h-gysdax": ["Men Black Printed Hooded Sweatshirt Car Design Full Sleeve Winter Hoodie", 600], "h-IL77IU": ["Black Spider Web Graphic Printed Oversized Hoodie for Men & Women", 550], "h-7ye28w": ["Trendy Mens Sweatshirts with Wolf Print", 550], "h-h6lcwt": ["Men's Oversized Graphic Printed Fleece Hoodie - Drop-Shoulder Warm Winter Sweats", 550], "h-b0yyi9": ["Classic Bear Graphic Print Premium Winter Hoodie for Men & Women", 500], "h-81oh6x": ["Trendy Batman Logo Black Hoodie for Men - Stylish Winter Wear Sweatshirt", 500], "h-62afgs": ["Men's Stylish Black Batman Printed Hoodie | Oversized Cotton Hoodie for Winter W", 600], "h-hwnxkj": ["Superhero Stylish Graphic Hoodies for Men", 600], "h-HZ1SHL": ["BLACK California EST. 1850 PoeticWork Oversized Hoodie for Men | Printed Streetw", 550], "h-7q8s5n": ["Sweatshirt For Men | Hoodies Sweatshirts for Mens", 600], "h-H9AWYT": ["Men Oversized Los Angeles Printed Hoodie | Black Hooded Sweatshirt", 600], "h-b5ohll": ["Men's Black Hoodie with Cute Bear Graphic Print", 550], "h-axeipq": ["Born to Rock Anime Hoodie | Men's Regular Fit Hoodie | Black Anime Hoodie for Me", 550], "h-hkhqd9": ["Unisex Black Dragon Printed Hoodie | Stylish Graphic Pullover Hoodie for Men & W", 550], "h-a9aaxv": ["Hoodie Black Universal Money Printed Hoodie For Mens", 600], "h-cjp0su": ["VERCETTI Oversized Hoodie for Men | Back Print Streetwear Hoodie | Winter Cotton", 550], "h-e0qe0s": ["VERCETTI Oversized Hoodie for Men | Back Print Streetwear Hoodie | Winter Cotton", 600], "h-ad0arg": ["Eternal Moon Itachi Anime Hoodie | Itachi Uchiha Anime Hoodie | Naruto Anime Hoo", 600], "h-axgrlq": ["Toji Fushiguro Behind Anime Hoodie", 600], "h-a4l16t": ["Mens Black Hoodie", 600], "h-itnmvj": ["Hoodie for Men", 600], "h-A8LU5V": ["Black Hoodie For Mens Trendy Hoodies For Winters", 600], "h-b1gppg": ["Men Black Printed Hooded Sweatshirt Performance Car Design Full Sleeve Winter Ho", 600], "h-HOT5T4": ["Men's Brooklyn Graphic Printed Oversized Hoodie Sweatshirt with Back Print Casua", 600], "h-9O44EO": ["One Piece Anime Hoodie | Luffy Gear 5 Joy Boy Graphic Print | Unisex Oversized C", 600], "h-i6i1uz": ["Hoodie for Men", 600], "h-I2S9SH": ["Hoodie for Men", 600], "h-I49ME8": ["Hoodie for Men", 600], "h-i66lfq": ["Hoodie for Men", 600], "h-9igcgf": ["Anime Printed Hoodie For Men & Boy's", 600], "h-hk5juw": ["MEN'S BLACK HOODIE", 600], "h-IZ2MUJ": ["Men's Black Anime Printed Hoodie | Itachi Uchiha Graphic Back Print Hooded Sweat", 550], "h-7biycz": ["Mens HOOD", 550], "h-ie1nwb": ["Men's Black Anime Eyes Printed Hoodie", 600], "h-biwxyn": ["Itachi Eternal Gaze Anime Hoodie", 550], "h-hjaxpp": ["Black Mens Winter Hooded Sweatshirts", 600], "h-9u2hcw": ["Mens Printed Hooded Sweatshirt", 550], "h-hgfm0l": ["MENS HOODED FOR WINTER COLLECTIONS", 550], "h-9w2j39": ["Tom & Jerry Cartoon Printed Hoodie", 600], "h-HVO2NE": ["HAWKLYN Men's Black Graphic Printed Hoodie", 600], "h-hvqkyv": ["SCOTT FINCHER Men's Black Graphic Printed Hoodie", 600], "h-hmqrwf": ["Men Black Spider Web Graphic Printed Hoodie", 600], "h-5xtylw": ["Naruto Itachi Hoodie Dropshoulder", 600], "h-76z1ws": ["Unisex Cotton Naruto Hoodie Akatsuki", 600], "h-75px9x": ["Trendy Black Love Printed Hoodie for Men & Women", 600], "h-gxdfqf": ["Black Stylish Freedom Fleece Hoodie", 600], "h-anf3wg": ["Hoodie Black Money Mens Hooded Sweatshirts", 600], "h-a7bya8": ["3D Tiger Print Hoodie", 550], "h-i465zp": ["Z Black Men's Stylish Printed Hoodie", 550], "h-9whhg2": ["New Men's Full Sleeve Black Hooded Neck Graphic Print Hoodie For Men", 550], "h-7j670m": ["Men Full Sleeve Printed Hooded Sweatshirt", 600], "h-5vgp4h": ["Naruto Itachi Hoodie Dropshoulder", 600], "h-9WHHG1": ["New Men's Full Sleeve Black Hooded Neck Graphic Print Hoodie For Men", 550], "h-APMH3C": ["KAKASHI PRINTED BLACK HOODIES", 550], "h-hgqo8m": ["Men's M Graphic Printed Oversized Hoodie with Back Print", 600], "h-5powi4": ["Naruto Itachi Hoodie Anime print for mens Oversized Dropshoulder Hoodies", 600], "h-8267qq": ["BENNY BROOKS Men Black Color Hooded Neck Hoodie -gojo hoodie", 600], "h-9gpmdx": ["Gojo Satoru Jujutsu Kaisen Hoodie When Granted Everything, You Can't Do Anything", 600], "h-9pmevu": ["One Piece Anime Hoodie | Luffy Gear 5 Joy Boy Graphic Print | Unisex Oversized C", 600], "h-a5hg6i": ["Men's Oversized Black Cotton hoodie heart desing", 550], "h-7ivwow": ["Back Printed Hooded Neck Anime Hoodies for Men | BlackHOODIE", 550], "h-9tb0v8": ["Trendy Anime Printed Black Hoodie for Men & Boys (Killua Design)", 550], "h-a5gdyi": ["TRENDY OVERSIZE HODDIES / ANIME PRINT HODDIES/ HODDIE FOR MEN / HODDIE FOR WOMEN", 550], "h-a84q03": ["Full sleeves hoodies for men, warm hoodies for boys, fleece inside sweatshirt fo", 550], "h-a9bgkh": ["Men Anime Casual Sweatshirt Hooded for Men Regular fit Jujutsu Sweatshirt Goku S", 550], "h-A8GPAH": ["Anime Printed Hoodie | Unisex Itachi Uchiha Hoodie | Oversized Winter Hoodie for", 600], "h-5klf57": ["Men's Hooded Sweatshirt", 600], "h-76v01w": ["Urban Style Men's Black Fleece Hoodie", 600], "h-776V6Q": ["Warm Fleece Pullover Hoodie In Budget-friendly comfy for Men", 500], "h-7kirpg": ["Sant fashion Men Hoodie Full Sleeve Printed Hooded Sweatshirt", 550], "h-7wv4m5": ["Trendy Black Hoodie for Men with Anime Print | Stylish Winter Wear Sweatshirt", 600], "h-9lwbng": ["men graphic printed hoodie", 600], "h-9m32e6": ["Trendy Men solid hoodie jacket", 550], "h-9sk7rm": ["Men's Regular Fit Full Sleeve Winterwear Casual Zipper Hoodie For Men", 550], "h-A850NC": ["Men Hooded Sweatshirt | Cotton Fleece Winter Wear Hoodie for Men-Stylish Winter ", 500], "h-AEA3C9": ["Mens Printed Hooded Sweatshirt, Fleece Material Full Sleeves Jumper Mens Winter ", 550], "h-AI4V9P": ["Hooded Bts Junkook Hoodies Sweatshirts Bts Army Hoodie", 600], "h-HVO2NL": ["HAWKLYN Men's Black Graphic Printed Hoodie", 600], "h-HVQKYW": ["SCOTT FINCHER Men's Black Graphic Printed Hoodie", 600], "h-HXX73E": ["MEN'S FLEECE HOODIES FOR WINTER SWEATSHIRTS HOODIE", 550], "h-I92WN4": ["Men's Solid Fleece Hoodie | Pullover Hooded Sweatshirt", 550], "h-ibietf": ["Winter Hooded Sweatshirts For Mens", 600], "h-icd322": ["Premium Fleece Pullover Hoodie for Men - Regular Fit, Warm & Cozy Sweatshirt", 600], "h-IE0EUF": ["VOSIMO MEN'S ZIPPER HOODIE SWEATSHIRT", 550], "h-IGFJAE": ["Men's Black Printed Hoodie - Victory Stay Hungry", 600], "h-IIKIUL": ["Men's Vintage Graphic Hoodie", 500], "h-IUDJJR": ["Men black hoodie for winters", 600], "h-iyuo65": ["Men's Black Hoodie for Winter | Stylish Casual Sweatshirt for Men", 500], "h-gukke6": ["Trendy Men solid hoodie jacket", 550], "h-C92IZZ": ["Mens hooded Sweatshirt", 550], "h-4XIE8T": ["Mens Printed Hooded Sweatshirt by Hip Hop Fashion", 500], "h-C0PXH9": ["Mens Hooded Sweatshirt", 550], "h-IQ7J89": ["Men,s Black and White Full Sleeve Zipper Hoodie (pack of 1 )", 500], "h-IW6TY6": ["MEN S HOODIE", 500], "h-9wzxca": ["Mens Designer Hoodies | designer Hoodies Pullover Hoodie | Cool Sweatshirts | ho", 550], "h-9X061Y": ["Mens Designer Hoodies | designer Hoodies Pullover Hoodie | Cool Sweatshirts | ho", 550], "h-a6yxw0": ["Men's hoodie", 550], "h-9LZHYV": ["Classic Men's Maroon Fleece Hoodie | Full Sleeve Solid Hooded Sweatshirt for Win", 550], "h-IHLSHJ": ["Regular Solid Maroon Hoodie | Men Plain Cotton Blend Sweatshirt | Full Sleeve Re", 550], "h-IA8DJ2": ["Men's Full Sleeve Solid Hooded Fleece Hoodie Stylish & Casual Wear", 500], "h-ad82vf": ["Myali Fancy Wine Printed Men's Hoodie Sweatshirt in Fleece fabric for winter wea", 600], "h-7rboq8": ["Trending funky classy wine and white hoodie for mens los engles hoodie", 550], "h-5ol5ej": ["Mens Designer Hoodies | designer Hoodies Pullover Hoodie | Cool Sweatshirts | ho", 500], "h-APVDD2": ["Hoodie T-Shirt for Men | Warm Winter Wear Sweatshirt | Soft Stylish Casual Hoodi", 550], "h-hv3y0k": ["Men's Maroon New York Printed Hoodie | Oversized Graphic Streetwear Sweatshirt |", 550], "h-HV3C19": ["Men's Brown Car Graphic Hoodie | Oversized Automotive Printed Hoodie | Racing Ca", 550], "h-IDQD8Q": ["Daily Solid Hoodie | Unisex Plain Cotton Blend Sweatshirt | Full Sleeve Regular ", 550], "h-I4T0II": ["VOSIMO MEN'S ZIPPER HOODIE SWEATSHIRT", 550], "h-hxygvt": ["MEN'S FLEECE HOODIES FOR WINTER SWEATSHIRTS HOODIE", 600], "h-ITNHZY": ["Unisex Hoodie For Winter", 600], "h-7lkcur": ["Men's stylish maroon and white losengles hoodie", 550], "h-66862": ["Men Top Wear Active Printed Woolen Hoodie Jacket", 600], "h-icxeq0": ["Casual Solid Hoodie | Men & Women Basic Hooded Sweatshirt | Soft Cotton Blend | ", 550], "h-66p6de": ["Affordable hoodie sweatshirt best comphy stylish design with unique imported and", 550], "h-67vwfv": ["Budget-Friendly hoodie sweatshirt with unique and stretchable fabric for Men and", 550], "h-68nv4e": ["Classic Affordable Winter Trendy Sweatshirts & Hoodies Budget-friendly comfy for", 600], "h-IGZU7C": ["ComfortFit Solid Hoodie | Unisex Plain Hooded Sweatshirt | Soft Cotton Blend | F", 550], "h-I18GGN": ["Men's cotton hoodie sweatshirt pack of 1 | full Sleeve hooded neck Winter wear f", 500], "h-5y6bxs": ["STYLISH MENS Winter Fleece Pullover Men's Hooded Sweater", 550], "h-IFBZ0N": ["Men's Printed Hoodie | Heart Graphic Print Hooded Sweatshirt | Full Sleeve Winte", 600], "h-62q35p": ["Classic Sweatshirt Hoody full sleevs with unique imported and stretchable fabric", 600], "h-I9CB6D": ["VOSIMO MEN'S HOODIE SWEATSHIRT", 550], "h-IKR2TG": ["Men's wine Fleece Hoodie with Graphic Print on Back, Small Front Print, Full Sle", 600], "h-H7XS1L": ["Style Leader Mens Winter Freedom Hoodie For Men", 550], "h-7tita4": ["Trendy Quality Hoodie Budget-friendly comfort wear for Men", 550], "h-igh97h": ["Sky Blue & Casual Winter Hoodie for Men", 600], "h-hlrgb0": ["Sky Blue Papa Love Graphic Hoodie for Men & Women | Premium Heart Print Pullover", 600], "h-HW3L0B": ["Men's Sky Blue Hoodie", 550], "h-ayfk83": ["Hoodie Sky Blue Freedom Mens Casual Hooded Sweatshirts", 600], "h-IHQJ6Q": ["Regular Solid Hoodie | Men Plain Blue Cotton Blend Sweatshirt | Full Sleeve Regu", 550], "h-2kuurh": ["Men's Hoodie ll Sweatshirt ll Winter Wear ll Hoodie for Mens", 550], "h-9YPGHI": ["Vigilante Men's Fullsleeve Hooded Navy Blue Cotton Sweatshirt", 550], "h-7MS6DE": ["Men's Cotton Hoodie Sweatshirt Blue pack of 1 | Full Sleeve Hooded Neck Winter W", 550], "h-I17IXK": ["hoodie for men,sky blue hoodies for men", 600], "h-I17IXN": ["hoodie for men,sky blue hoodies for men", 550], "h-5z70hy": ["stylish mens plan hoodie", 550], "h-a91vsn": ["Trendy Anime Printed Cotton Hoodie for Men | Oversized Luffy Graphic Hoodie | Wi", 600], "h-9w27nv": ["Unisex Naruto Kakashi Hatake Printed Hoodie | Anime Oversized Hoodie for Men & W", 600], "h-9piiq6": ["Stylish Men Printed Hoodie | Oversized Winter Hoodie for Men | Trendy Graphic Ho", 550], "h-9XCAL6": ["Stylish Men Printed Hoodie | Oversized Winter Hoodie for Men", 600], "h-B0YJT3": ["KEESOR Men's Sweatshirt", 550], "h-74AWS9": ["Men's hoodie sweatshirt best comfy design", 500], "h-ITNUE5": ["hoodie for men", 600], "h-awwz1r": ["Hoodie Sky Blue Freedom Mens And Girls Hooded Sweatshirts", 600], "h-A75ZJZ": ["Sweatshirt and Hoodie for men | Cozy Sweatshirt for Men | Winter Hoodie | Winter", 550], "h-61l5ck": ["hoods/ hood/ hoodie/ hoodies/ men hood/ men hood/ hood for men/ hood for men/ ho", 550], "h-9wzxcc": ["Mens Designer Hoodies | designer Hoodies Pullover Hoodie | Cool Sweatshirts | ho", 550], "h-68jrzm": ["Men Woolen Solid Hoodie Sweatshirt", 600], "h-a49u5l": ["Men Hood TShirts | Full Sleeve Hoodie For Men | Solid Mens Hood Neck Sweatshirt ", 550], "h-66860": ["Men Top Wear Active Printed Woolen Hoodie Jacket", 600], "h-9mv915": ["STYLISH TRIANGLE PRINTED MEN hoodie jacket", 600], "h-5z70i0": ["stylish mens plan hoodie", 550], "h-a49u5j": ["Men Hood TShirts | Full Sleeve Hoodie For Men | Solid Mens Hood Neck Sweatshirt ", 550], "h-I1L94U": ["Men's Fleece Hoodie Sweatshirt | Warm & Cozy Winter Hooded Pullover | Casual Ful", 550], "h-9me90l": ["STYLISH TRIANGLE PRINTED MEN hoodie jacket", 600], "h-I0X61N": ["Men's Fleece Hoodie Sweatshirt | Warm Winter Hooded Sweatshirt | Casual Pullover", 550], "h-apvbc2": ["Hoodie T-Shirt for Men | Warm Winter Wear Sweatshirt | Soft Stylish Casual Hoodi", 550], "h-9me6be": ["STYLISH TRIANGLE PRINTED MEN hoodie jacket", 600], "h-I0X61O": ["Men's Fleece Hoodie Sweatshirt | Warm Winter Hooded Sweatshirt | Casual Pullover", 550], "h-ay48fr": ["Men's Warm Hoodie T-Shirt | Soft Winter Casual Sweatshirt", 500], "h-I1L94Y": ["Men's Fleece Hoodie Sweatshirt | Warm & Cozy Winter Hooded Pullover | Casual Ful", 550], "h-apvbc4": ["Hoodie T-Shirt for Men | Warm Winter Wear Sweatshirt | Soft Stylish Casual Hoodi", 550], "h-it2rrm": ["Men's Pista Green Coffee Printed Hooded Sweatshirt", 600], "h-5v57gr": ["STYLISH MENS HOODIE SWEATSHIRT COTTON FLEECE", 550], "h-ipfe0z": ["Men's Warm Hoodie T-Shirt | Soft Winter Casual Sweatshirt", 550], "h-5v2z63": ["STYLISH MENS HOODIE SWEATSHIRT", 550], "h-1MJ46Z": ["Men's Front Cut Full Sleeves Hoodies Tshirts with Mask Yellow", 600], "h-7ge2fc": ["Trendy Classic Women's and Men's Hoodie Latest Trends Best Quality", 500], "h-hsi2ek": ["BEING WANTED Trendy Grahpic Printed Men's Hooded Sweatshirt", 600], "h-68q2aw": ["Trendy Quality Hoodie Budget-friendly comfort wear for Men", 550], "h-7b4j4y": ["Men's Pure Cotton Fleece Winter Hoodie—Warm & Stylish Sweatshirt", 500], "h-5mal7s": ["Men's Affordable Winter Printed Hoodie,Pullover Jacket And Sweatshirt", 500], "h-IDS8NQ": ["Daily Solid Hoodie | Unisex Plain Cotton Blend Sweatshirt | Full Sleeve Regular ", 550], "h-9RR3NA": ["Trendy Elegant Men Sweatshirts", 550], "h-IVUZ7O": ["Men Textured Pink Zipper Sweatshirt", 600], "h-9ra24v": ["Unisex Anime Print Hoodie for Men & Women | Oversized Casual Sweatshirt with Sty", 600], "h-9w27ns": ["Unisex Naruto Kakashi Hatake Printed Hoodie | Anime Oversized Hoodie for Men & W", 600], "h-7ax8o7": ["Hoodie Sweatshirt Men Boy casual stylish latest White Black Pink Lavender Beige ", 550], "h-gzz5iq": ["Men's Premium Lavender Anime Itachi Printed Hooded Sweatshirt | Heavy Fleece Fab", 550], "h-9rr3n9": ["Trendy Hoodie for Men with Anime Print | Stylish Winter Wear Sweatshirt", 600], "h-9sa2tk": ["fleece winter hoodie, full sleeve hoodie, hoodie with kangaru pocket, warm hoodi", 550], "h-a3fxig": ["LIGHT PURPLE HOODIE 202 2 COLOUR", 550], "h-hxmatr": ["Men Plain Casual Hoodie Dusty Rose / Mauve Hoodie", 550], "h-a6agir": ["Trendy Unisex Los Angeles California Printed Hoodie for Men & Women | Soft Fleec", 500], "h-5y6bxx": ["STYLISH MENS HOODIE SWEATSHIRT", 600], "h-hemzm6": ["Men's Lavender Anime Printed Hoodie | Stylish Graphic Pullover Hooded Sweatshirt", 600], "h-HKGUUN": ["Men's Itachi Anime Printed Sweatshirt Hoodie", 600], "h-ISSSSL": ["Men's Lavender Anime Printed Oversized Hoodie, Korean Streetwear Style Winter Sw", 550], "h-7DTFH2": ["Men's Sweatshirts Hoodi Anime Design", 600], "h-HK5CX9": ["MEN'S STYLISH HOODIE", 550]};
+async function serverPrice(connString, productId) {
+  if (!productId || typeof productId !== "string") return null;
+  if (FEATURED_PRICES[productId]) return { name: FEATURED_PRICES[productId], price: 700 };
+  if (HOODIE_PRICES[productId]) return { name: HOODIE_PRICES[productId][0], price: HOODIE_PRICES[productId][1] };
+  if (productId.indexOf("u-") === 0) {
+    const uid = parseInt(productId.slice(2), 10);
+    if (!uid) return null;
+    try {
+      const rows = await neonQuery(connString, "SELECT name, price FROM user_products WHERE id = $1", [uid]);
+      if (rows[0]) return { name: rows[0].name, price: parseInt(rows[0].price, 10) };
+    } catch (e) { return null; }
+  }
+  return null;
 }
 
 // Verify a Razorpay payment claim exactly like api/razorpay-verify.js:
@@ -88,17 +106,23 @@ function verifyRazorpayPayment(orderId, paymentId, signature) {
 }
 
 module.exports = async (req, res) => {
+  // CORS: Free AI Chat ka alag app (dusra origin) admin-login yahin
+  // se karta hai. Token header/body me jata hai, cookie nahi.
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") { res.status(200).end(); return; }
   const connString = getConnString();
   if (!connString) {
     send(res, 503, { ok: false, error: "not_configured" });
     return;
   }
   let action = "";
-  let codeParam = "";
+  let productIdParam = "";
   try {
     const u = new URL(req.url, "http://localhost");
     action = u.searchParams.get("action") || "";
-    codeParam = u.searchParams.get("code") || "";
+    productIdParam = u.searchParams.get("productId") || "";
   } catch (e) { /* keep defaults */ }
 
   try {
@@ -108,17 +132,40 @@ module.exports = async (req, res) => {
       []
     );
 
+    // ---- Admin login: code (POST body) -> session token ----
+    // Galat code par rok lib/admin-auth.js lagata hai.
+    if (req.method === "POST" && action === "admin-login") {
+      const body = await readBody(req);
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
+        return;
+      }
+      send(res, 200, { ok: true, token: auth.token || undefined });
+      return;
+    }
+
+    // ---- Product ka server wala daam (public, sirf padhna) ----
+    if (req.method === "GET" && action === "price") {
+      const sp = await serverPrice(connString, productIdParam);
+      if (!sp) { send(res, 404, { ok: false, error: "bad_product" }); return; }
+      send(res, 200, { ok: true, name: sp.name, price: sp.price });
+      return;
+    }
+
     // ---- Save a new order (customer, no admin code) ----
     if (req.method === "POST" && action === "") {
       const body = await readBody(req);
       const orderId = typeof body.orderId === "string" ? body.orderId.trim() : "";
-      const product = typeof body.product === "string" ? body.product.trim() : "";
-      const priceRaw = parseInt(body.price, 10);
-      if (!Number.isFinite(priceRaw) || priceRaw < 0) {
-        send(res, 400, { ok: false, error: "bad_price" });
+      // Naam aur daam server ki list se; browser ka bheja daam
+      // order me nahi likhta (sync 369).
+      const sp = await serverPrice(connString, typeof body.productId === "string" ? body.productId.trim() : "");
+      if (!sp || !Number.isFinite(sp.price) || sp.price <= 0) {
+        send(res, 400, { ok: false, error: "bad_product" });
         return;
       }
-      const price = priceRaw;
+      const product = sp.name;
+      const price = sp.price;
       const size = typeof body.size === "string" ? body.size.trim() : "";
       const colour = typeof body.colour === "string" ? body.colour.trim() : "";
       const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -158,8 +205,9 @@ module.exports = async (req, res) => {
 
     // ---- List all orders (admin only) ----
     if (req.method === "GET" && action === "") {
-      if (!checkAdminCode(codeParam)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, null);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error });
         return;
       }
       const rows = await neonQuery(
@@ -174,8 +222,9 @@ module.exports = async (req, res) => {
     // ---- Update status (admin only) ----
     if (req.method === "POST" && action === "status") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const id = parseInt(body.id, 10);
@@ -193,8 +242,9 @@ module.exports = async (req, res) => {
     // ---- Delete an order (admin only) ----
     if (req.method === "POST" && action === "delete") {
       const body = await readBody(req);
-      if (!checkAdminCode(body && body.code)) {
-        send(res, 401, { ok: false, error: "bad_code" });
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
         return;
       }
       const id = parseInt(body.id, 10);
