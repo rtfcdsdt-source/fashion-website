@@ -142,78 +142,6 @@ async function insertLangSongs(connString, lang, list) {
   return added;
 }
 
-// ---- HD Movies (sync 318) ----
-// The hdplay4u movie catalog: har movie ke paas playdrive
-// embed code hai jo website ke andar player chalata hai.
-// List hd_movies table me rehti hai (site file me nahi);
-// additions committed batches (hd-batches.json) se aate
-// hain, har batch sirf ek baar lagta hai (hd_log).
-let HD_BATCHES = {};
-try {
-  HD_BATCHES = require("./hd-batches.json") || {};
-} catch (e) {
-  HD_BATCHES = {};
-}
-
-async function insertHdMovies(connString, list) {
-  const clean = [];
-  (list || []).slice(0, 5000).forEach(function (s) {
-    if (!s || !/^tt\d+$/.test(s.id || "")) return;
-    const title = String(s.title || "").slice(0, 300);
-    const code = String(s.code || "");
-    if (!title || !/^[A-Za-z0-9_-]+$/.test(code)) return;
-    clean.push({ id: s.id, title: title, poster: String(s.poster || "").slice(0, 300), code: code });
-  });
-  let added = 0;
-  for (let i = 0; i < clean.length; i += 50) {
-    const chunk = clean.slice(i, i + 50);
-    const values = [];
-    const params = [];
-    chunk.forEach(function (s, j) {
-      const b = j * 4;
-      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ",$" + (b + 4) + ")");
-      params.push(s.id, s.title, s.poster, s.code);
-    });
-    await neonQuery(
-      connString,
-      "INSERT INTO hd_movies (imdb, title, poster, code) VALUES " + values.join(",") +
-        " ON CONFLICT (imdb) DO NOTHING",
-      params
-    );
-    added += chunk.length;
-  }
-  return added;
-}
-
-async function insertHdSeries(connString, list) {
-  const clean = [];
-  (list || []).slice(0, 5000).forEach(function (s) {
-    if (!s || !/^tt\d+$/.test(s.id || "")) return;
-    const title = String(s.title || "").slice(0, 300);
-    if (!title) return;
-    clean.push({ id: s.id, title: title, year: String(s.year || "").slice(0, 10), poster: String(s.poster || "").slice(0, 300) });
-  });
-  let added = 0;
-  for (let i = 0; i < clean.length; i += 50) {
-    const chunk = clean.slice(i, i + 50);
-    const values = [];
-    const params = [];
-    chunk.forEach(function (s, j) {
-      const b = j * 4;
-      values.push("($" + (b + 1) + ",$" + (b + 2) + ",$" + (b + 3) + ",$" + (b + 4) + ")");
-      params.push(s.id, s.title, s.year, s.poster);
-    });
-    await neonQuery(
-      connString,
-      "INSERT INTO hd_series (imdb, title, year, poster) VALUES " + values.join(",") +
-        " ON CONFLICT (imdb) DO NOTHING",
-      params
-    );
-    added += chunk.length;
-  }
-  return added;
-}
-
 // ---- Wild Explore videos (sync 287) ----
 // The Wild Explore library moved out of the site file into
 // the wild_videos table, so the page file stays light. GET
@@ -770,16 +698,6 @@ module.exports = async (req, res) => {
       "CREATE TABLE IF NOT EXISTS featured_gallery (item_id TEXT NOT NULL, seq INT NOT NULL, photo_key TEXT NOT NULL, PRIMARY KEY (item_id, seq))",
       []
     );
-    await neonQuery(
-      connString,
-      "CREATE TABLE IF NOT EXISTS hd_movies (seq SERIAL PRIMARY KEY, imdb TEXT NOT NULL UNIQUE, title TEXT NOT NULL, poster TEXT NOT NULL DEFAULT '', code TEXT NOT NULL)",
-      []
-    );
-    await neonQuery(
-      connString,
-      "CREATE TABLE IF NOT EXISTS hd_series (seq SERIAL PRIMARY KEY, imdb TEXT NOT NULL UNIQUE, title TEXT NOT NULL, year TEXT NOT NULL DEFAULT '', poster TEXT NOT NULL DEFAULT '')",
-      []
-    );
 
     // ---- Language songs: list (public, paginated) ----
     if (req.method === "GET" && action === "songs") {
@@ -819,8 +737,7 @@ module.exports = async (req, res) => {
     // one seeded river for the All section. Every table contributes
     // its ids; the seed fixes the shuffle for one visit so pages
     // never repeat, and a fresh seed reshuffles on the next visit.
-    // HD movies/series are NOT here — their player is a different
-    // one (playdrive), they keep their own HD Movies section. ----
+    // ----
     if (req.method === "GET" && action === "allmix") {
       const u2 = new URL(req.url, "http://localhost");
       let seed = parseInt(u2.searchParams.get("seed") || "1", 10);
@@ -904,86 +821,6 @@ module.exports = async (req, res) => {
         lang: batch.lang,
         added: added,
         total: countRows.length ? countRows[0].n : 0,
-      });
-      return;
-    }
-
-    // ---- HD Movies: poori list (public) ----
-    if (req.method === "GET" && action === "hd") {
-      const rows = await neonQuery(
-        connString,
-        "SELECT imdb, title, poster, code FROM hd_movies ORDER BY seq",
-        []
-      );
-      const srows = await neonQuery(
-        connString,
-        "SELECT imdb, title, year, poster FROM hd_series ORDER BY title",
-        []
-      );
-      send(res, 200, {
-        ok: true,
-        total: rows.length,
-        movies: rows.map(function (r) {
-          return { id: r.imdb, title: r.title, poster: r.poster, code: r.code };
-        }),
-        series: srows.map(function (r) {
-          return { id: r.imdb, title: r.title, year: r.year, poster: r.poster };
-        }),
-      });
-      return;
-    }
-
-    // ---- HD Movies: committed batch apply (sirf ek baar) ----
-    if (action === "hd-grow") {
-      const u4 = new URL(req.url, "http://localhost");
-      let batchId = u4.searchParams.get("batch") || "";
-      if (req.method === "POST") {
-        const body = await readBody(req);
-        if (body && typeof body.batch === "string") batchId = body.batch;
-      }
-      const batch = HD_BATCHES[batchId];
-      if (!batch || (!Array.isArray(batch.movies) && !Array.isArray(batch.series))) {
-        send(res, 404, { ok: false, error: "unknown_batch" });
-        return;
-      }
-      await neonQuery(
-        connString,
-        "CREATE TABLE IF NOT EXISTS hd_log (batch TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
-        []
-      );
-      const done = await neonQuery(
-        connString,
-        "SELECT batch FROM hd_log WHERE batch = $1",
-        [batchId]
-      );
-      if (done.length) {
-        send(res, 200, { ok: true, already: true, batch: batchId });
-        return;
-      }
-      let added = 0;
-      if (Array.isArray(batch.movies)) added += await insertHdMovies(connString, batch.movies);
-      if (Array.isArray(batch.series)) added += await insertHdSeries(connString, batch.series);
-      await neonQuery(
-        connString,
-        "INSERT INTO hd_log (batch) VALUES ($1) ON CONFLICT (batch) DO NOTHING",
-        [batchId]
-      );
-      const countRows = await neonQuery(
-        connString,
-        "SELECT COUNT(*)::int AS n FROM hd_movies",
-        []
-      );
-      const sCountRows = await neonQuery(
-        connString,
-        "SELECT COUNT(*)::int AS n FROM hd_series",
-        []
-      );
-      send(res, 200, {
-        ok: true,
-        batch: batchId,
-        added: added,
-        total: countRows.length ? countRows[0].n : 0,
-        seriesTotal: sCountRows.length ? sCountRows[0].n : 0,
       });
       return;
     }
