@@ -47,6 +47,12 @@
 // (POST) {token} = aaj ki ginti me ek phone ek baar (IST
 // din). ?action=visitors (POST) = aaj/kal/7/30 din
 // ki ginti, sync 377 se sabke liye khuli, naam kabhi nahi.
+// sync 378: visit ke saath sheher/rajya/desh Vercel ke
+// header se likha jata hai (x-vercel-ip-city/-country-region/
+// -country; desh wala sync 371 me live jaancha gaya tha).
+// visitors jawab me pichhle 30 din ke sheher-desh ki ginti
+// (places) aur dekhne wale ka apna sheher (you) bhi aata hai.
+// Naam kabhi nahi, sirf sheher/desh aur ginti.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -139,6 +145,23 @@ const adminAuth = require("../lib/admin-auth");
 function tokenHash(token) {
   if (typeof token !== "string" || token.length < 16 || token.length > 128) return "";
   return crypto.createHash("sha256").update(token).digest("hex");
+}
+// sync 378: sheher/rajya/desh Vercel ke header se. Header na
+// mile to khaali — andaz wala sheher kabhi nahi likha jata.
+function geoFromReq(req) {
+  const h = (req && req.headers) || {};
+  function clean(v, max) {
+    let t = String(v || "").trim();
+    try { t = decodeURIComponent(t); } catch (e) { /* jaisa hai waisa */ }
+    t = t.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+    return t || null;
+  }
+  const country = clean(h["x-vercel-ip-country"] || h["cf-ipcountry"], 2);
+  return {
+    city: clean(h["x-vercel-ip-city"], 60),
+    region: clean(h["x-vercel-ip-country-region"], 40),
+    country: country ? country.toUpperCase() : null,
+  };
 }
 function isSafePhotoUrl(url) {
   return typeof url === "string" && /^\/api\/photo\?id=\d+$/.test(url);
@@ -379,6 +402,13 @@ function ensureSchema(connString) {
         "CREATE TABLE IF NOT EXISTS fg_user_likes (user_id INT NOT NULL, video_key TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', thumb TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, video_key))", []);
       await neonQuery(connString,
         "CREATE TABLE IF NOT EXISTS fg_visits (day DATE NOT NULL, visitor_hash TEXT NOT NULL, PRIMARY KEY (day, visitor_hash))", []);
+      // sync 378: sheher/rajya/desh (purani rows me khaali rahega)
+      await neonQuery(connString,
+        "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS city TEXT", []);
+      await neonQuery(connString,
+        "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS region TEXT", []);
+      await neonQuery(connString,
+        "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS country TEXT", []);
     })().catch((e) => { schemaPromise = null; throw e; });
   }
   return schemaPromise;
@@ -511,9 +541,15 @@ module.exports = async (req, res) => {
       const body = await readBody(req);
       const hash = tokenHash(body && body.token);
       if (!hash) { send(res, 401, { ok: false, error: "bad_token" }); return; }
+      const geo = geoFromReq(req);
       await neonQuery(connString,
-        "INSERT INTO fg_visits (day, visitor_hash) VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1) ON CONFLICT DO NOTHING",
-        [hash]);
+        "INSERT INTO fg_visits (day, visitor_hash, city, region, country) " +
+        "VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1, $2, $3, $4) " +
+        "ON CONFLICT (day, visitor_hash) DO UPDATE SET " +
+        "city = COALESCE(fg_visits.city, EXCLUDED.city), " +
+        "region = COALESCE(fg_visits.region, EXCLUDED.region), " +
+        "country = COALESCE(fg_visits.country, EXCLUDED.country)",
+        [hash, geo.city, geo.region, geo.country]);
       // purani ginti saaf: 90 din se purana row kaam ka nahi
       await neonQuery(connString,
         "DELETE FROM fg_visits WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 90", []);
@@ -545,9 +581,20 @@ module.exports = async (req, res) => {
       }
       const y = new Date(today + "T00:00:00Z");
       y.setUTCDate(y.getUTCDate() - 1);
+      // sync 378: pichhle 30 din kahan-kahan se aaye. Purani
+      // rows (sheher likhna shuru hone se pehle ki) city khaali
+      // wali kataar me aayengi — page par "pata nahi" dikhega.
+      const placeRows = await neonQuery(connString,
+        "SELECT city, region, country, COUNT(*)::int AS c FROM fg_visits " +
+        "WHERE day > (now() AT TIME ZONE 'Asia/Kolkata')::date - 30 " +
+        "GROUP BY city, region, country ORDER BY c DESC, city ASC LIMIT 30", []);
+      const places = placeRows.map((r) => ({
+        city: r.city || null, region: r.region || null,
+        country: r.country || null, count: Number(r.c) || 0,
+      }));
       send(res, 200, { ok: true, today: byDay[today] || 0,
         yesterday: byDay[y.toISOString().slice(0, 10)] || 0,
-        last7, last30, days });
+        last7, last30, days, places, you: geoFromReq(req) });
       return;
     }
 
