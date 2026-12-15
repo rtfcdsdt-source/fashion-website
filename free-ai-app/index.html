@@ -831,8 +831,9 @@
         var fgUserName = "";
         var fgUserSaveTimer = null;
         function getAdminCode() {
-          try { return localStorage.getItem("fg-publish-code") || localStorage.getItem("fg-photos-code") || localStorage.getItem("fg-addproduct-code") || ""; } catch (e) { return ""; }
+          try { localStorage.removeItem("fg-publish-code"); localStorage.removeItem("fg-photos-code"); localStorage.removeItem("fg-addproduct-code"); localStorage.removeItem("fg-orders-code"); return localStorage.getItem("fg-admin-token") || ""; } catch (e) { return ""; }
         }
+        function fgAdminLogin(v, done) { try { fetch("https://fashion-website-theta-taupe.vercel.app/api/orders?action=admin-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: v }) }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok && d.token) { try { localStorage.setItem("fg-admin-token", d.token); } catch (e) {} done(true); } else done(false); }).catch(function () { done(false); }); } catch (e) { done(false); } }
         function serverChatOn() { return !!getAdminCode(); }
         function pushHist(role, content) {
           if (role && typeof role === "object") {
@@ -883,7 +884,7 @@
           }, 800);
         }
         function loadServerHist() {
-          return fetch("https://fashion-website-theta-taupe.vercel.app/api/freeai?fn=chat&code=" + encodeURIComponent(getAdminCode()))
+          return fetch("https://fashion-website-theta-taupe.vercel.app/api/freeai?fn=chat", { headers: { "Authorization": "Bearer " + getAdminCode() } })
             .then(function (r) { return r.json().catch(function () { return {}; }); })
             .then(function (d) {
               if (!d || !d.ok || !Array.isArray(d.messages)) return null;
@@ -906,7 +907,7 @@
         }
         function loadMemories() {
           if (!serverChatOn()) return;
-          fetch("https://fashion-website-theta-taupe.vercel.app/api/freeai?fn=memory&code=" + encodeURIComponent(getAdminCode()))
+          fetch("https://fashion-website-theta-taupe.vercel.app/api/freeai?fn=memory", { headers: { "Authorization": "Bearer " + getAdminCode() } })
             .then(function (r) { return r.json().catch(function () { return {}; }); })
             .then(function (d) {
               if (d && d.ok && Array.isArray(d.memories)) {
@@ -1743,7 +1744,7 @@
             block.appendChild(status);
           }
           function getCode() {
-            try { return localStorage.getItem("fg-publish-code") || localStorage.getItem("fg-photos-code") || localStorage.getItem("fg-addproduct-code") || ""; } catch (e) { return ""; }
+            try { return localStorage.getItem("fg-admin-token") || ""; } catch (e) { return ""; }
           }
           function siteTitle(html) {
             var m = html.match(/<title[^>]*>([^<]*)<\/title>/i);
@@ -1763,7 +1764,7 @@
             sb.type = "button";
             sb.className = "cb-dl";
             sb.textContent = "Save karo";
-            sb.onclick = function () { var v = inp.value.trim(); if (!v) return; try { localStorage.setItem("fg-publish-code", v); } catch (e) {} row.remove(); publishCode(code, block, btn); };
+            sb.onclick = function () { var v = inp.value.trim(); if (!v) return; fgAdminLogin(v, function (ok) { if (ok) { row.remove(); publishCode(code, block, btn); } else { status.textContent = "❌ Code galat hai ya bahut baar galat dala. Thodi der baad sahi code daalo."; } }); };
             row.appendChild(inp);
             row.appendChild(sb);
             block.appendChild(row);
@@ -1777,7 +1778,7 @@
             .then(function (res) {
               if (btn) btn.disabled = false;
               if (!res.ok || !res.d.ok) {
-                if (res.status === 401) { try { localStorage.removeItem("fg-publish-code"); } catch (e) {} status.textContent = "❌ Code galat hai. Dobara 'Live karo' dabao aur sahi code daalo."; return; }
+                if (res.status === 401) { try { localStorage.removeItem("fg-admin-token"); } catch (e) {} status.textContent = "❌ Code galat hai. Dobara 'Live karo' dabao aur sahi code daalo."; return; }
                 if (res.status === 503) { status.textContent = "❌ GitHub token abhi nahi laga hai. Pehle token lagana padega."; return; }
                 status.textContent = "❌ Live nahi ho paya. Dobara try karo."; return;
               }
@@ -4846,11 +4847,13 @@ function showNaamMatlab() {
               sb.onclick = function () {
                 var v = inp.value.trim();
                 if (!v) return;
-                try { localStorage.setItem("fg-publish-code", v); } catch (e) {}
-                syncChatFromServer();
-                loadMemories();
-                fgRenderSaveStatus();
-                if (!busy) { busy = true; replyLocal("Ho gaya! 💾 Admin code wala save chalu ho gaya — chat aur yaadein hamesha ke liye save hongi."); }
+                fgAdminLogin(v, function (ok) {
+                  if (!ok) { replyLocal("Code galat hai ya bahut baar galat dala. Thodi der baad sahi code daalo."); return; }
+                  syncChatFromServer();
+                  loadMemories();
+                  fgRenderSaveStatus();
+                  if (!busy) { busy = true; replyLocal("Ho gaya! 💾 Admin code wala save chalu ho gaya — chat aur yaadein hamesha ke liye save hongi."); }
+                });
               };
               adm.appendChild(inp);
               adm.appendChild(sb);
