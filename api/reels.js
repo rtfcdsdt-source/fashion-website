@@ -38,6 +38,15 @@
 //   guest ko nahi (uska account nahi). ?action=notifications
 //   (POST) {token, mark_read?} = aakhri 50 khabar + unread
 //   ginti; mark_read=true list khulne par ginti saaf karta hai.
+// sync 373 teen cheezein (Shiva demo pasand): online dost
+// list me last_seen_ago + bio; ?action=profile (POST)
+// {user_id} = profile page (dost/comment/pasand video
+// ginti + pasand video), profile-bio {token,name,bio} apna
+// parichay; like event token/name/title/thumb ke saath aaye
+// to pasand video profile me judta hai. ?action=visit
+// (POST) {token} = aaj ki ginti me ek phone ek baar (IST
+// din). ?action=visitors (POST) {code} = aaj/kal/7/30 din
+// ki ginti, sirf admin code par, naam kabhi nahi.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -209,10 +218,11 @@ async function userByToken(connString, body) {
 }
 function pubUser(r) {
   if (!r) return null;
-  return { id: r.id, name: r.name, avatar_url: r.avatar_url || null, online: !!r.online };
+  return { id: r.id, name: r.name, avatar_url: r.avatar_url || null, online: !!r.online,
+    bio: r.bio || "", last_seen_ago: r.last_seen_ago == null ? null : Number(r.last_seen_ago) };
 }
 async function friendState(connString, meId) {
-  const sel = "u.id, u.name, u.avatar_url, (u.last_seen > now() - interval '90 seconds') AS online";
+  const sel = "u.id, u.name, u.avatar_url, u.bio, (u.last_seen > now() - interval '90 seconds') AS online, EXTRACT(EPOCH FROM (now() - u.last_seen))::int AS last_seen_ago";
   const friends = await neonQuery(connString,
     "SELECT " + sel + ", r.id AS request_id FROM fg_friend_requests r " +
     "JOIN fg_users u ON u.id = CASE WHEN r.from_user = $1 THEN r.to_user ELSE r.from_user END " +
@@ -362,6 +372,13 @@ function ensureSchema(connString) {
         "CREATE INDEX IF NOT EXISTS fg_notifications_user_idx ON fg_notifications (user_id, id DESC)", []);
       await neonQuery(connString,
         "CREATE INDEX IF NOT EXISTS reel_comments_video_key_idx ON reel_comments (video_key)", []);
+      // sync 373: profile parichay, pasand video, roz ki ginti
+      await neonQuery(connString,
+        "ALTER TABLE fg_users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''", []);
+      await neonQuery(connString,
+        "CREATE TABLE IF NOT EXISTS fg_user_likes (user_id INT NOT NULL, video_key TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', thumb TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, video_key))", []);
+      await neonQuery(connString,
+        "CREATE TABLE IF NOT EXISTS fg_visits (day DATE NOT NULL, visitor_hash TEXT NOT NULL, PRIMARY KEY (day, visitor_hash))", []);
     })().catch((e) => { schemaPromise = null; throw e; });
   }
   return schemaPromise;
@@ -464,7 +481,105 @@ module.exports = async (req, res) => {
         "ON CONFLICT (video_key) DO UPDATE SET " + col +
         " = GREATEST(0, reel_stats." + col + " + $3)";
       await neonQuery(connString, q, [body.key, insertVal, delta]);
+      // sync 373: pasand video profile page par dikhe — naam
+      // wala phone ho tabhi, guest ki pasand kahin nahi judti
+      if ((body.type === "like" || body.type === "unlike") && body.token && body.name) {
+        try {
+          const liker = await upsertUser(connString, { token: body.token, name: body.name });
+          if (liker) {
+            if (body.type === "like") {
+              const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
+              const thumb = typeof body.thumb === "string" &&
+                /^https:\/\/i\.ytimg\.com\/[A-Za-z0-9_\/.\-]+$/.test(body.thumb) ? body.thumb : "";
+              await neonQuery(connString,
+                "INSERT INTO fg_user_likes (user_id, video_key, title, thumb) VALUES ($1,$2,$3,$4) " +
+                "ON CONFLICT (user_id, video_key) DO UPDATE SET title = EXCLUDED.title, thumb = EXCLUDED.thumb, created_at = now()",
+                [liker.id, body.key, title, thumb]);
+            } else {
+              await neonQuery(connString,
+                "DELETE FROM fg_user_likes WHERE user_id = $1 AND video_key = $2", [liker.id, body.key]);
+            }
+          }
+        } catch (e) { /* pasand na jude to bhi ginti chale */ }
+      }
       send(res, 200, { ok: true });
+      return;
+    }
+
+    // ---- sync 373: roz ki ginti (visit) + admin ginti ----
+    if (req.method === "POST" && action === "visit") {
+      const body = await readBody(req);
+      const hash = tokenHash(body && body.token);
+      if (!hash) { send(res, 401, { ok: false, error: "bad_token" }); return; }
+      await neonQuery(connString,
+        "INSERT INTO fg_visits (day, visitor_hash) VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1) ON CONFLICT DO NOTHING",
+        [hash]);
+      // purani ginti saaf: 90 din se purana row kaam ka nahi
+      await neonQuery(connString,
+        "DELETE FROM fg_visits WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 90", []);
+      send(res, 200, { ok: true });
+      return;
+    }
+    if (req.method === "POST" && action === "visitors") {
+      const body = await readBody(req);
+      if (!(await checkAdmin(req, res, body))) return;
+      const rows = await neonQuery(connString,
+        "SELECT day::text AS day, COUNT(*)::int AS c FROM fg_visits " +
+        "WHERE day > (now() AT TIME ZONE 'Asia/Kolkata')::date - 30 GROUP BY day ORDER BY day ASC", []);
+      const todayRows = await neonQuery(connString,
+        "SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date::text AS today", []);
+      const today = todayRows[0] ? todayRows[0].today : "";
+      const byDay = {};
+      rows.forEach((r) => { byDay[r.day] = Number(r.c) || 0; });
+      const days = [];
+      let last7 = 0, last30 = 0;
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(today + "T00:00:00Z");
+        d.setUTCDate(d.getUTCDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const c = byDay[key] || 0;
+        last30 += c;
+        if (i < 7) { last7 += c; days.push({ day: key, count: c }); }
+      }
+      const y = new Date(today + "T00:00:00Z");
+      y.setUTCDate(y.getUTCDate() - 1);
+      send(res, 200, { ok: true, today: byDay[today] || 0,
+        yesterday: byDay[y.toISOString().slice(0, 10)] || 0,
+        last7, last30, days, token: req._adminToken || undefined });
+      return;
+    }
+
+    // ---- sync 373: profile page ----
+    if (req.method === "POST" && action === "profile") {
+      const body = await readBody(req);
+      const uid = parseInt(body && body.user_id, 10);
+      if (!uid) { send(res, 400, { ok: false, error: "bad_user" }); return; }
+      const rows = await neonQuery(connString,
+        "SELECT id, name, avatar_url, bio, created_at, (last_seen > now() - interval '90 seconds') AS online, " +
+        "EXTRACT(EPOCH FROM (now() - last_seen))::int AS last_seen_ago FROM fg_users WHERE id = $1", [uid]);
+      if (!rows[0]) { send(res, 404, { ok: false, error: "not_found" }); return; }
+      const u = rows[0];
+      const fr = await neonQuery(connString,
+        "SELECT COUNT(*)::int AS c FROM fg_friend_requests WHERE status = 'accepted' AND (from_user = $1 OR to_user = $1)", [uid]);
+      const cm = await neonQuery(connString,
+        "SELECT COUNT(*)::int AS c FROM reel_comments c JOIN fg_users fu ON fu.token_hash = c.owner_hash WHERE fu.id = $1", [uid]);
+      const lk = await neonQuery(connString,
+        "SELECT video_key, title, thumb FROM fg_user_likes WHERE user_id = $1 ORDER BY created_at DESC LIMIT 6", [uid]);
+      const lkAll = await neonQuery(connString,
+        "SELECT COUNT(*)::int AS c FROM fg_user_likes WHERE user_id = $1", [uid]);
+      send(res, 200, { ok: true, profile: Object.assign(pubUser(u), {
+        joined: u.created_at, friends_count: fr[0] ? fr[0].c : 0,
+        comments_count: cm[0] ? cm[0].c : 0, liked_count: lkAll[0] ? lkAll[0].c : 0,
+        liked_videos: lk }) });
+      return;
+    }
+    if (req.method === "POST" && action === "profile-bio") {
+      const body = await readBody(req);
+      const meB = await upsertUser(connString, body);
+      if (!meB) { send(res, 400, { ok: false, error: "name_needed" }); return; }
+      const bio = typeof body.bio === "string" ? body.bio.trim().slice(0, 120) : "";
+      await neonQuery(connString, "UPDATE fg_users SET bio = $2 WHERE id = $1", [meB.id, bio]);
+      send(res, 200, { ok: true, bio });
       return;
     }
 
