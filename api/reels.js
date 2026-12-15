@@ -53,6 +53,14 @@
 // visitors jawab me pichhle 30 din ke sheher-desh ki ginti
 // (places) aur dekhne wale ka apna sheher (you) bhi aata hai.
 // Naam kabhi nahi, sirf sheher/desh aur ginti.
+// sync 379: Shiva order par 11 aur ginti sirf admin code par
+// (?action=visitors-admin): phone, kahan se aaye, sabse zyada
+// dekhi film, samay, naye/purane, kitni der ruke, dukaan/order,
+// hissa, khoj, comment/dost, roz ka graph (30 din). Ginti ke
+// liye visit ke saath device/source/hour judta hai aur
+// ?action=track (cat/shop/search/dwell) sirf jod-ginti rakhta
+// hai — kisi ka naam ya pehchan nahi. Sabke liye khuli ginti
+// aur sheher (377-378) waisi hi khuli rehti hai.
 // Global keys: "dil" or starting with "shared-". Until env is set: 503 not_configured.
 
 function getConnString() {
@@ -162,6 +170,19 @@ function geoFromReq(req) {
     region: clean(h["x-vercel-ip-country-region"], 40),
     country: country ? country.toUpperCase() : null,
   };
+}
+// sync 379: kaun sa phone — browser ki pehchan (user-agent) se
+function deviceFromReq(req) {
+  const ua = String((req && req.headers && req.headers["user-agent"]) || "");
+  if (/Android/i.test(ua)) return "Android";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "iPhone";
+  if (/Windows|Macintosh|Linux|X11|CrOS/i.test(ua)) return "Computer";
+  return ua ? "Doosra" : null;
+}
+const FG_SOURCES = ["Google", "WhatsApp", "Instagram", "Facebook", "YouTube",
+  "Telegram", "X (Twitter)", "Seedha link / pata nahi", "Doosri jagah"];
+function cleanSource(v) {
+  return FG_SOURCES.indexOf(v) >= 0 ? v : null;
 }
 function isSafePhotoUrl(url) {
   return typeof url === "string" && /^\/api\/photo\?id=\d+$/.test(url);
@@ -409,6 +430,21 @@ function ensureSchema(connString) {
         "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS region TEXT", []);
       await neonQuery(connString,
         "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS country TEXT", []);
+      // sync 379: phone, kahan se aaye, kis ghante aaye (purani
+      // rows me khaali — page par "pata nahi" dikhega)
+      await neonQuery(connString,
+        "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS device TEXT", []);
+      await neonQuery(connString,
+        "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS source TEXT", []);
+      await neonQuery(connString,
+        "ALTER TABLE fg_visits ADD COLUMN IF NOT EXISTS hour INT", []);
+      // sync 379: halki jod-ginti (hissa/dukaan/khoj/rukna) —
+      // sirf din + cheez + ginti, kisi ki pehchan nahi
+      await neonQuery(connString,
+        "CREATE TABLE IF NOT EXISTS fg_events (day DATE NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL, n BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, label))", []);
+      // sync 379: sabse zyada dekhi film ka naam
+      await neonQuery(connString,
+        "ALTER TABLE reel_stats ADD COLUMN IF NOT EXISTS title TEXT", []);
     })().catch((e) => { schemaPromise = null; throw e; });
   }
   return schemaPromise;
@@ -511,6 +547,15 @@ module.exports = async (req, res) => {
         "ON CONFLICT (video_key) DO UPDATE SET " + col +
         " = GREATEST(0, reel_stats." + col + " + $3)";
       await neonQuery(connString, q, [body.key, insertVal, delta]);
+      // sync 379: film/gaane ka naam yaad rakho taaki admin
+      // ginti me "sabse zyada dekhi" naam ke saath dikhe
+      if (body.type === "view" && typeof body.title === "string" && body.title.trim()) {
+        try {
+          await neonQuery(connString,
+            "UPDATE reel_stats SET title = $2 WHERE video_key = $1",
+            [body.key, body.title.trim().slice(0, 140)]);
+        } catch (e) { /* naam na jude to bhi ginti chale */ }
+      }
       // sync 373: pasand video profile page par dikhe — naam
       // wala phone ho tabhi, guest ki pasand kahin nahi judti
       if ((body.type === "like" || body.type === "unlike") && body.token && body.name) {
@@ -543,13 +588,18 @@ module.exports = async (req, res) => {
       if (!hash) { send(res, 401, { ok: false, error: "bad_token" }); return; }
       const geo = geoFromReq(req);
       await neonQuery(connString,
-        "INSERT INTO fg_visits (day, visitor_hash, city, region, country) " +
-        "VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1, $2, $3, $4) " +
+        "INSERT INTO fg_visits (day, visitor_hash, city, region, country, device, source, hour) " +
+        "VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1, $2, $3, $4, $5, $6, " +
+        "EXTRACT(HOUR FROM (now() AT TIME ZONE 'Asia/Kolkata'))::int) " +
         "ON CONFLICT (day, visitor_hash) DO UPDATE SET " +
         "city = COALESCE(fg_visits.city, EXCLUDED.city), " +
         "region = COALESCE(fg_visits.region, EXCLUDED.region), " +
-        "country = COALESCE(fg_visits.country, EXCLUDED.country)",
-        [hash, geo.city, geo.region, geo.country]);
+        "country = COALESCE(fg_visits.country, EXCLUDED.country), " +
+        "device = COALESCE(fg_visits.device, EXCLUDED.device), " +
+        "source = COALESCE(fg_visits.source, EXCLUDED.source), " +
+        "hour = COALESCE(fg_visits.hour, EXCLUDED.hour)",
+        [hash, geo.city, geo.region, geo.country,
+         deviceFromReq(req), cleanSource(body && body.source)]);
       // purani ginti saaf: 90 din se purana row kaam ka nahi
       await neonQuery(connString,
         "DELETE FROM fg_visits WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 90", []);
@@ -595,6 +645,142 @@ module.exports = async (req, res) => {
       send(res, 200, { ok: true, today: byDay[today] || 0,
         yesterday: byDay[y.toISOString().slice(0, 10)] || 0,
         last7, last30, days, places, you: geoFromReq(req) });
+      return;
+    }
+
+    // ---- sync 379: halki jod-ginti (hissa/dukaan/khoj/rukna) ----
+    if (req.method === "POST" && action === "track") {
+      const body = await readBody(req);
+      const kind = body && typeof body.kind === "string" ? body.kind : "";
+      let label = body && typeof body.label === "string" ? body.label : "";
+      let n = parseInt(body && body.n, 10) || 1;
+      if (kind === "cat") {
+        if (["all","movies","cartoon","wild","turkish","trailers","gym","music","games"].indexOf(label) < 0) {
+          send(res, 400, { ok: false, error: "bad_track" }); return;
+        }
+        n = 1;
+      } else if (kind === "shop") {
+        label = "shop"; n = 1;
+      } else if (kind === "search") {
+        label = label.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 60);
+        if (label.length < 2) { send(res, 400, { ok: false, error: "bad_track" }); return; }
+        n = 1;
+      } else if (kind === "dwell") {
+        // label "sec" = kul second, "sessions" = kitni baar ruke
+        if (label !== "sec" && label !== "sessions") {
+          send(res, 400, { ok: false, error: "bad_track" }); return;
+        }
+        if (label === "sessions") n = 1;
+        else n = Math.max(1, Math.min(3600, n));
+      } else {
+        send(res, 400, { ok: false, error: "bad_track" }); return;
+      }
+      await neonQuery(connString,
+        "INSERT INTO fg_events (day, kind, label, n) " +
+        "VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, $1, $2, $3) " +
+        "ON CONFLICT (day, kind, label) DO UPDATE SET n = fg_events.n + EXCLUDED.n",
+        [kind, label, n]);
+      await neonQuery(connString,
+        "DELETE FROM fg_events WHERE day < (now() AT TIME ZONE 'Asia/Kolkata')::date - 90", []);
+      send(res, 200, { ok: true });
+      return;
+    }
+
+    // ---- sync 379: 11 ginti sirf admin code par ----
+    if (req.method === "POST" && action === "visitors-admin") {
+      const body = await readBody(req);
+      const auth = await adminAuth.checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status || 401, { ok: false, error: auth.error || "bad_code",
+          retryAfterSec: auth.retryAfterSec || undefined });
+        return;
+      }
+      const W = "day > (now() AT TIME ZONE 'Asia/Kolkata')::date - 30";
+      async function agg(sql, params) {
+        const rows = await neonQuery(connString, sql, params || []);
+        return rows.map((r) => ({ label: r.label == null ? null : String(r.label),
+          count: Number(r.c) || 0 }));
+      }
+      const devices = await agg(
+        "SELECT device AS label, COUNT(*)::int AS c FROM fg_visits WHERE " + W +
+        " GROUP BY device ORDER BY c DESC");
+      const sources = await agg(
+        "SELECT source AS label, COUNT(*)::int AS c FROM fg_visits WHERE " + W +
+        " GROUP BY source ORDER BY c DESC");
+      const hours = await agg(
+        "SELECT hour::text AS label, COUNT(*)::int AS c FROM fg_visits WHERE " + W +
+        " AND hour IS NOT NULL GROUP BY hour ORDER BY hour ASC");
+      const nrRows = await neonQuery(connString,
+        "SELECT COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM fg_visits p " +
+        "WHERE p.visitor_hash = v.visitor_hash AND p.day < v.day))::int AS purane, " +
+        "COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM fg_visits p " +
+        "WHERE p.visitor_hash = v.visitor_hash AND p.day < v.day))::int AS naye " +
+        "FROM fg_visits v WHERE v." + W, []);
+      const topRows = await neonQuery(connString,
+        "SELECT s.video_key, s.views::int AS views, " +
+        "COALESCE(NULLIF(s.title, ''), (SELECT NULLIF(l.title, '') FROM fg_user_likes l " +
+        "WHERE l.video_key = s.video_key AND l.title <> '' LIMIT 1)) AS title " +
+        "FROM reel_stats s WHERE s.views > 0 ORDER BY s.views DESC LIMIT 10", []);
+      const cats = await agg(
+        "SELECT label, SUM(n)::int AS c FROM fg_events WHERE kind = 'cat' AND " + W +
+        " GROUP BY label ORDER BY c DESC");
+      const searches = await agg(
+        "SELECT label, SUM(n)::int AS c FROM fg_events WHERE kind = 'search' AND " + W +
+        " GROUP BY label ORDER BY c DESC, label ASC LIMIT 15");
+      const shopRows = await neonQuery(connString,
+        "SELECT COALESCE(SUM(n),0)::int AS c FROM fg_events WHERE kind = 'shop' AND " + W, []);
+      const dwellRows = await neonQuery(connString,
+        "SELECT label, SUM(n)::int AS c FROM fg_events WHERE kind = 'dwell' AND " + W +
+        " GROUP BY label", []);
+      let dwellSec = 0, dwellSessions = 0;
+      dwellRows.forEach((r) => {
+        if (r.label === "sec") dwellSec = Number(r.c) || 0;
+        if (r.label === "sessions") dwellSessions = Number(r.c) || 0;
+      });
+      let orders30 = null, ordersTotal = null;
+      try {
+        const oRows = await neonQuery(connString,
+          "SELECT COUNT(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS c30, " +
+          "COUNT(*)::int AS kul FROM orders WHERE order_id NOT LIKE 'FG-TEST%'", []);
+        if (oRows[0]) { orders30 = Number(oRows[0].c30) || 0; ordersTotal = Number(oRows[0].kul) || 0; }
+      } catch (e) { /* orders table na ho to pata nahi */ }
+      const commentRows = await neonQuery(connString,
+        "SELECT COUNT(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS c30, " +
+        "COUNT(*)::int AS kul FROM reel_comments", []);
+      const userRows = await neonQuery(connString,
+        "SELECT COUNT(*)::int AS c FROM fg_users", []);
+      const friendRows = await neonQuery(connString,
+        "SELECT COUNT(*)::int AS c FROM fg_friend_requests WHERE status = 'accepted'", []);
+      const dayRows = await neonQuery(connString,
+        "SELECT day::text AS day, COUNT(*)::int AS c FROM fg_visits WHERE " + W +
+        " GROUP BY day ORDER BY day ASC", []);
+      const todayRows2 = await neonQuery(connString,
+        "SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date::text AS today", []);
+      const today2 = todayRows2[0] ? todayRows2[0].today : "";
+      const byDay2 = {};
+      dayRows.forEach((r) => { byDay2[r.day] = Number(r.c) || 0; });
+      const days30 = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(today2 + "T00:00:00Z");
+        d.setUTCDate(d.getUTCDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        days30.push({ day: key, count: byDay2[key] || 0 });
+      }
+      send(res, 200, { ok: true, token: auth.token || undefined,
+        devices, sources, hours,
+        naye: nrRows[0] ? Number(nrRows[0].naye) || 0 : 0,
+        purane: nrRows[0] ? Number(nrRows[0].purane) || 0 : 0,
+        top: topRows.map((r) => ({ key: r.video_key, title: r.title || null,
+          views: Number(r.views) || 0 })),
+        cats, searches,
+        shopOpens: shopRows[0] ? Number(shopRows[0].c) || 0 : 0,
+        orders30, ordersTotal,
+        dwellSec, dwellSessions,
+        comments30: commentRows[0] ? Number(commentRows[0].c30) || 0 : 0,
+        commentsTotal: commentRows[0] ? Number(commentRows[0].kul) || 0 : 0,
+        users: userRows[0] ? Number(userRows[0].c) || 0 : 0,
+        friends: friendRows[0] ? Number(friendRows[0].c) || 0 : 0,
+        days30 });
       return;
     }
 
