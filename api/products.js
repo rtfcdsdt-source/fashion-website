@@ -693,28 +693,16 @@ async function insertShopProducts(connString, list) {
 }
 
 module.exports = async (req, res) => {
-  let action = "";
-  try {
-    const u = new URL(req.url, "http://localhost");
-    action = u.searchParams.get("action") || "";
-  } catch (e) { /* keep default */ }
-
-  // ---- Geo (sync 371): dukaan sirf Bharat me, bahar sab kuch
-  // dukaan ke alava. Desh Vercel ke header se; pata na lage to
-  // Bharat wala haal (dukaan dikhegi), taaki asli graahak ko
-  // nuksaan na ho. Database ki zaroorat nahi, isliye sabse pehle.
-  if (req.method === "GET" && action === "geo") {
-    const h = req.headers || {};
-    const country = String(h["x-vercel-ip-country"] || h["cf-ipcountry"] || "").toUpperCase();
-    send(res, 200, { ok: true, country: country, india: country === "" || country === "IN" });
-    return;
-  }
-
   const connString = getConnString();
   if (!connString) {
     send(res, 503, { ok: false, error: "not_configured" });
     return;
   }
+  let action = "";
+  try {
+    const u = new URL(req.url, "http://localhost");
+    action = u.searchParams.get("action") || "";
+  } catch (e) { /* keep default */ }
 
   try {
     await neonQuery(
