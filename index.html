@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- sync 372: geo wala badlav (371) Shiva ke order par wapas hataya, site sync 370 wali haalat me, sabko dukaan dikhegi; backup index-pre-geowapas.html -->
+<!-- sync 373: teen cheezein Shiva demo pasand par — online dost list (hara bindu, kitni der pehle), profile page (parichay, dost/pasand/comment ginti, pasand video), kitne log aaye ginti sirf admin code par; backup index-pre-teen.html -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -1918,33 +1918,81 @@
       .rv-friend-pill.big{margin:8px 0 0;font-size:13px;padding:5px 14px}
       .rv-profile-sheet{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
       .rv-profile-sheet.open{display:flex}
-      .rv-profile-box{position:relative;width:100%;background:#fff;border-radius:26px 26px 0 0;padding:26px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;box-shadow:0 -10px 34px rgba(0,0,0,.3)}
-      .rv-profile-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:#f1f1f1;color:#111;font-size:17px;cursor:pointer}
+      /* sync 373: profile page demo jaisa kaala card */
+      .rv-profile-box{position:relative;width:100%;max-height:92%;overflow-y:auto;background:#0a0a0a;color:#f5f5f5;border-radius:26px 26px 0 0;padding:26px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;box-shadow:0 -10px 34px rgba(0,0,0,.3)}
+      .rv-profile-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:#262626;color:#fff;font-size:17px;cursor:pointer}
+      .rv-profile-bio{margin:6px auto 0;max-width:300px;color:#a3a3a3;font-size:14.5px;line-height:1.55}
+      .rv-profile-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:18px 0 4px}
+      .rv-profile-stat{background:#161616;border:1px solid #242424;border-radius:14px;padding:10px 4px}
+      .rv-profile-stat b{display:block;font-size:20px;line-height:1.2;color:#fff}
+      .rv-profile-stat span{font-size:12.5px;color:#a3a3a3}
+      .rv-profile-liked-title{margin:20px 0 10px;font-size:16.5px;font-weight:700;text-align:left;color:#fff}
+      .rv-profile-liked{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+      .rv-profile-vid{border-radius:14px;overflow:hidden;background:#161616;border:1px solid #242424;text-align:left}
+      .rv-profile-vid .thumb{aspect-ratio:9/12;display:flex;align-items:center;justify-content:center;font-size:26px;color:rgba(255,255,255,.92);background:linear-gradient(160deg,#3f3f46,#18181b)}
+      .rv-profile-vid .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+      .rv-profile-vid .vname{padding:7px 8px 8px;font-size:12.5px;font-weight:600;line-height:1.3;color:#f5f5f5;overflow-wrap:anywhere}
       .rv-friend-avatar{position:relative;flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;overflow:visible;background:#888}
       .rv-friend-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-      .rv-friend-avatar.big{width:88px;height:88px;font-size:36px;margin:0 auto}
+      .rv-friend-avatar.big{width:108px;height:108px;font-size:46px;margin:0 auto;border:3px solid #333}
       .rv-friend-avatar.big .rv-online-dot{width:18px;height:18px}
-      .rv-profile-name{font-size:21px;font-weight:800;color:#111;margin-top:12px;overflow-wrap:anywhere}
-      .rv-profile-status{font-size:14px;color:#666;margin-top:4px}
+      .rv-profile-name{font-size:24px;font-weight:800;color:#fff;margin-top:14px;overflow-wrap:anywhere}
+      .rv-profile-status{font-size:14px;color:#a3a3a3;margin-top:4px}
+      .rv-profile-status.on{color:#4ade80}
       .rv-profile-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-      .rv-profile-btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid #e3e3e3;background:#fff;color:#111;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
-      .rv-profile-btn.primary{background:#1e88e5;border-color:#1e88e5;color:#fff}
-      .rv-profile-btn.small{min-height:42px;padding:0 16px;font-size:14px}
-      .rv-friends-panel,.rv-chat-panel{position:absolute;inset:0;z-index:5;background:#fff;display:none;flex-direction:column}
+      .rv-profile-btn{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:#262626;color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+      .rv-profile-btn.primary{background:#e7000c;color:#fff}
+      .rv-profile-btn.small{min-height:44px;padding:0 18px;font-size:15px}
+      .rv-profile-btn.dim{background:#262626;color:#d4d4d4}
+      /* sync 373: online dost list demo jaisi kaali */
+      .rv-friends-panel{position:absolute;inset:0;z-index:5;background:#0a0a0a;color:#f5f5f5;display:none;flex-direction:column}
+      .rv-chat-panel{position:absolute;inset:0;z-index:5;background:#fff;display:none;flex-direction:column}
       .rv-friends-panel.open,.rv-chat-panel.open{display:flex}
-      .rv-friends-top,.rv-chat-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid #eee}
-      .rv-friends-top h3{margin:0;font-size:19px;font-weight:800;color:#111}
-      .rv-friends-close,.rv-chat-back{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#f1f1f1;color:#111;font-size:19px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
-      .rv-chat-back{margin-left:0}
-      .rv-friends-tabs{flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid #eee}
-      .rv-friends-tabs button{flex:1;min-height:44px;border-radius:999px;border:1px solid #e3e3e3;background:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;color:#111}
-      .rv-friends-tabs button.on{background:#1e88e5;border-color:#1e88e5;color:#fff}
-      .rv-friends-list{flex:1;overflow-y:auto;padding:12px 14px}
-      .rv-friends-head{font-size:13px;font-weight:800;color:#888;margin:14px 2px 8px;text-transform:uppercase;letter-spacing:.04em}
-      .rv-friend-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #f3f3f3}
+      .rv-friends-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid #242424}
+      .rv-chat-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid #eee}
+      .rv-friends-top h3{margin:0;font-size:19px;font-weight:800;color:#fff}
+      .rv-friends-close{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#262626;color:#fff;font-size:19px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+      .rv-chat-back{margin-left:0;width:44px;height:44px;border-radius:50%;background:#f1f1f1;color:#111;font-size:19px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+      .rv-friends-topbtn{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #2e2e2e;background:#161616;color:#f5f5f5;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit}
+      .rv-friends-tabs{flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid #242424}
+      .rv-friends-tabs button{flex:1;min-height:44px;border-radius:999px;border:1px solid #2e2e2e;background:#161616;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;color:#d4d4d4}
+      .rv-friends-tabs button.on{background:#e7000c;border-color:#e7000c;color:#fff}
+      .rv-friends-list{flex:1;overflow-y:auto;padding:12px 16px}
+      .rv-friends-head{font-size:13px;font-weight:800;color:#a3a3a3;margin:14px 2px 8px;text-transform:uppercase;letter-spacing:.04em}
+      .rv-online-count{display:flex;align-items:center;gap:9px;background:#0d1f12;border:1px solid #1d4028;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15.5px;font-weight:600;color:#f5f5f5}
+      .rv-pulse{width:11px;height:11px;border-radius:50%;background:#22c55e;flex:none}
+      .rv-friend-row{display:flex;align-items:center;gap:12px;background:#161616;border:1px solid #242424;border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
       .rv-friend-mid{flex:1;min-width:0}
       .rv-friend-name{font-weight:800;font-size:16px;color:#111;overflow-wrap:anywhere}
+      .rv-friends-panel .rv-friend-name,.rv-profile-box .rv-friend-name{color:#fff}
       .rv-friend-status{font-size:13px;color:#777;margin-top:2px}
+      .rv-friends-panel .rv-friend-status{color:#a3a3a3}
+      .rv-friend-status.on{color:#4ade80}
+      .rv-friends-panel .rv-online-dot{border-color:#161616}
+      .rv-online-dot.off{background:#525252}
+      /* sync 373: kitne log aaye (sirf admin code par) */
+      .rv-visitors-panel{position:absolute;inset:0;z-index:7;background:#0a0a0a;color:#f5f5f5;display:none;flex-direction:column}
+      .rv-visitors-panel.open{display:flex}
+      .rv-visitors-body{flex:1;overflow-y:auto;padding:16px}
+      .rv-visitors-body h2{margin:6px 0 2px;font-size:19px}
+      .rv-visitors-sub{margin:0 0 14px;color:#a3a3a3;font-size:14.5px;line-height:1.5}
+      .rv-counts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .rv-count{background:#161616;border:1px solid #242424;border-radius:18px;padding:16px 14px 13px;text-align:center}
+      .rv-count.today{background:#2a0a0c;border-color:#5c1218}
+      .rv-count b{display:block;font-size:40px;line-height:1.1}
+      .rv-count.today b{color:#ff454f}
+      .rv-count span{font-size:14.5px;color:#d4d4d4;font-weight:600}
+      .rv-chart{background:#161616;border:1px solid #242424;border-radius:18px;padding:16px 14px 10px;margin-top:14px}
+      .rv-chart h3{margin:0 0 14px;font-size:15.5px}
+      .rv-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end}
+      .rv-bar-col{text-align:center}
+      .rv-bar-col .num{font-size:12px;color:#a3a3a3;margin-bottom:5px}
+      .rv-bar{background:#3f3f46;border-radius:6px 6px 2px 2px;margin:0 auto;width:100%;max-width:30px;min-height:3px}
+      .rv-bar.last{background:#e7000c}
+      .rv-bar-col .day{font-size:11.5px;color:#a3a3a3;margin-top:6px}
+      .rv-visitors-note{background:#161616;border:1px solid #242424;border-radius:16px;padding:14px 16px;margin-top:14px;font-size:14.5px;line-height:1.6;color:#d4d4d4}
+      .rv-visitors-form{display:flex;gap:10px;margin-top:6px}
+      .rv-visitors-form input{flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid #2e2e2e;background:#161616;color:#fff;padding:0 16px;font:inherit;font-size:16px;outline:none}
       .rv-chat-head-who{display:flex;align-items:center;gap:10px;min-width:0}
       .rv-chat-messages{flex:1;overflow-y:auto;padding:16px 14px 10px}
       .rv-chat-composer{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee;background:#fff}
@@ -2704,7 +2752,7 @@
             </button>
           </form>
           <div class="rv-friends-panel" id="rvFriendsPanel" role="dialog" aria-label="Friends">
-            <div class="rv-friends-top"><h3>Friends</h3><button class="rv-friends-close" id="rvFriendsClose" type="button" aria-label="Close friends">✕</button></div>
+            <div class="rv-friends-top"><h3>Friends</h3><button class="rv-friends-topbtn" id="rvMyProfileBtn" type="button">My Profile</button><button class="rv-friends-topbtn" id="rvVisitorsBtn" type="button">📊 Visitors</button><button class="rv-friends-close" id="rvFriendsClose" type="button" aria-label="Close friends">✕</button></div>
             <div class="rv-friends-tabs">
               <button id="rvTabRequests" type="button">Requests</button>
               <button id="rvTabFriends" type="button">Friends</button>
@@ -2727,6 +2775,11 @@
           </div>
           <div class="rv-profile-sheet" id="rvProfileSheet" role="dialog" aria-label="Profile">
             <div class="rv-profile-box" id="rvProfileBox"></div>
+          </div>
+          <!-- sync 373: kitne log aaye, sirf admin code par khulta hai -->
+          <div class="rv-visitors-panel" id="rvVisitorsPanel" role="dialog" aria-label="Visitors">
+            <div class="rv-friends-top"><h3>Visitors</h3><button class="rv-friends-close" id="rvVisitorsClose" type="button" aria-label="Close visitors">✕</button></div>
+            <div class="rv-visitors-body" id="rvVisitorsBody"></div>
           </div>
         </section>
       </div>
@@ -12357,12 +12410,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (s.slice(-2) === ".0") s = s.slice(0, -2);
         return s + "K";
       }
-      function rvSendEvent(key, type){
+      function rvSendEvent(key, type, extra){
         if (!rvIsGlobalKey(key) || typeof fetch !== "function") return;
+        var payload = { key:key, type:type };
+        if (extra) for (var k in extra) payload[k] = extra[k];
         fetch("/api/reels?action=event", {
           method:"POST", cache:"no-store",
           headers:{ "Content-Type":"application/json" },
-          body: JSON.stringify({ key:key, type:type })
+          body: JSON.stringify(payload)
         }).catch(function(){});
       }
       function rvFetchActionStats(){
@@ -12457,7 +12512,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var liked = rvSetHas(RV_LIKED_KEY, rvActionKey);
         rvSetToggle(RV_LIKED_KEY, rvActionKey, !liked);
         rvAdjustCounts(rvActionKey, "likes", liked ? -1 : 1);
-        rvSendEvent(rvActionKey, liked ? "unlike" : "like");
+        /* sync 373: pasand video profile page par dikhe */
+        var likeExtra = { token: rvCommentToken(), name: rvCommenterName() };
+        if (rvActionCard){
+          likeExtra.title = rvActionCard._rvTitle || "";
+          var likeImg = rvActionCard.querySelector("img");
+          if (likeImg && likeImg.src) likeExtra.thumb = likeImg.src;
+        }
+        rvSendEvent(rvActionKey, liked ? "unlike" : "like", likeExtra);
         rvRenderActionBar();
       });
       /* Views — a display count only; tapping it does nothing */
@@ -12972,6 +13034,23 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvFriendSync();
         return true;
       }
+      /* sync 373: online hai ya kitni der pehle tha */
+      function rvFriendStatusText(u){
+        if (u && u.online) return "Online now";
+        var ago = u && u.last_seen_ago != null ? +u.last_seen_ago : null;
+        if (ago == null || isNaN(ago)) return "Offline";
+        if (ago < 3600){
+          var m = Math.max(1, Math.floor(ago / 60));
+          return m + (m === 1 ? " minute ago" : " minutes ago");
+        }
+        if (ago < 86400){
+          var h = Math.floor(ago / 3600);
+          return h + (h === 1 ? " hour ago" : " hours ago");
+        }
+        var d = Math.floor(ago / 86400);
+        if (d === 1) return "Yesterday";
+        return d + " days ago";
+      }
       function rvFriendAvatarEl(u, big){
         var av = document.createElement("div");
         av.className = "rv-friend-avatar" + (big ? " big" : "");
@@ -12984,11 +13063,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           av.style.background = rvAvatarColour(u && u.name);
           av.textContent = (String((u && u.name) || "G").trim().charAt(0) || "G").toUpperCase();
         }
-        if (u && u.online){
-          var dot = document.createElement("span");
-          dot.className = "rv-online-dot";
-          av.appendChild(dot);
-        }
+        var dot = document.createElement("span");
+        dot.className = "rv-online-dot" + (u && u.online ? "" : " off");
+        av.appendChild(dot);
         return av;
       }
       function rvRelationOf(userId){
@@ -13036,6 +13113,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var sh = document.getElementById("rvProfileSheet");
         var box = document.getElementById("rvProfileBox");
         if (!sh || !box) return;
+        var meId = rvFriendState && rvFriendState.me ? String(rvFriendState.me.id) : "";
+        var isMe = meId && String(u.id) === meId;
         box.textContent = "";
         var close = document.createElement("button");
         close.type = "button"; close.className = "rv-profile-close"; close.textContent = "✕";
@@ -13048,10 +13127,32 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         nm.textContent = u.name || "Guest";
         box.appendChild(nm);
         var st = document.createElement("div");
-        st.className = "rv-profile-status";
-        st.textContent = u.online ? "🟢 Online now" : "Offline";
+        st.className = "rv-profile-status" + (u.online ? " on" : "");
+        st.textContent = (u.online ? "🟢 " : "") + rvFriendStatusText(u);
         box.appendChild(st);
-        var rel = rvRelationOf(u.id);
+        /* sync 373: parichay (bio) */
+        var bio = document.createElement("p");
+        bio.className = "rv-profile-bio";
+        bio.textContent = u.bio || "";
+        bio.style.display = u.bio ? "" : "none";
+        box.appendChild(bio);
+        /* sync 373: ginti wale dabbe — dost, pasand video, comment */
+        var stats = document.createElement("div");
+        stats.className = "rv-profile-stats";
+        function statBox(val, label){
+          var d = document.createElement("div");
+          d.className = "rv-profile-stat";
+          var b = document.createElement("b"); b.textContent = val == null ? "–" : String(val);
+          var sp = document.createElement("span"); sp.textContent = label;
+          d.appendChild(b); d.appendChild(sp);
+          stats.appendChild(d);
+          return b;
+        }
+        var statFriends = statBox(u.friends_count, "Friends");
+        var statLiked = statBox(u.liked_count, "Liked videos");
+        var statComments = statBox(u.comments_count, "Comments");
+        box.appendChild(stats);
+        var rel = isMe ? "me" : rvRelationOf(u.id);
         var row = document.createElement("div");
         row.className = "rv-profile-actions";
         function actBtn(label, cls, fn){
@@ -13062,12 +13163,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           row.appendChild(b);
           return b;
         }
-        if (rel === "friend"){
+        if (rel === "me"){
+          actBtn(u.bio ? "Edit bio" : "Add bio", "primary", function(){
+            var text = "";
+            try{ text = window.prompt("Write a short bio (120 letters):", u.bio || "") || ""; }catch(e){}
+            text = text.trim().slice(0, 120);
+            rvCommentApi("profile-bio", rvFriendPayload({ bio: text })).then(function(out){
+              if (out.data && out.data.ok){
+                u.bio = out.data.bio;
+                rvShowSaved("Bio saved ✓");
+                rvOpenProfile(u);
+              } else rvShowSaved("Could not save — try again");
+            }).catch(function(){ rvShowSaved("Could not save — try again"); });
+          });
+        } else if (rel === "friend"){
           var pill = document.createElement("div");
           pill.className = "rv-friend-pill big";
           pill.textContent = "Friend ✓";
           box.appendChild(pill);
-          actBtn("Chat", "primary", function(){ rvCloseProfile(); rvOpenChat(u); });
+          actBtn("Message", "primary", function(){ rvCloseProfile(); rvOpenChat(u); });
           actBtn("Remove friend", "", function(){
             rvFriendAction("friend-remove", { user_id: u.id }, function(ok){
               if (ok){ rvShowSaved("Friend removed"); rvOpenProfile(u); }
@@ -13095,7 +13209,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               });
           });
         } else {
-          actBtn("Add friend", "primary", function(){
+          actBtn("Add Friend", "primary", function(){
             if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
             rvFriendAction("friend-request", { to: u.id }, function(ok){
               if (ok){
@@ -13105,9 +13219,64 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               }
             });
           });
+          actBtn("Message", "", function(){
+            rvShowSaved("Pehle dost bano, phir message kar sakoge");
+          });
         }
         box.appendChild(row);
+        /* sync 373: pasand ki hui video */
+        var likedWrap = document.createElement("div");
+        box.appendChild(likedWrap);
+        function paintLiked(videos){
+          likedWrap.textContent = "";
+          if (!videos || !videos.length) return;
+          var t = document.createElement("div");
+          t.className = "rv-profile-liked-title";
+          t.textContent = "Liked videos";
+          likedWrap.appendChild(t);
+          var grid = document.createElement("div");
+          grid.className = "rv-profile-liked";
+          videos.slice(0, 6).forEach(function(v){
+            var card = document.createElement("div");
+            card.className = "rv-profile-vid";
+            var th = document.createElement("div");
+            th.className = "thumb";
+            if (v.thumb && /^https:\/\/i\.ytimg\.com\//.test(v.thumb)){
+              var img = document.createElement("img");
+              img.src = v.thumb; img.alt = ""; img.loading = "lazy";
+              th.appendChild(img);
+            } else th.textContent = "▶";
+            card.appendChild(th);
+            var vn = document.createElement("div");
+            vn.className = "vname";
+            vn.textContent = v.title || "Video";
+            card.appendChild(vn);
+            grid.appendChild(card);
+          });
+          likedWrap.appendChild(grid);
+        }
+        if (u.liked_videos) paintLiked(u.liked_videos);
         sh.classList.add("open");
+        /* taaza profile server se: parichay, ginti, pasand video */
+        rvCommentApi("profile", { user_id: u.id }).then(function(out){
+          if (!out.data || !out.data.ok || !out.data.profile) return;
+          if (!rvProfileUser || String(rvProfileUser.id) !== String(u.id)) return;
+          var pr = out.data.profile;
+          u.bio = pr.bio || ""; u.online = pr.online;
+          u.last_seen_ago = pr.last_seen_ago;
+          u.friends_count = pr.friends_count;
+          u.liked_count = pr.liked_count;
+          u.comments_count = pr.comments_count;
+          u.liked_videos = pr.liked_videos || [];
+          bio.textContent = u.bio;
+          bio.style.display = u.bio ? "" : "none";
+          st.className = "rv-profile-status" + (u.online ? " on" : "");
+          st.textContent = (u.online ? "🟢 " : "") + rvFriendStatusText(u);
+          statFriends.textContent = String(u.friends_count == null ? "–" : u.friends_count);
+          statLiked.textContent = String(u.liked_count == null ? "–" : u.liked_count);
+          statComments.textContent = String(u.comments_count == null ? "–" : u.comments_count);
+          paintLiked(u.liked_videos);
+        }).catch(function(){});
         if (!rvFriendState && rvCommenterName() !== "Guest"){
           rvFriendSync().then(function(){
             if (rvProfileUser && String(rvProfileUser.id) === String(u.id)) rvOpenProfile(u);
@@ -13129,10 +13298,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         nm.textContent = u.name || "Guest";
         mid.appendChild(nm);
         var st = document.createElement("div");
-        st.className = "rv-friend-status";
-        st.textContent = u.online ? "🟢 Online now" : "Offline";
+        st.className = "rv-friend-status" + (u.online ? " on" : "");
+        st.textContent = rvFriendStatusText(u);
         mid.appendChild(st);
         row.appendChild(mid);
+        row.addEventListener("click", function(ev){
+          if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+          rvOpenProfile(u);
+        });
         function rowBtn(label, cls, fn){
           var b = document.createElement("button");
           b.type = "button"; b.className = "rv-profile-btn small " + (cls || "");
@@ -13155,7 +13328,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               function(ok){ if (ok) rvRenderFriends(); });
           });
         } else {
-          rowBtn("Chat", "primary", function(){ rvCloseFriends(); rvOpenChat(u); });
+          rowBtn("Chat", u.online ? "primary" : "dim", function(){ rvCloseFriends(); rvOpenChat(u); });
         }
         return row;
       }
@@ -13199,7 +13372,23 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         } else {
           if (!fr.length) empty("No friends yet. Tap a name in the comments to add a friend.");
-          fr.forEach(function(u){ list.appendChild(rvFriendRow(u, "friend")); });
+          /* sync 373: online dost upar, hara banner */
+          var sorted = fr.slice().sort(function(a, b){
+            if (!!a.online !== !!b.online) return a.online ? -1 : 1;
+            return (a.last_seen_ago == null ? 1e12 : a.last_seen_ago) -
+                   (b.last_seen_ago == null ? 1e12 : b.last_seen_ago);
+          });
+          var onlineN = sorted.filter(function(u){ return u.online; }).length;
+          var banner = document.createElement("div");
+          banner.className = "rv-online-count";
+          var pulse = document.createElement("span");
+          pulse.className = "rv-pulse";
+          banner.appendChild(pulse);
+          banner.appendChild(document.createTextNode(
+            onlineN ? onlineN + (onlineN === 1 ? " friend is online now" : " friends are online now")
+                    : "No friend is online right now"));
+          list.appendChild(banner);
+          sorted.forEach(function(u){ list.appendChild(rvFriendRow(u, "friend")); });
         }
       }
       function rvOpenFriends(){
@@ -13269,8 +13458,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         nm.textContent = u.name || "Friend";
         mid.appendChild(nm);
         var st = document.createElement("div");
-        st.className = "rv-friend-status";
-        st.textContent = u.online ? "🟢 Online now" : "Offline";
+        st.className = "rv-friend-status" + (u.online ? " on" : "");
+        st.textContent = rvFriendStatusText(u);
         mid.appendChild(st);
         head.appendChild(mid);
         p.classList.add("open");
@@ -13280,6 +13469,141 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvChatPoll = setInterval(rvLoadChat, 4000);
         var input = document.getElementById("rvChatText");
         if (input) input.focus();
+      }
+      /* ---- sync 373: kitne log aaye (sirf admin code par) ---- */
+      function rvCloseVisitors(){
+        var p = document.getElementById("rvVisitorsPanel");
+        if (p) p.classList.remove("open");
+      }
+      function rvPaintVisitors(data){
+        var body = document.getElementById("rvVisitorsBody");
+        if (!body) return;
+        body.textContent = "";
+        var h = document.createElement("h2");
+        h.textContent = "Site par kitne log aaye";
+        body.appendChild(h);
+        var sub = document.createElement("p");
+        sub.className = "rv-visitors-sub";
+        sub.textContent = "Roz ki ginti ek nazar me. Ek phone ek din me ek hi baar gina jata hai.";
+        body.appendChild(sub);
+        var counts = document.createElement("div");
+        counts.className = "rv-counts";
+        function countBox(val, label, today){
+          var d = document.createElement("div");
+          d.className = "rv-count" + (today ? " today" : "");
+          var b = document.createElement("b"); b.textContent = String(val == null ? 0 : val);
+          var sp = document.createElement("span"); sp.textContent = label;
+          d.appendChild(b); d.appendChild(sp);
+          counts.appendChild(d);
+        }
+        countBox(data.today, "Aaj aaye", true);
+        countBox(data.yesterday, "Kal aaye the", false);
+        countBox(data.last7, "7 din me", false);
+        countBox(data.last30, "30 din me", false);
+        body.appendChild(counts);
+        var days = data.days || [];
+        if (days.length){
+          var chart = document.createElement("div");
+          chart.className = "rv-chart";
+          var ch = document.createElement("h3");
+          ch.textContent = "Pichhle 7 din — roz kitne log aaye";
+          chart.appendChild(ch);
+          var bars = document.createElement("div");
+          bars.className = "rv-bars";
+          var max = 1;
+          days.forEach(function(d){ if (d.count > max) max = d.count; });
+          var dayNames = ["Ravi", "Som", "Mangal", "Budh", "Guru", "Shukra", "Shani"];
+          days.forEach(function(d, i){
+            var col = document.createElement("div");
+            col.className = "rv-bar-col";
+            var num = document.createElement("div");
+            num.className = "num"; num.textContent = String(d.count);
+            col.appendChild(num);
+            var bar = document.createElement("div");
+            bar.className = "rv-bar" + (i === days.length - 1 ? " last" : "");
+            bar.style.height = Math.max(3, Math.round(72 * d.count / max)) + "px";
+            col.appendChild(bar);
+            var day = document.createElement("div");
+            day.className = "day";
+            if (i === days.length - 1) day.textContent = "Aaj";
+            else {
+              var dt = new Date(d.day + "T00:00:00");
+              day.textContent = isNaN(dt) ? "" : dayNames[dt.getDay()];
+            }
+            col.appendChild(day);
+            bars.appendChild(col);
+          });
+          chart.appendChild(bars);
+          body.appendChild(chart);
+        }
+        var note = document.createElement("div");
+        note.className = "rv-visitors-note";
+        note.textContent = "Naam nahi pata chalega — kaun aaya ye kisi ko nahi dikhta, sirf ginti dikhti hai. Ye page sirf code dalne par khulta hai.";
+        body.appendChild(note);
+      }
+      function rvAskVisitorsCode(msg){
+        var body = document.getElementById("rvVisitorsBody");
+        if (!body) return;
+        body.textContent = "";
+        var h = document.createElement("h2");
+        h.textContent = "Site par kitne log aaye";
+        body.appendChild(h);
+        var sub = document.createElement("p");
+        sub.className = "rv-visitors-sub";
+        sub.textContent = msg || "Ye ginti sirf tumhe dikhegi. Apna admin code dalo.";
+        body.appendChild(sub);
+        var form = document.createElement("form");
+        form.className = "rv-visitors-form";
+        var input = document.createElement("input");
+        input.type = "password";
+        input.placeholder = "Admin code";
+        input.setAttribute("aria-label", "Admin code");
+        input.autocomplete = "off";
+        form.appendChild(input);
+        var btn = document.createElement("button");
+        btn.type = "submit";
+        btn.className = "rv-profile-btn primary";
+        btn.textContent = "Dekho";
+        form.appendChild(btn);
+        form.addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var code = input.value.trim();
+          if (!code) return;
+          btn.disabled = true;
+          rvLoadVisitors(code);
+        });
+        body.appendChild(form);
+      }
+      function rvLoadVisitors(code){
+        rvCommentApi("visitors", { code: code }).then(function(out){
+          if (out.data && out.data.ok){
+            if (out.data.token) rvSaveAdminCode(out.data.token);
+            rvPaintVisitors(out.data);
+          } else if (out.status === 429){
+            rvAskVisitorsCode("Bahut baar galat code dala gaya. Kuch der baad phir koshish karo.");
+          } else {
+            rvAskVisitorsCode("Code galat hai. Sahi admin code dalo.");
+          }
+        }).catch(function(){
+          rvAskVisitorsCode("Ginti nahi aayi — internet check karke phir koshish karo.");
+        });
+      }
+      function rvOpenVisitors(){
+        var p = document.getElementById("rvVisitorsPanel");
+        if (!p) return;
+        p.classList.add("open");
+        var saved = rvAdminCode();
+        if (saved) rvLoadVisitors(saved);
+        else rvAskVisitorsCode();
+      }
+      /* sync 373: aaj ki ginti — ek phone din me ek baar */
+      function rvVisitPing(){
+        try{
+          var today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+          if (window.localStorage.getItem("fgVisitDay") === today) return;
+          window.localStorage.setItem("fgVisitDay", today);
+        }catch(e){}
+        rvCommentApi("visit", { token: rvCommentToken() }).catch(function(){});
       }
       function rvInitFriendship(){
         var btn = document.getElementById("rvFriendsBtn");
@@ -13314,6 +13638,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (sheet) sheet.addEventListener("click", function(ev){
           if (ev.target === sheet) rvCloseProfile();
         });
+        /* sync 373: My Profile + Visitors button, visit ginti */
+        var mp = document.getElementById("rvMyProfileBtn");
+        if (mp) mp.addEventListener("click", function(){
+          if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
+          rvFriendSync().then(function(){
+            if (rvFriendState && rvFriendState.me) rvOpenProfile(rvFriendState.me);
+            else rvShowSaved("Profile nahi khula — try again");
+          });
+        });
+        var vb = document.getElementById("rvVisitorsBtn");
+        if (vb) vb.addEventListener("click", rvOpenVisitors);
+        var vc = document.getElementById("rvVisitorsClose");
+        if (vc) vc.addEventListener("click", rvCloseVisitors);
+        setTimeout(rvVisitPing, 2500);
         /* online presence: halka heartbeat jab site khuli ho */
         setTimeout(rvFriendSync, 1500);
         setInterval(rvFriendHeartbeat, 45000);
