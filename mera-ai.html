@@ -1631,5 +1631,44 @@ document.getElementById("dgPattern").onclick=async function(){
  }catch(e){out.textContent="Could not connect to internet or server. Try again."}
 };
 </script>
+
+<script>
+/* sync 380: ginti ka halka signal (Shiva order) — ek phone din me
+   ek baar, sheher/desh server par judta hai, naam kabhi nahi.
+   Fail ho jaye to page/chat par koi asar nahi. */
+(function(){
+  try{
+    var SITE = "mera";
+    var today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    if (window.localStorage.getItem("fgGintiDay_" + SITE) === today) return;
+    window.localStorage.setItem("fgGintiDay_" + SITE, today);
+    var t = window.localStorage.getItem("fgGintiToken") || "";
+    if (!t || t.length < 16){
+      t = "gt" + Date.now().toString(36) + Math.random().toString(36).slice(2) +
+          Math.random().toString(36).slice(2);
+      window.localStorage.setItem("fgGintiToken", t);
+    }
+    var src = "Seedha link / pata nahi";
+    try{
+      var host = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : "";
+      if (/google/.test(host)) src = "Google";
+      else if (/whatsapp|wa\.me/.test(host)) src = "WhatsApp";
+      else if (/instagram/.test(host)) src = "Instagram";
+      else if (/facebook/.test(host)) src = "Facebook";
+      else if (/youtube|youtu\.be/.test(host)) src = "YouTube";
+      else if (host && host !== window.location.hostname) src = "Doosri jagah";
+    }catch(e){}
+    setTimeout(function(){
+      try{
+        fetch("https://fashion-website-theta-taupe.vercel.app/api/reels?action=visit", {
+          method: "POST", mode: "no-cors", keepalive: true,
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ token: t, site: SITE, source: src })
+        }).catch(function(){});
+      }catch(e){}
+    }, 1500);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
