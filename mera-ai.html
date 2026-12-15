@@ -300,13 +300,13 @@ var log=document.getElementById("log"),q=document.getElementById("q"),b=document
 function saveHist(){try{localStorage.setItem(HIST_KEY,JSON.stringify(hist.slice(-12)))}catch(e){}}
 function loadHist(){try{var h=JSON.parse(localStorage.getItem(HIST_KEY)||"null");if(Array.isArray(h))return h.filter(function(m){return m&&typeof m.text==="string"})}catch(e){}return[]}
 // ---- Permanent chat (server par save; har browser mein wahi chat) ----
-function getAdminCode(){try{return localStorage.getItem("fg-publish-code")||localStorage.getItem("fg-photos-code")||localStorage.getItem("fg-addproduct-code")||""}catch(e){return""}}
+function getAdminCode(){try{localStorage.removeItem("fg-publish-code");localStorage.removeItem("fg-photos-code");localStorage.removeItem("fg-addproduct-code");localStorage.removeItem("fg-orders-code");return localStorage.getItem("fg-admin-token")||""}catch(e){return""}} function fgAdminLogin(v,done){try{fetch("/api/orders?action=admin-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:v})}).then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.token){try{localStorage.setItem("fg-admin-token",d.token)}catch(e){}done(true)}else done(false)}).catch(function(){done(false)})}catch(e){done(false)}}
 var chatEmail=(function(){try{return prof().email||""}catch(e){return""}})();
 var serverChatTimer=null;
 function serverChatOn(){return !!chatEmail&&!!getAdminCode()}
 async function loadServerHist(){
  try{
-  var r=await fetch("/api/meraai-chat?email="+encodeURIComponent(chatEmail)+"&code="+encodeURIComponent(getAdminCode()));
+  var r=await fetch("/api/meraai-chat?email="+encodeURIComponent(chatEmail),{headers:{"Authorization":"Bearer "+getAdminCode()}});
   var d={};try{d=await r.json()}catch(e){}
   if(!r.ok||!d.ok)return null;
   if(Array.isArray(d.messages))return d.messages.filter(function(m){return m&&typeof m.text==="string"});
@@ -348,7 +348,7 @@ function askChatCode(){
  inp.style.cssText="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);width:55%;margin-top:6px";
  var sb=document.createElement("button");
  sb.type="button";sb.className="sbtn";sb.textContent="Save karo";
- sb.onclick=function(){var v=inp.value.trim();if(!v)return;try{localStorage.setItem("fg-publish-code",v)}catch(e){}row.remove();syncChatFromServer()};
+ sb.onclick=function(){var v=inp.value.trim();if(!v)return;fgAdminLogin(v,function(ok){if(ok){row.remove();syncChatFromServer()}})};
  row.appendChild(inp);row.appendChild(sb);
  log.insertBefore(row,log.firstChild);
 }
@@ -357,7 +357,7 @@ var savedMemories=[];
 async function loadMemories(){
  if(!serverChatOn()){renderMemories();return}
  try{
-  var r=await fetch("/api/meraai-memory?email="+encodeURIComponent(chatEmail)+"&code="+encodeURIComponent(getAdminCode()));
+  var r=await fetch("/api/meraai-memory?email="+encodeURIComponent(chatEmail),{headers:{"Authorization":"Bearer "+getAdminCode()}});
   var d={};try{d=await r.json()}catch(e){}
   if(r.ok&&d.ok&&Array.isArray(d.memories))savedMemories=d.memories.filter(function(m){return typeof m==="string"});
  }catch(e){}
@@ -763,7 +763,7 @@ async function publishSite(site,card){
   inp.style.cssText="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);width:55%";
   var sb=document.createElement("button");
   sb.type="button";sb.className="sbtn";sb.textContent="Save karo";
-  sb.onclick=function(){var v=inp.value.trim();if(!v)return;localStorage.setItem("fg-publish-code",v);row.remove();publishSite(site,card)};
+  sb.onclick=function(){var v=inp.value.trim();if(!v)return;fgAdminLogin(v,function(ok){if(ok){row.remove();publishSite(site,card)}else{status.textContent="❌ Code galat hai ya bahut baar galat dala. Thodi der baad sahi code daalo."}})};
   row.appendChild(inp);row.appendChild(sb);card.appendChild(row);
   return;
  }
@@ -772,7 +772,7 @@ async function publishSite(site,card){
   var r=await fetch("/api/publish-site",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,title:site.title,html:site.html,css:site.css,js:site.js})});
   var d={};try{d=await r.json()}catch(e){}
   if(!r.ok||!d.ok){
-   if(r.status===401){localStorage.removeItem("fg-publish-code");status.textContent="❌ Code galat hai. Dobara 'Live karo' dabao aur sahi code daalo.";return}
+   if(r.status===401){localStorage.removeItem("fg-admin-token");status.textContent="❌ Code galat hai. Dobara 'Live karo' dabao aur sahi code daalo.";return}
    if(r.status===503){status.textContent="❌ GitHub token abhi nahi laga hai. Pehle token lagana padega.";return}
    status.textContent="❌ Live nahi ho paya. Dobara try karo.";return;
   }

@@ -92,7 +92,7 @@
 (function () {
   var API = "/api/photos";
   var code = "";
-  try { code = localStorage.getItem("fg-photos-code") || localStorage.getItem("fg-addproduct-code") || ""; } catch (e) { code = ""; }
+  try { code = localStorage.getItem("fg-admin-token") || ""; } catch (e) { code = ""; }
 
   var loginCard = document.getElementById("loginCard");
   var main = document.getElementById("main");
@@ -231,7 +231,7 @@
     listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
-      r = await fetch(API + "?code=" + encodeURIComponent(code));
+      r = await fetch(API, { headers: { "Authorization": "Bearer " + code } });
     } catch (e) {
       listEl.innerHTML = '<div class="empty">No connection. Try again.</div>';
       return;
@@ -301,24 +301,54 @@
     loadPhotos();
   }
 
-  loginBtn.addEventListener("click", function () {
+  loginBtn.addEventListener("click", async function () {
     var v = codeInput.value.trim();
     if (!v) { loginErr.style.display = "block"; loginErr.textContent = "Pehle code daalo."; return; }
-    code = v;
-    try { localStorage.setItem("fg-photos-code", code); localStorage.setItem("fg-addproduct-code", code); } catch (e) {}
-    loginErr.style.display = "none";
-    showMain();
+    loginBtn.disabled = true;
+    try {
+      var r = await fetch("/api/orders?action=admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: v })
+      });
+      var d = null; try { d = await r.json(); } catch (e) {}
+      if (r.ok && d && d.ok && d.token) {
+        code = d.token;
+        try { localStorage.setItem("fg-admin-token", code); } catch (e) {}
+        codeInput.value = "";
+        loginErr.style.display = "none";
+        showMain();
+      } else if (r.status === 429) {
+        loginErr.style.display = "block";
+        loginErr.textContent = "Bahut baar galat code dala. 15 minute baad try karo.";
+      } else {
+        loginErr.style.display = "block";
+        loginErr.textContent = "Wrong code. Enter again.";
+      }
+    } catch (e) {
+      loginErr.style.display = "block";
+      loginErr.textContent = "No connection. Try again.";
+    }
+    loginBtn.disabled = false;
   });
   codeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") loginBtn.click(); });
   document.getElementById("refreshBtn").addEventListener("click", loadPhotos);
   document.getElementById("logoutBtn").addEventListener("click", function () {
-    try { localStorage.removeItem("fg-photos-code"); localStorage.removeItem("fg-addproduct-code"); } catch (e) {}
+    try { localStorage.removeItem("fg-admin-token"); } catch (e) {}
     code = "";
     codeInput.value = "";
     showLogin();
   });
 
-  if (code) { codeInput.value = code; showMain(); }
+  // Sync 369: code phone par save nahi rehta, sirf 7-din wala
+  // session token rehta hai. Purane save code mita do.
+  try {
+    localStorage.removeItem("fg-orders-code");
+    localStorage.removeItem("fg-photos-code");
+    localStorage.removeItem("fg-addproduct-code");
+    localStorage.removeItem("fg-publish-code");
+  } catch (e) {}
+  if (code) { showMain(); }
 })();
 </script>
 </body>
