@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- sync 379: 11 ginti sirf Shiva code daal kar dekhe (phone, kahan se aaye, sabse zyada dekhi film, samay, naye/purane, rukna, dukaan/order, hissa, khoj, comment/dost, 30 din graph); upar wali ginti+sheher sabke liye khuli; naam kabhi nahi; backup index-pre-ginti11.html -->
 <!-- sync 378: Visitors me sheher-desh bhi Shiva order par, naam kabhi nahi, ginti sabke liye khuli bina code; Orders/Photos/Add Product code se hi; backup index-pre-sheher.html -->
 <!-- sync 377: Visitors ginti Shiva order par sabke liye khuli, code nahi mangti; Orders/Photos/Add Product code se hi; backup index-pre-ginti-sab.html -->
 <!-- sync 373: teen cheezein Shiva demo pasand par — online dost list (hara bindu, kitni der pehle), profile page (parichay, dost/pasand/comment ginti, pasand video), kitne log aaye ginti sirf admin code par; backup index-pre-teen.html -->
@@ -1991,6 +1992,9 @@
       .rv-place .howmany b{display:block;font-size:19px;line-height:1.15;color:#1e88e5}
       .rv-place .howmany span{font-size:11.5px;color:#555;font-weight:600}
       .rv-places .hint{margin:0 0 8px;color:#666;font-size:14px;line-height:1.55}
+      .rv-bars30{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;align-items:end;margin-top:8px}
+      .rv-bars30 .rv-bar{max-width:none}
+      .rv-bars30 .num{font-size:9px}
       .rv-visitors-form{display:flex;gap:10px;margin-top:6px}
       .rv-visitors-form input{flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid #e3e3e3;background:#f1f1f1;color:#111;padding:0 16px;font:inherit;font-size:16px;outline:none}
       .rv-chat-head-who{display:flex;align-items:center;gap:10px;min-width:0}
@@ -4558,6 +4562,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (typeof updateShopPePlayback === "function") updateShopPePlayback();
         rvView.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
+        /* sync 379: dukaan phir khuli (admin ginti) */
+        if (typeof fgTrackShop === "function") fgTrackShop();
         document.getElementById("logoDock").focus();
       }
       document.getElementById("rvBack").addEventListener("click", rvCloseReels);
@@ -6547,7 +6553,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!key || key === rvViewLatchKey) return;
         rvViewLatchKey = key;
         rvAdjustCounts(key, "views", 1);
-        rvSendEvent(key, "view");
+        /* sync 379: naam bhi bhejo, sabse zyada dekhi film ke liye */
+        var vt = "";
+        try{ vt = (typeof rvActionCard !== "undefined" && rvActionCard && rvActionCard._rvTitle) || ""; }catch(e){}
+        rvSendEvent(key, "view", vt ? { title: vt } : null);
       }
 
       /* ----- MERI LIST (sync 208): the videos saved with
@@ -8828,6 +8837,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            ✕ dabana lazmi nahi, site khud sambhal legi) */
         if (cat !== rvCatState && typeof rvSelClearAll === "function") rvSelClearAll();
         rvCatState = cat;
+        /* sync 379: kaun sa hissa kitna chala (admin ginti) */
+        if (typeof fgTrackCat === "function") fgTrackCat(cat);
         if (cat !== "movies") rvGenreState = "";
         if (cat !== "cartoon") rvShowState = "";
         if (cat !== "wild") rvWildState = "";
@@ -9951,6 +9962,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvSearchRun(){
         var q = (rvSearchInputEl.value || "").trim().toLowerCase();
+        /* sync 379: khoj me kya likha (admin ginti, ruk kar) */
+        if (typeof fgTrackSearch === "function") fgTrackSearch(q);
         rvSearchResultsEl.innerHTML = "";
         rvSuggestEl.innerHTML = "";
         if (!q){
@@ -13220,7 +13233,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
       }
       function rvOpenFriends(){
-        if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
+        /* sync 379: bina naam wala bhi panel khol sake, taaki
+           sabke liye khuli Visitors ginti tak pahunch sake;
+           naam My Profile dabane par manga jata hai */
+        if (rvCommenterName() !== "Guest") rvEnsureFriendName();
         var p = document.getElementById("rvFriendsPanel");
         if (p) p.classList.add("open");
         rvRenderFriends();
@@ -13420,10 +13436,272 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           placesCard.appendChild(row);
         });
         body.appendChild(placesCard);
+        /* sync 379: sirf Shiva ke liye code wala hissa */
+        var adminCard = document.createElement("div");
+        adminCard.className = "rv-places";
+        adminCard.id = "rvAdminBox";
+        body.appendChild(adminCard);
+        rvPaintAdminBox();
         var note = document.createElement("div");
         note.className = "rv-visitors-note";
         note.textContent = "Naam nahi pata chalega — kaun aaya ye kisi ko nahi dikhta. Sirf ginti aur sheher-desh dikhta hai, aur ye sabko dikhta hai.";
         body.appendChild(note);
+      }
+      /* ---- sync 379: 11 ginti sirf Shiva code daal kar dekhe.
+         Upar wali ginti + sheher sabke liye khuli rehti hai;
+         ye hissa server se tabhi aata hai jab code sahi ho.
+         Naam kabhi nahi, sirf ginti. ---- */
+      function fgTrack(kind, label, n){
+        try{
+          fetch("/api/reels?action=track", {
+            method:"POST", cache:"no-store", keepalive:true,
+            headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify({ kind:kind, label:label, n:n || 1 })
+          }).catch(function(){});
+        }catch(e){}
+      }
+      function fgTrackCat(cat){
+        if (!cat) return;
+        fgTrackCat.seen = fgTrackCat.seen || {};
+        if (fgTrackCat.seen[cat]) return;
+        fgTrackCat.seen[cat] = 1;
+        fgTrack("cat", cat, 1);
+      }
+      function fgTrackShop(){
+        var now = Date.now();
+        if (fgTrackShop.last && now - fgTrackShop.last < 5000) return;
+        fgTrackShop.last = now;
+        fgTrack("shop", "shop", 1);
+      }
+      function fgTrackSearch(q){
+        if (!q || q.length < 2) return;
+        clearTimeout(fgTrackSearch.t);
+        fgTrackSearch.t = setTimeout(function(){
+          fgTrackSearch.seen = fgTrackSearch.seen || {};
+          if (fgTrackSearch.seen[q]) return;
+          fgTrackSearch.seen[q] = 1;
+          fgTrack("search", q, 1);
+        }, 1500);
+      }
+      function fgSource(){
+        try{
+          var u = new URLSearchParams(window.location.search);
+          var utm = (u.get("utm_source") || "").toLowerCase();
+          var ref = document.referrer || "";
+          var host = "";
+          try{ host = ref ? new URL(ref).hostname.toLowerCase() : ""; }catch(e){}
+          var hay = utm + " " + host;
+          if (/google/.test(hay)) return "Google";
+          if (/whatsapp|wa\.me/.test(hay)) return "WhatsApp";
+          if (/instagram/.test(hay)) return "Instagram";
+          if (/facebook|fb\.|m\.facebook/.test(hay)) return "Facebook";
+          if (/youtube|youtu\.be/.test(hay)) return "YouTube";
+          if (/telegram|t\.me/.test(hay)) return "Telegram";
+          if (/twitter|x\.com/.test(hay)) return "X (Twitter)";
+          if (!host || host === window.location.hostname) return "Seedha link / pata nahi";
+          return "Doosri jagah";
+        }catch(e){ return "Seedha link / pata nahi"; }
+      }
+      function fgDwellInit(){
+        if (fgDwellInit.done) return;
+        fgDwellInit.done = 1;
+        var start = Date.now();
+        function bhejo(){
+          var sec = Math.round((Date.now() - start) / 1000);
+          start = Date.now();
+          if (sec < 5) return;
+          fgTrack("dwell", "sec", Math.min(3600, sec));
+          fgTrack("dwell", "sessions", 1);
+        }
+        document.addEventListener("visibilitychange", function(){
+          if (document.hidden) bhejo(); else start = Date.now();
+        });
+        window.addEventListener("pagehide", bhejo);
+      }
+      function rvAdminRows(card, title, items, emptyText){
+        var h = document.createElement("h3");
+        h.textContent = title;
+        h.style.marginTop = "16px";
+        card.appendChild(h);
+        if (!items || !items.length){
+          var p = document.createElement("p");
+          p.className = "hint";
+          p.textContent = emptyText || "Abhi ginti nahi hai — ab se gini jayegi.";
+          card.appendChild(p);
+          return;
+        }
+        items.forEach(function(it){
+          var row = document.createElement("div");
+          row.className = "rv-place";
+          var where = document.createElement("div");
+          where.className = "where";
+          where.textContent = it.label;
+          row.appendChild(where);
+          var how = document.createElement("div");
+          how.className = "howmany";
+          var b = document.createElement("b"); b.textContent = String(it.count == null ? 0 : it.count);
+          var sp = document.createElement("span"); sp.textContent = it.unit || "";
+          how.appendChild(b); how.appendChild(sp);
+          row.appendChild(how);
+          card.appendChild(row);
+        });
+      }
+      function rvPaintAdminData(box, d){
+        box.textContent = "";
+        var h = document.createElement("h3");
+        h.textContent = "Sirf tumhare liye — 11 ginti (pichhle 30 din)";
+        box.appendChild(h);
+        var sub = document.createElement("p");
+        sub.className = "hint";
+        sub.textContent = "Ye sirf code daalne par dikhta hai. Upar wali ginti aur sheher sabko dikhta hai. Naam kahin nahi hai.";
+        box.appendChild(sub);
+        function lab(v){ return v ? v : "Pata nahi (purane log)"; }
+        rvAdminRows(box, "1. Kaun sa phone", (d.devices || []).map(function(x){
+          return { label: lab(x.label), count: x.count, unit: "log" };
+        }));
+        rvAdminRows(box, "2. Kahan se aaye", (d.sources || []).map(function(x){
+          return { label: lab(x.label), count: x.count, unit: "log" };
+        }), "Ab se gina jayega. WhatsApp se aane par aksar pata nahi chalta, wo seedha link me gin jata hai.");
+        rvAdminRows(box, "3. Sabse zyada dekhi film / gaana", (d.top || []).map(function(x){
+          var naam = x.title || "Naam ab se judega";
+          return { label: naam, count: x.views, unit: "baar dekha" };
+        }), "Abhi koi film nahi chali.");
+        var bucket = { "Subah (5–12)":0, "Dopahar (12–5)":0, "Shaam (5–9)":0, "Raat (9–5)":0 };
+        (d.hours || []).forEach(function(x){
+          var hr = parseInt(x.label, 10);
+          if (isNaN(hr)) return;
+          if (hr >= 5 && hr < 12) bucket["Subah (5–12)"] += x.count;
+          else if (hr >= 12 && hr < 17) bucket["Dopahar (12–5)"] += x.count;
+          else if (hr >= 17 && hr < 21) bucket["Shaam (5–9)"] += x.count;
+          else bucket["Raat (9–5)"] += x.count;
+        });
+        rvAdminRows(box, "4. Kis samay log aate hain", Object.keys(bucket).map(function(k){
+          return { label: k, count: bucket[k], unit: "log" };
+        }));
+        rvAdminRows(box, "5. Naye aur purane log", [
+          { label: "Pehli baar aaye (naye)", count: d.naye || 0, unit: "log" },
+          { label: "Wapas aaye (purane)", count: d.purane || 0, unit: "log" }
+        ]);
+        var avg = d.dwellSessions ? Math.round(d.dwellSec / d.dwellSessions) : 0;
+        var avgText = avg >= 60 ? Math.floor(avg / 60) + " minute " + (avg % 60) + " second" : avg + " second";
+        rvAdminRows(box, "6. Kitni der ruke", d.dwellSessions ? [
+          { label: "Ausat rukna (andaaz)", count: avgText, unit: "" },
+          { label: "Kitni baar gina gaya", count: d.dwellSessions, unit: "baar" }
+        ] : [], "Ab se gina jayega — log site band karne par samay judta hai.");
+        rvAdminRows(box, "7. Dukaan ki ginti", [
+          { label: "Dukaan kitni baar khuli", count: d.shopOpens || 0, unit: "baar" },
+          { label: "Order (30 din me)", count: d.orders30 == null ? "pata nahi" : d.orders30, unit: "order" },
+          { label: "Order (kul ab tak)", count: d.ordersTotal == null ? "pata nahi" : d.ordersTotal, unit: "order" }
+        ]);
+        var catNames = { all:"All (reel)", movies:"Movies", cartoon:"Cartoon", wild:"Wild Explore",
+          turkish:"Turkish Drama", trailers:"Trailers", gym:"Gym", music:"Music", games:"Games" };
+        rvAdminRows(box, "8. Kaun sa hissa sabse zyada chala", (d.cats || []).map(function(x){
+          return { label: catNames[x.label] || x.label, count: x.count, unit: "baar khula" };
+        }), "Ab se gina jayega — ek aadmi ek hissa ek baar khole to ek ginti.");
+        rvAdminRows(box, "9. Khoj me kya likha", (d.searches || []).map(function(x){
+          return { label: x.label, count: x.count, unit: "baar" };
+        }), "Ab se gina jayega — log jo dhoondhenge wo yahan dikhega.");
+        rvAdminRows(box, "10. Comment aur dost ki ginti", [
+          { label: "Comment (30 din me)", count: d.comments30 || 0, unit: "comment" },
+          { label: "Comment (kul ab tak)", count: d.commentsTotal || 0, unit: "comment" },
+          { label: "Naam wale log (kul)", count: d.users || 0, unit: "log" },
+          { label: "Dosti (kul jodi)", count: d.friends || 0, unit: "jodi" }
+        ]);
+        var gh = document.createElement("h3");
+        gh.textContent = "11. Roz ka graph — pichhle 30 din";
+        gh.style.marginTop = "16px";
+        box.appendChild(gh);
+        var days = d.days30 || [];
+        var max = 1;
+        days.forEach(function(x){ if (x.count > max) max = x.count; });
+        var bars = document.createElement("div");
+        bars.className = "rv-bars30";
+        days.forEach(function(x, i){
+          var col = document.createElement("div");
+          col.className = "rv-bar-col";
+          col.title = x.day + ": " + x.count + " log";
+          var num = document.createElement("div");
+          num.className = "num"; num.textContent = x.count ? String(x.count) : "";
+          col.appendChild(num);
+          var bar = document.createElement("div");
+          bar.className = "rv-bar" + (i === days.length - 1 ? " last" : "");
+          bar.style.height = Math.max(3, Math.round(72 * x.count / max)) + "px";
+          col.appendChild(bar);
+          bars.appendChild(col);
+        });
+        box.appendChild(bars);
+        var cap = document.createElement("p");
+        cap.className = "hint";
+        cap.textContent = "Neeli patti aaj ki hai. Ginti 15 December se shuru hui hai, usse pehle ke din khaali dikhenge.";
+        box.appendChild(cap);
+      }
+      function rvLoadAdmin(box, code, form){
+        var payload = {};
+        if (code) payload.code = code;
+        else {
+          var tok = rvAdminCode();
+          if (tok) payload.adminToken = tok;
+        }
+        return rvCommentApi("visitors-admin", payload).then(function(out){
+          if (out.data && out.data.ok){
+            if (out.data.token) rvSaveAdminCode(out.data.token);
+            rvPaintAdminData(box, out.data);
+            return true;
+          }
+          if (form){
+            var err = box.querySelector(".rv-admin-err");
+            if (err) err.textContent = out.status === 429
+              ? "Bahut baar galat code dala — kuch der baad koshish karo."
+              : "Code galat hai — phir daalo.";
+          }
+          return false;
+        }).catch(function(){
+          if (form){
+            var err = box.querySelector(".rv-admin-err");
+            if (err) err.textContent = "Ginti nahi aayi — internet check karke phir koshish karo.";
+          }
+          return false;
+        });
+      }
+      function rvPaintAdminBox(){
+        var box = document.getElementById("rvAdminBox");
+        if (!box) return;
+        box.textContent = "";
+        var h = document.createElement("h3");
+        h.textContent = "Sirf tumhare liye — 11 ginti";
+        box.appendChild(h);
+        var hint = document.createElement("p");
+        hint.className = "hint";
+        hint.textContent = "Phone, kahan se aaye, sabse zyada dekhi film, dukaan, khoj aur baaki — ye sirf tum code daal kar dekh sakte ho.";
+        box.appendChild(hint);
+        var form = document.createElement("form");
+        form.className = "rv-visitors-form";
+        var input = document.createElement("input");
+        input.type = "password";
+        input.placeholder = "Admin code daalo";
+        input.setAttribute("aria-label", "Admin code");
+        form.appendChild(input);
+        var btn = document.createElement("button");
+        btn.type = "submit";
+        btn.className = "rv-friends-topbtn";
+        btn.textContent = "Khol do";
+        form.appendChild(btn);
+        box.appendChild(form);
+        var err = document.createElement("p");
+        err.className = "hint rv-admin-err";
+        box.appendChild(err);
+        form.addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var code = input.value.trim();
+          if (!code){ err.textContent = "Pehle code daalo."; return; }
+          btn.disabled = true;
+          err.textContent = "Khol raha hun…";
+          rvLoadAdmin(box, code, form).then(function(ok){
+            if (!ok) btn.disabled = false;
+          });
+        });
+        /* pehle code dala tha aur token save hai to seedha khul jaye */
+        if (rvAdminCode()) rvLoadAdmin(box, "", null);
       }
       function rvLoadVisitors(){
         rvCommentApi("visitors", {}).then(function(out){
@@ -13471,13 +13749,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvVisitPing(){
         try{
           var today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-          /* sync 378: nayi chaabi, taaki aaj gine ja chuke phone
-             ek baar phir khabar bhejein aur unka sheher jud jaye;
-             ginti dobara nahi badhti, server ek phone ek din ek baar */
-          if (window.localStorage.getItem("fgVisitDay2") === today) return;
-          window.localStorage.setItem("fgVisitDay2", today);
+          /* sync 379: nayi chaabi, taaki aaj gine ja chuke phone
+             ek baar phir khabar bhejein aur phone/kahan-se/samaya
+             jud jaye; ginti dobara nahi badhti */
+          if (window.localStorage.getItem("fgVisitDay3") === today) return;
+          window.localStorage.setItem("fgVisitDay3", today);
         }catch(e){}
-        rvCommentApi("visit", { token: rvCommentToken() }).catch(function(){});
+        rvCommentApi("visit", { token: rvCommentToken(), source: fgSource() }).catch(function(){});
       }
       function rvInitFriendship(){
         var btn = document.getElementById("rvFriendsBtn");
@@ -13526,6 +13804,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var vc = document.getElementById("rvVisitorsClose");
         if (vc) vc.addEventListener("click", rvCloseVisitors);
         setTimeout(rvVisitPing, 2500);
+        /* sync 379: dukaan khuli + kitni der ruke (admin ginti) */
+        setTimeout(function(){ fgTrackShop(); fgDwellInit(); }, 3000);
         /* online presence: halka heartbeat jab site khuli ho */
         setTimeout(rvFriendSync, 1500);
         setInterval(rvFriendHeartbeat, 45000);
