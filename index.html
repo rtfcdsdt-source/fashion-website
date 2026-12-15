@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- sync 370: sirf redeploy, naya admin code lagu karne ke liye; design/behaviour me koi badlav nahi -->
+<!-- sync 371: geo — dukaan sirf Bharat me dikhe, bahar wale ko dukaan ke alava sab kuch (film/gaana/reel/comment/chat); Bharat wale ke liye koi badlav nahi; backup index-pre-geo.html -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -2111,6 +2111,35 @@
          (offline / blocked) the button simply never appears and the
          normal password login keeps working untouched. -->
     <script async defer src="https://accounts.google.com/gsi/client"></script>
+    <!-- sync 371 geo: pichhli baar bahar se aaya tha to dukaan
+         pehle hi gayab, jhalak bhi nahi; server se pakka pata
+         page ke aakhir wale script me lagta hai -->
+    <script>
+      try {
+        var fgGeoAt = parseInt(localStorage.getItem("fgGeoOutsideAt") || "0", 10);
+        if (localStorage.getItem("fgGeoOutside") === "1" && Date.now() - fgGeoAt < 86400000) {
+          document.documentElement.classList.add("fg-outside");
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      /* sync 371 geo: bahar wale ke liye dukaan poori gayab —
+         header, filter chips, shop video, product grid, order
+         wala modal, wishlist, logo dock aur Shop pill; video
+         wala hissa (reels) hi uski site hai */
+      html.fg-outside .topbar,
+      html.fg-outside .filterbar,
+      html.fg-outside .shop-pewrap,
+      html.fg-outside #feedGrid,
+      html.fg-outside #prodGrid,
+      html.fg-outside #prodMoreWrap,
+      html.fg-outside #emptyState,
+      html.fg-outside #modalBackdrop,
+      html.fg-outside #wishBackdrop,
+      html.fg-outside #logoDock,
+      html.fg-outside #rvBack,
+      html.fg-outside .fg-install-strip { display: none !important; }
+    </style>
   </head>
   <body>
     <header class="topbar">
@@ -4499,6 +4528,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("rvBack").focus();
       }
       function rvCloseReels(){
+        /* sync 371 geo: bahar wale ke liye dukaan hai hi nahi,
+           video wala hissa band nahi hoga (Shop pill bhi gayab) */
+        if (document.documentElement.classList.contains("fg-outside")) return;
         /* PIN SELECT (sync 272): view band hone par select
            mode + selection saaf (dubara khulne par strip
            wapas apne-aap wali) */
@@ -14925,5 +14957,39 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          <head> from assets/vercel-insights.js — see the "VISITOR
          TRACKER" note there; do not add a second copy here or
          visits get counted twice -->
+    <script>
+      /* sync 371 geo: server se desh poochho. Bharat = sab pehle
+         jaisa, kuch mat chhedo. Bahar = dukaan gayab aur video
+         wala hissa seedha khul jaye. Pata na lage / fetch fail =
+         dukaan dikhao (asli graahak ko nuksaan nahi). */
+      (function () {
+        function applyOutside() {
+          document.documentElement.classList.add("fg-outside");
+          try {
+            localStorage.setItem("fgGeoOutside", "1");
+            localStorage.setItem("fgGeoOutsideAt", String(Date.now()));
+          } catch (e) {}
+          var v = document.getElementById("shopPeVideo");
+          if (v) { try { v.pause(); } catch (e) {} }
+          var rv = document.getElementById("reelsView");
+          var dock = document.getElementById("logoDock");
+          if (rv && dock && !rv.classList.contains("open")) dock.click();
+        }
+        function applyIndia() {
+          document.documentElement.classList.remove("fg-outside");
+          try {
+            localStorage.removeItem("fgGeoOutside");
+            localStorage.removeItem("fgGeoOutsideAt");
+          } catch (e) {}
+        }
+        fetch("/api/products?action=geo", { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.ok && d.india === false) applyOutside();
+            else if (d && d.ok && d.india === true) applyIndia();
+          })
+          .catch(function () { /* pata nahi laga: dukaan dikhao */ });
+      })();
+    </script>
   </body>
 </html>
