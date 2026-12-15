@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- sync 377: Visitors ginti Shiva order par sabke liye khuli, code nahi mangti; Orders/Photos/Add Product code se hi; backup index-pre-ginti-sab.html -->
 <!-- sync 373: teen cheezein Shiva demo pasand par — online dost list (hara bindu, kitni der pehle), profile page (parichay, dost/pasand/comment ginti, pasand video), kitne log aaye ginti sirf admin code par; backup index-pre-teen.html -->
 <html lang="en">
   <head>
@@ -1958,7 +1959,7 @@
       .rv-friend-status.on{color:#1a7f37}
       .rv-friends-panel .rv-online-dot{border-color:#fff}
       .rv-online-dot.off{background:#bbb}
-      /* sync 373: kitne log aaye (sirf admin code par) */
+      /* sync 373: kitne log aaye; sync 377 se sabke liye khuli */
       .rv-visitors-panel{position:absolute;inset:0;z-index:7;background:#fff;color:#111;display:none;flex-direction:column}
       .rv-visitors-panel.open{display:flex}
       .rv-visitors-body{flex:1;overflow-y:auto;padding:16px}
@@ -2744,7 +2745,7 @@
           <div class="rv-profile-sheet" id="rvProfileSheet" role="dialog" aria-label="Profile">
             <div class="rv-profile-box" id="rvProfileBox"></div>
           </div>
-          <!-- sync 373: kitne log aaye, sirf admin code par khulta hai -->
+          <!-- sync 373: kitne log aaye; sync 377 se sabke liye khula -->
           <div class="rv-visitors-panel" id="rvVisitorsPanel" role="dialog" aria-label="Visitors">
             <div class="rv-friends-top"><h3>Visitors</h3><button class="rv-friends-close" id="rvVisitorsClose" type="button" aria-label="Close visitors">✕</button></div>
             <div class="rv-visitors-body" id="rvVisitorsBody"></div>
@@ -13286,7 +13287,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var input = document.getElementById("rvChatText");
         if (input) input.focus();
       }
-      /* ---- sync 373: kitne log aaye (sirf admin code par) ---- */
+      /* ---- sync 373: kitne log aaye; sync 377 se bina code sabko ---- */
       function rvCloseVisitors(){
         var p = document.getElementById("rvVisitorsPanel");
         if (p) p.classList.remove("open");
@@ -13354,10 +13355,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         var note = document.createElement("div");
         note.className = "rv-visitors-note";
-        note.textContent = "Naam nahi pata chalega — kaun aaya ye kisi ko nahi dikhta, sirf ginti dikhti hai. Ye page sirf code dalne par khulta hai.";
+        note.textContent = "Naam nahi pata chalega — kaun aaya ye kisi ko nahi dikhta, sirf ginti dikhti hai. Ye ginti sabko dikhti hai.";
         body.appendChild(note);
       }
-      function rvAskVisitorsCode(msg){
+      function rvLoadVisitors(){
+        rvCommentApi("visitors", {}).then(function(out){
+          if (out.data && out.data.ok){
+            rvPaintVisitors(out.data);
+          } else {
+            rvVisitorsError();
+          }
+        }).catch(function(){
+          rvVisitorsError();
+        });
+      }
+      function rvVisitorsError(){
         var body = document.getElementById("rvVisitorsBody");
         if (!body) return;
         body.textContent = "";
@@ -13366,51 +13378,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         body.appendChild(h);
         var sub = document.createElement("p");
         sub.className = "rv-visitors-sub";
-        sub.textContent = msg || "Ye ginti sirf tumhe dikhegi. Apna admin code dalo.";
+        sub.textContent = "Ginti nahi aayi — internet check karke phir koshish karo.";
         body.appendChild(sub);
         var form = document.createElement("form");
         form.className = "rv-visitors-form";
-        var input = document.createElement("input");
-        input.type = "password";
-        input.placeholder = "Admin code";
-        input.setAttribute("aria-label", "Admin code");
-        input.autocomplete = "off";
-        form.appendChild(input);
         var btn = document.createElement("button");
         btn.type = "submit";
-        btn.className = "rv-profile-btn primary";
-        btn.textContent = "Dekho";
+        btn.className = "rv-friends-topbtn";
+        btn.textContent = "Phir koshish karo";
         form.appendChild(btn);
         form.addEventListener("submit", function(ev){
           ev.preventDefault();
-          var code = input.value.trim();
-          if (!code) return;
           btn.disabled = true;
-          rvLoadVisitors(code);
+          rvLoadVisitors();
         });
         body.appendChild(form);
-      }
-      function rvLoadVisitors(code){
-        rvCommentApi("visitors", { code: code }).then(function(out){
-          if (out.data && out.data.ok){
-            if (out.data.token) rvSaveAdminCode(out.data.token);
-            rvPaintVisitors(out.data);
-          } else if (out.status === 429){
-            rvAskVisitorsCode("Bahut baar galat code dala gaya. Kuch der baad phir koshish karo.");
-          } else {
-            rvAskVisitorsCode("Code galat hai. Sahi admin code dalo.");
-          }
-        }).catch(function(){
-          rvAskVisitorsCode("Ginti nahi aayi — internet check karke phir koshish karo.");
-        });
       }
       function rvOpenVisitors(){
         var p = document.getElementById("rvVisitorsPanel");
         if (!p) return;
         p.classList.add("open");
-        var saved = rvAdminCode();
-        if (saved) rvLoadVisitors(saved);
-        else rvAskVisitorsCode();
+        rvLoadVisitors();
       }
       /* sync 373: aaj ki ginti — ek phone din me ek baar */
       function rvVisitPing(){
