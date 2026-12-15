@@ -3544,6 +3544,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              message, UPI link, Razorpay) uses this price */
           var secItem = itemById(secId);
           var secPrice = secItem && secItem.price ? Number(secItem.price) : 700;
+          var secName = "";
+          /* sync 369: daam aur naam server se pakka karo, taaki
+             WhatsApp message me bhi wahi jaye jo server par hai */
+          try {
+            fetch("/api/orders?action=price&productId=" + encodeURIComponent(secId))
+              .then(function(r){ return r.json(); })
+              .then(function(d){
+                if (d && d.ok && d.price) { secPrice = Number(d.price); secName = d.name || ""; }
+              }).catch(function(){});
+          } catch(e) {}
           /* the chosen colour: only sections whose listing has
              colour varieties render the colour row; the first
              colour stands preselected, like size M */
@@ -3693,7 +3703,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              Razorpay payment it belongs to. */
           var buildWaMessage = function(orderId, ending){
             var v = addrValues();
-            var title = titleEl ? titleEl.textContent : "";
+            var title = secName || (titleEl ? titleEl.textContent : "");
             return "Namaste! Mujhe ye product chahiye: " + title + " — from Fashion Goals website. Size: " + selSize + (selColour ? ". Colour: " + selColour : "") + ". Price: ₹" + secPrice + ". Naam: " + v.name + ". Mobile: " + v.mobile + ". Address: " + v.addr + ", " + v.pin + ". " + ending + " Order ID: " + orderId;
           };
           var refreshUpiWa = function(){
@@ -3723,7 +3733,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   orderId: oid,
-                  product: titleEl ? titleEl.textContent : "",
+                  productId: secId,
+                  product: secName || (titleEl ? titleEl.textContent : ""),
                   price: secPrice,
                   size: selSize,
                   colour: selColour || "",
@@ -4557,11 +4568,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvOpenUpload(){
         rvModal.classList.add("open");
         rvMessage.style.display = "none";
-        /* the owner's secret code, once it has worked on this
-           phone, is prefilled — he never has to type it again */
-        if (rvCodeInput && !rvCodeInput.value){
-          var savedCode = rvAdminCode();
-          if (savedCode) rvCodeInput.value = savedCode;
+        /* sync 369: code phone par save nahi rehta; owner ka
+           session token save rehta hai, isliye khana khaali
+           rehne par bhi owner wala add chalta hai */
+        if (rvCodeInput && !rvCodeInput.value && rvAdminCode()){
+          rvCodeInput.placeholder = "Owner login saved — khaali chhodo";
         }
       }
       function rvCloseUpload(){
@@ -8039,7 +8050,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var url = rvVideoUrl.value.trim();
         var channel = rvChannelName.value.trim();
         var title = rvVideoTitle.value.trim();
-        var code = rvCodeInput ? rvCodeInput.value.trim() : "";
+        var code = (rvCodeInput ? rvCodeInput.value.trim() : "") || rvAdminCode();
         /* the size picked in the form wins; "Auto" reads the
            shape from the link itself (Shorts/Reels tall, a
            normal video wide) — either way it is saved with
@@ -8146,7 +8157,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }).then(function(out){
           rvSubmitting = false;
           if (out.data && out.data.ok && out.data.reel){
-            rvSaveAdminCode(code);
+            rvSaveAdminCode(out.data.token || (code.indexOf("v1.") === 0 ? code : ""));
             var srec = rvSharedRecord(out.data.reel);
             if (srec){
               rvSharedRecs.push(srec);
@@ -11213,7 +11224,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          Until the server side is set up — or whenever the
          fetch fails — everything silently stays exactly as
          it was: Dil + this phone's local reels, no error. */
-      var RV_CODE_KEY = "fgReelsAdminCode";
+      var RV_CODE_KEY = "fg-admin-token"; /* sync 369: code nahi, session token save hota hai */
       var RV_HIDDEN_KEY = "fgReelsHiddenSharedV1";
       var RV_SORDER_KEY = "fgReelsSharedOrderV1";
       var RV_PSHARED_KEY = "fgReelsPromotedSharedV1";
@@ -11235,11 +11246,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }catch(e){}
       }
       function rvAdminCode(){
-        try{ return window.localStorage.getItem(RV_CODE_KEY) || ""; }
+        try{
+          window.localStorage.removeItem("fgReelsAdminCode");
+          return window.localStorage.getItem(RV_CODE_KEY) || "";
+        }
         catch(e){ return ""; }
       }
       function rvSaveAdminCode(code){
-        try{ window.localStorage.setItem(RV_CODE_KEY, code); }catch(e){}
+        try{
+          if (code) window.localStorage.setItem(RV_CODE_KEY, code);
+        }catch(e){}
       }
       function rvHiddenShared(){
         var v = rvLsGet(RV_HIDDEN_KEY);
