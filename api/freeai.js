@@ -711,7 +711,7 @@ async function handleAnswer(req, res) {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + okey, "HTTP-Referer": "https://free-ai-chat-silk.vercel.app/", "X-Title": "Free AI Chat" },
-        body: JSON.stringify({ model: "nvidia/nemotron-3.5-lightning:free", messages: msgs, temperature: 0.7, max_tokens: 1024 }),
+        body: JSON.stringify({ model: orModel, messages: msgs, temperature: 0.7, max_tokens: 1024 }),
         signal: AbortSignal.timeout(2500)
       });
       if (r.ok) {
@@ -842,22 +842,23 @@ async function ktvEnsureTable(conn) {
 async function ktvAskAi(prompt) {
   // Pehle OpenRouter (muft model), phir Gemini. Ek atak jaye to dusra.
   const okey = (process.env.OPENROUTER_API_KEY || "").trim();
-  if (okey) {
+  const orModels = ["nvidia/nemotron-3.5-lightning:free", "meta-llama/llama-3.3-70b-instruct:free"];
+  for (const orModel of (okey ? orModels : [])) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": "Bearer " + okey, "Content-Type": "application/json",
           "HTTP-Referer": "https://k-tv-phi.vercel.app/", "X-Title": "K TV Feed" },
-        body: JSON.stringify({ model: "nvidia/nemotron-3.5-lightning:free",
+        body: JSON.stringify({ model: orModel,
           messages: [{ role: "user", content: prompt }], temperature: 0.6, max_tokens: 750 }),
-        signal: AbortSignal.timeout(20000) });
+        signal: AbortSignal.timeout(16000) });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
         const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
         if (typeof t === "string" && t.trim()) return t;
       }
-      ktvLastWriteError = "openrouter-http-" + r.status;
-    } catch (e) { ktvLastWriteError = "openrouter-timeout"; }
+      ktvLastWriteError = (ktvLastWriteError ? ktvLastWriteError + "," : "") + "openrouter-http-" + r.status;
+    } catch (e) { ktvLastWriteError = (ktvLastWriteError ? ktvLastWriteError + "," : "") + "openrouter-timeout"; }
   }
   const key = (process.env.GEMINI_API_KEY || "").trim();
   if (key) {
@@ -874,8 +875,8 @@ async function ktvAskAi(prompt) {
         const t = Array.isArray(parts) ? parts.map(function (x) { return (x && x.text) || ""; }).join("") : "";
         if (t.trim()) return t;
       }
-      ktvLastWriteError = "gemini-http-" + r.status;
-    } catch (e) { ktvLastWriteError = "gemini-timeout"; }
+      ktvLastWriteError = (ktvLastWriteError ? ktvLastWriteError + "," : "") + "gemini-http-" + r.status;
+    } catch (e) { ktvLastWriteError = (ktvLastWriteError ? ktvLastWriteError + "," : "") + "gemini-timeout"; }
   }
   return "";
 }
@@ -967,6 +968,25 @@ function ktvPostOut(r) {
     body: r.body, image: r.image || "", source: r.source, link: r.source_link,
     time: Number(r.created_at), sourceTime: Number(r.source_time || 0) };
 }
+
+// Shuruaat ki apni likhi post (demo wali, 17 Dec 2026) — table
+// khaali ho tabhi judti hain, taaki Feed pehle din se bhari dikhe
+// aur AI atak jaye to bhi apni post dikhti rahe.
+const KTV_SEED = [{"cat":"COMPANY · LAUNCH","title":"vivo ka naya phone aaj aa raha hai, camera aur battery par sabse zyada zor","summary":"vivo aaj dopahar 12 baje apna V80 FE phone India me utaarega. Isme ZEISS ke do 50 megapixel camera aur 7,000mAh ki badi battery di gayi hai. Daam abhi pakka nahi, lekin khabar hai ki shuruaat lagbhag 53 hazaar rupaye se ho sakti hai.","body":"Phone pasand karne walon ke liye aaj ka din khaas hai. vivo apna naya V80 FE aaj, 17 December ko dopahar 12 baje India me launch kar raha hai. Ye phone V80 wale bade model se thoda sasta rakha jayega, lekin company ne isme kuch cheezein bade phone jaisi hi di hain.\n\nSabse badi baat iska camera hai. Peeche ZEISS ke do camera hain, dono 50 megapixel ke — ek aam photo ke liye aur dusra chaudi photo ke liye. Aage selfie ke liye bhi 50 megapixel ka camera bataya gaya hai. Battery 7,000mAh ki hai, jo aam phone se kaafi badi hai, aur 90W ki tez charging bhi milegi, matlab phone jaldi bhar jayega.\n\nPhone ke andar MediaTek ka Dimensity 7400 Turbo processor hoga aur ye Android 17 par chalega. Screen 6.59 inch ki badi aur tez refresh wali batayi ja rahi hai. Phone Flipkart par milega aur teen rangon me aayega — laal, hara aur kaala.\n\nDaam ko lekar abhi company ne kuch pakka nahi kaha hai. Bahar aayi khabron ke hisaab se 8GB RAM wala model lagbhag 52,999 rupaye se shuru ho sakta hai. Asli daam aaj dopahar ke launch me hi saaf hoga, isliye kharidne ki soch rahe ho to dopahar tak rukna sahi rahega.","source":"Gadgets 360","link":"https://www.gadgets360.com/mobiles/news/vivo-v80-fe-price-in-india-storage-variants-leak-launch-12471140","agoHours":1},{"cat":"BHARAT","title":"Bharat aur Europe ke beech bada vyapaar samjhota ho gaya, kapde-joote walon ko fayda","summary":"Bharat ne Europe ke 27 deshon ke sangh ke saath bada vyapaar samjhota kar liya hai. Isse Bharat ka saaman Europe me sasta padega, khaaskar kapda, joota, zevar aur haath ki bani cheezein. Samjhota agle saal se lagu hone ki ummeed hai.","body":"Bharat aur Europe ke beech saalon se chal rahi baat-cheet aakhir rang laayi. Brussels me Bharat ne European Union, matlab Europe ke 27 deshon ke sangh, ke saath mukt vyapaar samjhote par dastakhat kar diye. Pradhan Mantri Narendra Modi khud wahan maujood the. Ye samjhota takreeban 2 arab logon ke bazaar ko jodta hai, isliye ise bahut bada mana ja raha hai.\n\nSeedhi baat ye hai ki ab Bharat se Europe jaane wale saaman par tax bahut kam ya khatm ho jayega. Kapda, taiyaar poshaak, joota-chappal, chamde ka saaman, zevar aur haath ki bani cheezon par ye fayda sabse zyada milega. Jab tax ghatega to Bharat ka saaman Europe me sasta padega aur wahan ke dukaan-daar zyada order de sakte hain. Isse yahan ki chhoti factoryon aur kaarigaron ko kaam milne ki ummeed hai.\n\nDusri taraf Europe se aane wali kuch cheezein, jaise badi gaadiyaan, machinein aur kuch khaane-peene ka saaman, Bharat me bhi sasti ho sakti hain, kyunki Bharat bhi un par tax kam karega.\n\nEk baat dhyaan rakhna — samjhota ho gaya hai, lekin lagu hone me abhi kuch mahine lagenge. Dono taraf ki manzoori ke baad ye agle saal ke beech tak shuru ho sakta hai. Fayda tabhi dikhega jab saaman asal me bina tax ke jaane lagega.","source":"Dainik Jagran","link":"https://www.jagran.com/world/other-india-and-european-union-fta-updates-signed-in-the-presence-of-pm-modi-and-antnio-costa-40471244.html","agoHours":3},{"cat":"DUNIYA","title":"Syria me UN ke shaanti sainik mare, Bharat ne kaha — jaanch ho aur zimmedaar pakde jayein","summary":"Syria ke dakshin hisse me UN ke thikaane par gola girne se Nepal ke shaanti sainikon ki jaan gayi aur kai ghayal hue. Israel ne kaha ki ye galti se hua. Bharat ne is par sakht narazgi jatayi aur poori jaanch ki maang ki.","body":"Duniya me shaanti banaye rakhne gaye sainikon par hi hamla ho gaya. Syria ke dakshin hisse me Sanyukt Rashtra, matlab UN, ke ek thikaane par top ka gola aa gira. Isme Nepal ke shaanti sainikon ki jaan chali gayi aur kai sainik ghayal ho gaye. Ye sainik wahan ladne nahi, Israel aur Syria ke beech shaanti par nazar rakhne ke liye tainaat the.\n\nIsrael ki fauj ne maana hai ki gola unhi ki taraf se chala tha, lekin unka kehna hai ki ye jaan-boojh kar nahi hua, galti se UN ke thikaane par ja gira. Unhone is par afsos jataya aur jaanch ki baat kahi hai.\n\nBharat ne is ghatna par sakht narazgi dikhayi hai. Videsh Mantralaya ne mare gaye sainikon ko shraddhanjali di, ghayalon ke jaldi theek hone ki kamna ki, aur kaha ki iski turant aur poori jaanch honi chahiye taaki zimmedaar logon ko saza mile. Bharat ka kehna hai ki UN ke sainikon aur unke thikaanon ki suraksha har haal me honi chahiye.\n\nNepal ne bhi is hamle ko galat bataya hai. Ab sabki nazar jaanch par hai — ki gola galti se gira ya laparwahi hui, aur aage aisi ghatna rokne ke liye kya kadam uthaye jayenge.","source":"Outlook India","link":"https://www.outlookindia.com/international/india-condemns-attack-un-peacekeepers-syria-nepalese-blue-helmets-undof","agoHours":5},{"cat":"CRICKET","title":"Rohit ke 179 run, Bharat ne Sri Lanka ko hara kar series barabar ki","summary":"Bengaluru me Bharat ne Sri Lanka ko 96 run se hara diya. Rohit Sharma ne 122 gendon me 179 run thoke, jisme 11 chhakke the. Is jeet ke saath series 1-1 se barabar ho gayi, aakhri match 19 December ko Ahmedabad me hoga.","body":"Pehla match haarne ke baad Bharatiya team ne Bengaluru me zor-daar wapsi ki. Dusre one-day match me Bharat ne Sri Lanka ko 96 run se hara diya aur teen match ki series 1-1 se barabar kar li. Ab series ka faisla aakhri match me hoga.\n\nMatch ke sabse bade hero Rohit Sharma rahe. Unhone 122 gendon me 179 run bana diye — 16 chauke aur 11 chhakke. Unki is toofani paari ke dum par Bharat ne 50 over me 8 wicket par 397 run ka bada score khada kiya. Itna bada peeche ka score dekh kar Sri Lanka ki team shuru se dabav me rahi.\n\nJawaab me Sri Lanka ki team 301 run par all-out ho gayi. Mohammed Siraj ne 3 wicket liye. Is jeet ke saath ek record bhi bana — Bharat kisi ek team ke khilaf 100 one-day match jeetne wali duniya ki pehli team ban gayi. Sri Lanka ke khilaf ye Bharat ki 100vi jeet thi.\n\nAb sabki nazar 19 December ko Ahmedabad me hone wale aakhri match par hai. Jo team wo match jeetegi, series usi ki hogi. Rohit jis form me hain, Bharat ke fans ko poori ummeed hai.","source":"Aaj Tak","link":"https://www.aajtak.in/sports/cricket/story/india-vs-sri-lanka-2nd-odi-live-cricket-score-ind-sl-match-bengaluru-tspoa-aksp-dskc-2723116-2026-12-16","agoHours":7},{"cat":"FILM","title":"'Ramayana: Part 1' aaj se phone aur TV par, Bhojpuri me bhi milegi","summary":"Ranbir Kapoor ki badi film 'Ramayana: Part 1' aaj 17 December se JioHotstar par aa gayi hai. Film saat bhashaon me hai, Bhojpuri bhi shaamil hai, aur isme kuch naye scene bhi jode gaye hain jo cinema me nahi dikhe the.","body":"Jo log cinema jaakar 'Ramayana: Part 1' nahi dekh paaye, unke liye khushkhabri hai. Ye film aaj, 17 December se JioHotstar par aa gayi hai. Ab ise ghar baithe phone ya TV par dekha ja sakta hai. Ek khaas baat ye hai ki ye JioHotstar ki pehli aisi film hai jo kiraye par lekar dekhni hogi, matlab sirf subscription se nahi chalegi, alag se paise dene honge.\n\nFilm saat bhashaon me rakhi gayi hai — Hindi, Tamil, Telugu, Kannada, Malayalam, English aur Bhojpuri. Bhojpuri me itni badi film milna khaas baat hai. Saath me isme kuch naye scene bhi jode gaye hain, jo cinema wale version me nahi the. Matlab jinhone film cinema me dekhi thi, unke liye bhi kuch naya hoga.\n\nFilm me Ranbir Kapoor Bhagwan Ram ke kirdaar me hain, Sai Pallavi Maa Sita bani hain, Yash Ravan ke roop me hain aur Sunny Deol Hanuman ji ke kirdaar me dikhe hain. Nirdeshak Nitesh Tiwari hain.\n\nCinema me is film ne duniya bhar me 1,900 crore rupaye se zyada kamaaye the. Ab dekhna ye hai ki ghar par dekhne walon ko ye kaisi lagti hai, khaaskar naye sceneon ke saath.","source":"NDTV India","link":"https://ndtv.in/bollywood/ranbir-kapoor-ramayana-unique-record-on-jiohotstar-ott-release-on-december-17-2026-in-7-languages-with-extended-edition-12473854","agoHours":2},{"cat":"MAUSAM","title":"Delhi me thand badhi, UP ke 21 jilon me kohre ki chetaavni","summary":"Delhi me paara 6.7 degree tak gir gaya, ye is season ki sabse thandi subah rahi. Uttar Pradesh ke 21 jilon me ghane kohre aur kadake ki thand ki chetaavni di gayi hai. Subah nikalne walon ko garam kapde aur savdhaani dono chahiye.","body":"December ke beech me thand ne apna asal rang dikhana shuru kar diya hai. Delhi me sabse kam taapmaan 6.7 degree tak gir gaya, jo is season ki ab tak ki sabse thandi subah rahi. Kuch ilaakon me paara 6.1 degree tak bhi gaya. Subah ke samay kai jagah kohra aur dhundh bhi dikhi.\n\nUttar Pradesh me haal aur bhi sakht hai. Mausam vibhaag ne 21 jilon me ghane kohre aur kadake ki thand ki chetaavni di hai. Kuch jilon me thand ki wajah se school bhi band karne pade. Kohre me sadak par dikhai kam deta hai, isliye subah gaadi chalane walon ko dheere aur savdhaani se chalna chahiye.\n\nDelhi me thand ke saath hawa bhi kharab hai. Hawa ki quality kharab wali shreni me hai, isliye subah-shaam bahar zyada der rehna theek nahi, khaaskar buzurgon aur saans ki takleef walon ke liye.\n\nAane wale kuch dinon me subah kohra aur thand bani rehne ki ummeed hai. Din me dhoop niklegi, lekin subah aur raat ki thithuran kam nahi hogi. Garam kapde nikaal lo, thand ab rukne wali nahi hai.","source":"ABP Live","link":"https://news.abplive.com/news/india/delhi-ncr-weather-up-weather-cold-wave-orange-alert-in-21-districts-fog-winter-news-1880334/amp","agoHours":4}];
+async function ktvSeed(conn) {
+  const rows = await neonQuery(conn, "SELECT COUNT(*) AS n FROM ktv_feed_posts", []);
+  if (rows.length && Number(rows[0].n) > 0) return;
+  const now = Date.now();
+  for (const p of KTV_SEED) {
+    const t = now - p.agoHours * 3600000;
+    try {
+      await neonQuery(conn,
+        "INSERT INTO ktv_feed_posts (slug, cat, title, summary, body, image, source, source_link, source_title, source_time, created_at) " +
+        "VALUES ($1,$2,$3,$4,$5,'',$6,$7,$8,$9,$10) ON CONFLICT (source_link) DO NOTHING",
+        [ktvSlug(p.title), p.cat, p.title, p.summary, p.body, p.source, p.link, p.title, t, t]);
+    } catch (e) { /* ek post na jude to baaki judein */ }
+  }
+}
 async function handleKtvFeed(req, res) {
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return send(res, 405, { ok: false, error: "Sirf GET chalega." }); }
   const conn = getConnString();
@@ -976,6 +996,7 @@ async function handleKtvFeed(req, res) {
   const force = u.searchParams.get("gen") === "1";
   try {
     await ktvEnsureTable(conn);
+    await ktvSeed(conn);
     if (slug) {
       const rows = await neonQuery(conn, "SELECT * FROM ktv_feed_posts WHERE slug=$1 LIMIT 1", [slug]);
       if (!rows.length) return send(res, 404, { ok: false, error: "Post nahi mili." });
