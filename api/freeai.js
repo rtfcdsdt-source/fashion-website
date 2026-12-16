@@ -850,7 +850,7 @@ async function ktvEnsureTable(conn) {
 async function ktvAskAi(prompt) {
   // Pehle OpenRouter (muft model), phir Gemini. Ek atak jaye to dusra.
   const okey = (process.env.OPENROUTER_API_KEY || "").trim();
-  const orModels = ["nvidia/nemotron-3.5-lightning:free", "google/gemini-2.0-flash-exp:free"];
+  const orModels = ["recursive/flint-v1.1:free", "z-ai/glm-5.3:free", "nvidia/nemotron-3.5-lightning:free"];
   for (const orModel of (okey ? orModels : [])) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
