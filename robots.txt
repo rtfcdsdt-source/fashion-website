@@ -3,6 +3,9 @@ Allow: /
 Disallow: /orders
 Disallow: /photos
 Disallow: /add-product
+Disallow: /orders.html
+Disallow: /photos.html
+Disallow: /add-product.html
 Sitemap: https://fashion-website-theta-taupe.vercel.app/sitemap.xml
 
 # sync 233 deploy retrigger 2026-12-01
