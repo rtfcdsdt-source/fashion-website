@@ -861,13 +861,13 @@ async function ktvWritePost(item) {
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" + encodeURIComponent(key),
       { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 900, responseMimeType: "application/json" } }),
-        signal: AbortSignal.timeout(6000) });
+          generationConfig: { temperature: 0.6, maxOutputTokens: 750, responseMimeType: "application/json" } }),
+        signal: AbortSignal.timeout(14000) });
     if (!r.ok) { ktvLastWriteError = "gemini-http-" + r.status; return null; }
     const j = await r.json().catch(function () { return null; });
     const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
     const text = Array.isArray(parts) ? parts.map(function (p) { return (p && p.text) || ""; }).join("") : "";
-    const out = JSON.parse(text);
+    const out = JSON.parse(text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
     const title = String(out.title || "").trim().slice(0, 160);
     const summary = String(out.summary || "").trim().slice(0, 420);
     const body = (Array.isArray(out.body) ? out.body : [])
@@ -917,7 +917,7 @@ async function ktvGenerate(conn, force) {
     }
     return score(b) - score(a);
   });
-  for (const item of all.slice(0, 3)) {
+  for (const item of all.slice(0, 2)) {
     const written = await ktvWritePost(item);
     if (!written) continue;
     try {
