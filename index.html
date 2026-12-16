@@ -1504,31 +1504,6 @@
          frame; every other card shows the lightweight
          .rv-facade in the same box instead (see below) */
       .rv-player{width:100%;background:#080808;border:0;display:block}
-      /* sync 382 (owner order 2026-12-17): a tall Short now
-         often arrives with YouTube's Shorts layer stuck on
-         it — Shorts logo, sound, three dots, like, Share,
-         channel name and caption never leave, while a wide
-         16:9 player's controls fade away on their own. No
-         player parameter removes that layer (controls=0,
-         modestbranding and autohide were all tried live on
-         2026-12-17; the layer stayed, and which of the two
-         players YouTube sends varies load to load). So the
-         tall player is shown a little larger than its frame
-         and the card's overflow:hidden trims the edges the
-         layer sits on — the reel plays clean, a touch
-         zoomed. Layout is untouched (a transform moves no
-         box), so pin, scroll and the strip never feel it;
-         tapping the middle still pauses/plays, and the
-         site's own Like/Views/Comment/Share/Save bar below
-         is unchanged. Fullscreen/rotated show the whole
-         player again. The big frame's facade photo takes
-         the same zoom so play does not jump. */
-      .rv-player.rv-fit-tall{transform:scale(1.36);transform-origin:40% 42%}
-      .rv-card:first-of-type .rv-facade.rv-fit-tall img,
-      .rv-stage>.rv-card .rv-facade.rv-fit-tall img{transform:scale(1.36);transform-origin:40% 42%}
-      .rv-card.rv-rotated .rv-player.rv-fit-tall,
-      .rv-card:fullscreen .rv-player.rv-fit-tall,
-      .rv-card:-webkit-full-screen .rv-player.rv-fit-tall{transform:none}
       .rv-igplayer{width:100%;border:0;display:block;background:#080808}
       /* the lightweight facade every card below the big frame
          shows instead of a live player: just the video's own
