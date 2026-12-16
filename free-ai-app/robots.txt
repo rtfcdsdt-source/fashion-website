@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://free-ai-chat-silk.vercel.app/sitemap.xml
