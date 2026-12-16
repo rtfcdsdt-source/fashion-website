@@ -620,6 +620,146 @@ async function insertShopProducts(connString, list) {
   return added;
 }
 
+
+// ---- Google SEO pages (sync 381, Shiva order par) ----
+// Har film aur har dukaan-cheez ka alag server page, taaki Google par
+// film/product ka naam likhne par page mile. Nayi API nahi bani —
+// yahi purani products API hai. Film ke naam seo-data.json me hain
+// (search index wale hi 2,847 naam), dukaan ki cheez DB se aati hai.
+let TABLES_READY = false;
+let SEO_MOVIES = [];
+try { SEO_MOVIES = (require("./seo-data.json") || {}).movies || []; } catch (e) { SEO_MOVIES = []; }
+const SEO_MOVIE_MAP = {};
+SEO_MOVIES.forEach(function (m) { if (m && m[0]) SEO_MOVIE_MAP[m[0]] = m[1] || ""; });
+function seoEsc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function seoPage(res, status, title, desc, canonical, img, bodyHtml, jsonLd) {
+  const html = "<!doctype html><html lang=\"hi\"><head><meta charset=\"utf-8\" />" +
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />" +
+    "<title>" + seoEsc(title) + "</title>" +
+    "<meta name=\"description\" content=\"" + seoEsc(desc) + "\" />" +
+    "<link rel=\"canonical\" href=\"" + seoEsc(canonical) + "\" />" +
+    "<meta property=\"og:type\" content=\"website\" />" +
+    "<meta property=\"og:site_name\" content=\"Fashion Goals\" />" +
+    "<meta property=\"og:title\" content=\"" + seoEsc(title) + "\" />" +
+    "<meta property=\"og:description\" content=\"" + seoEsc(desc) + "\" />" +
+    "<meta property=\"og:url\" content=\"" + seoEsc(canonical) + "\" />" +
+    (img ? "<meta property=\"og:image\" content=\"" + seoEsc(img) + "\" />" : "") +
+    "<meta name=\"twitter:card\" content=\"summary_large_image\" />" +
+    (jsonLd ? "<script type=\"application/ld+json\">" + JSON.stringify(jsonLd).replace(/</g, "\\u003c") + "</script>" : "") +
+    "<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0b0b0b;color:#fff}" +
+    ".wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}" +
+    "h1{font-size:26px;line-height:1.3;margin:14px 0 8px}p{color:#cfcfcf;line-height:1.6}" +
+    ".brand{font-weight:900;font-size:20px;color:#fff;text-decoration:none}.brand b{color:#ff2b2b}" +
+    "img.ph{width:100%;border-radius:16px;display:block}.price{font-size:28px;font-weight:900;color:#fff}" +
+    ".btn{display:block;text-align:center;background:#e7000c;color:#fff;font-weight:800;" +
+    "padding:15px;border-radius:14px;text-decoration:none;margin:14px 0}" +
+    ".btn2{background:#1c1c1c;border:1px solid #333}" +
+    ".vid{position:relative;aspect-ratio:16/9;background:#1a1a1a;border-radius:16px;overflow:hidden}" +
+    ".vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}" +
+    "footer{margin-top:28px;color:#8a8a8a;font-size:14px}footer a{color:#cfcfcf}</style></head><body>" +
+    "<div class=\"wrap\"><a class=\"brand\" href=\"/\">Fashion <b>Goals</b></a>" + bodyHtml +
+    "<footer><a href=\"/\">Fashion Goals home</a> · <a href=\"/sawaal-jawab\">Sawaal-Jawab (FAQ)</a> · " +
+    "<a href=\"/mera-ai.html\">Mera AI</a> · <a href=\"/free-ai.html\">Free AI Chat</a></footer>" +
+    "</div></body></html>";
+  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.status(status).send(html);
+}
+async function handleSeo(req, res, action, connString) {
+  const u = new URL(req.url, "http://localhost");
+  const base = "https://fashion-website-theta-taupe.vercel.app";
+  if (action === "seo-sitemap-films") {
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+    SEO_MOVIES.forEach(function (m) {
+      xml += "<url><loc>" + base + "/film/" + m[0] + "</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>\n";
+    });
+    xml += "</urlset>\n";
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.status(200).send(xml);
+    return true;
+  }
+  if (action === "seo-sitemap-dukaan") {
+    const shop = await neonQuery(connString, "SELECT pid FROM shop_products ORDER BY seq ASC", []);
+    const feat = await neonQuery(connString, "SELECT item_id FROM featured_items ORDER BY seq ASC", []);
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+    feat.concat(shop).forEach(function (r) {
+      const id = r.item_id || r.pid;
+      xml += "<url><loc>" + base + "/dukaan/" + encodeURIComponent(id) + "</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>\n";
+    });
+    xml += "</urlset>\n";
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.status(200).send(xml);
+    return true;
+  }
+  if (action === "seo-film") {
+    const id = u.searchParams.get("id") || "";
+    const title = SEO_MOVIE_MAP[id];
+    if (!YTID_RE.test(id) || !title) {
+      seoPage(res, 404, "Film nahi mili — Fashion Goals", "Ye film Fashion Goals par nahi mili. Hindi film, gaane aur cartoon ke liye home page kholo.",
+        base + "/", "", "<h1>Film nahi mili</h1><p>Ye film yahan nahi hai. Doosri Hindi film dekhne ke liye home page kholo.</p><a class=\"btn\" href=\"/\">Fashion Goals kholo</a>", null);
+      return true;
+    }
+    const img = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+    const desc = title + " — Hindi film Fashion Goals par dekho. Yahan 2,847 Hindi filmein, gaane, cartoon aur dukaan, sab ek hi jagah hai.";
+    const body = "<h1>" + seoEsc(title) + "</h1><p>" + seoEsc(desc) + "</p>" +
+      "<div class=\"vid\"><iframe src=\"https://www.youtube.com/embed/" + id + "\" title=\"" + seoEsc(title) +
+      "\" loading=\"lazy\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></div>" +
+      "<a class=\"btn\" href=\"/\">Aur Hindi film dekho — Fashion Goals</a>" +
+      "<a class=\"btn btn2\" href=\"/sawaal-jawab\">Sawaal-Jawab</a>" +
+      "<p>Film YouTube par chalti hai. Fashion Goals par film ke saath gaane, cartoon, comment, dost aur dukaan bhi hai.</p>";
+    seoPage(res, 200, title + " — Hindi Film | Fashion Goals", desc, base + "/film/" + id, img, body, {
+      "@context": "https://schema.org", "@type": "Movie", "name": title,
+      "url": base + "/film/" + id, "image": img, "inLanguage": "hi"
+    });
+    return true;
+  }
+  if (action === "seo-product") {
+    const id = (u.searchParams.get("id") || "").slice(0, 80);
+    let item = null;
+    const feat = await neonQuery(connString,
+      "SELECT item_id, title, price, img_key, alt, descr FROM featured_items WHERE item_id = $1", [id]);
+    if (feat.length) {
+      item = { name: feat[0].title, price: feat[0].price, img: base + "/api/photo?feat=" + encodeURIComponent(feat[0].img_key), desc: feat[0].descr || feat[0].alt || "" };
+    } else {
+      const shop = await neonQuery(connString,
+        "SELECT pid, name, price, img, colors FROM shop_products WHERE pid = $1", [id]);
+      if (shop.length) {
+        let colors = [];
+        try { colors = JSON.parse(shop[0].colors || "[]"); } catch (e) { colors = []; }
+        item = { name: shop[0].name, price: shop[0].price, img: shop[0].img,
+          desc: shop[0].name + (colors.length ? " — rang: " + colors.join(", ") : "") + ". Fashion Goals dukaan se order karo, delivery poore India me." };
+      }
+    }
+    if (!item) {
+      seoPage(res, 404, "Cheez nahi mili — Fashion Goals Dukaan", "Ye cheez Fashion Goals dukaan me nahi mili. Hoodie, shirt aur jeans ke liye home page kholo.",
+        base + "/", "", "<h1>Cheez nahi mili</h1><p>Ye cheez dukaan me nahi hai. Hoodie, shirt aur jeans dekhne ke liye home page kholo.</p><a class=\"btn\" href=\"/\">Fashion Goals kholo</a>", null);
+      return true;
+    }
+    const price = parseInt(item.price, 10) || 0;
+    const desc = item.name + " sirf ₹" + price + " me Fashion Goals par. COD aur UPI chalega, delivery 6-8 din me poore India me.";
+    const wa = "https://wa.me/918595318608?text=" + encodeURIComponent("Namaste, mujhe ye order karna hai: " + item.name + " (₹" + price + ") — " + base + "/dukaan/" + id);
+    const body = "<h1>" + seoEsc(item.name) + "</h1>" +
+      (item.img ? "<img class=\"ph\" src=\"" + seoEsc(item.img) + "\" alt=\"" + seoEsc(item.name) + "\" loading=\"lazy\" />" : "") +
+      "<p class=\"price\">₹" + price + "</p><p>" + seoEsc(item.desc || desc) + "</p>" +
+      "<p>Payment: COD (ghar par paisa), UPI aur online payment. Delivery 6-8 din, sirf India me. Return 3 din ke andar free hai.</p>" +
+      "<a class=\"btn\" href=\"" + seoEsc(wa) + "\">WhatsApp par order karo</a>" +
+      "<a class=\"btn btn2\" href=\"/\">Dukaan ki aur cheezein dekho</a>";
+    seoPage(res, 200, item.name + " ₹" + price + " | Fashion Goals Dukaan", desc, base + "/dukaan/" + encodeURIComponent(id), item.img, body, {
+      "@context": "https://schema.org", "@type": "Product", "name": item.name,
+      "image": item.img, "description": desc,
+      "offers": { "@type": "Offer", "priceCurrency": "INR", "price": String(price),
+        "availability": "https://schema.org/InStock", "url": base + "/dukaan/" + encodeURIComponent(id) }
+    });
+    return true;
+  }
+  return false;
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -632,7 +772,18 @@ module.exports = async (req, res) => {
     action = u.searchParams.get("action") || "";
   } catch (e) { /* keep default */ }
 
+  // Google SEO pages: table-banane wale kaam se pehle, tez jawab.
+  if (req.method === "GET" && action.indexOf("seo-") === 0) {
+    try {
+      if (await handleSeo(req, res, action, connString)) return;
+    } catch (err) {
+      send(res, 500, { ok: false, error: "server_error" });
+      return;
+    }
+  }
+
   try {
+    if (!TABLES_READY) {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS user_products (id SERIAL PRIMARY KEY, name TEXT NOT NULL, price INT NOT NULL, photo TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
@@ -698,6 +849,8 @@ module.exports = async (req, res) => {
       "CREATE TABLE IF NOT EXISTS featured_gallery (item_id TEXT NOT NULL, seq INT NOT NULL, photo_key TEXT NOT NULL, PRIMARY KEY (item_id, seq))",
       []
     );
+    TABLES_READY = true;
+    }
 
     // ---- Language songs: list (public, paginated) ----
     if (req.method === "GET" && action === "songs") {
