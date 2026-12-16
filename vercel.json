@@ -1,1 +1,54 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","headers":[{"headers":[{"key":"Content-Security-Policy","value":"sandbox allow-scripts"}],"source":"/sites/:path*"},{"headers":[{"key":"Content-Security-Policy","value":"sandbox allow-scripts"}],"source":"/sites/:slug/"}]}
+{
+ "$schema": "https://openapi.vercel.sh/vercel.json",
+ "headers": [
+  {
+   "headers": [
+    {
+     "key": "Content-Security-Policy",
+     "value": "sandbox allow-scripts"
+    }
+   ],
+   "source": "/sites/:path*"
+  },
+  {
+   "headers": [
+    {
+     "key": "Content-Security-Policy",
+     "value": "sandbox allow-scripts"
+    }
+   ],
+   "source": "/sites/:slug/"
+  },
+  {
+   "source": "/assets/:path*",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=3600, stale-while-revalidate=86400"
+    }
+   ]
+  }
+ ],
+ "rewrites": [
+  {
+   "source": "/film/:id",
+   "destination": "/api/products?action=seo-film&id=:id"
+  },
+  {
+   "source": "/dukaan/:id",
+   "destination": "/api/products?action=seo-product&id=:id"
+  },
+  {
+   "source": "/sitemap-films.xml",
+   "destination": "/api/products?action=seo-sitemap-films"
+  },
+  {
+   "source": "/sitemap-dukaan.xml",
+   "destination": "/api/products?action=seo-sitemap-dukaan"
+  },
+  {
+   "source": "/sawaal-jawab",
+   "destination": "/faq.html"
+  }
+ ]
+}
