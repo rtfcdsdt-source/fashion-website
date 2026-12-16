@@ -842,7 +842,7 @@ async function ktvEnsureTable(conn) {
 async function ktvAskAi(prompt) {
   // Pehle OpenRouter (muft model), phir Gemini. Ek atak jaye to dusra.
   const okey = (process.env.OPENROUTER_API_KEY || "").trim();
-  const orModels = ["nvidia/nemotron-3.5-lightning:free", "meta-llama/llama-3.3-70b-instruct:free"];
+  const orModels = ["nvidia/nemotron-3.5-lightning:free", "google/gemini-2.0-flash-exp:free"];
   for (const orModel of (okey ? orModels : [])) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -850,7 +850,7 @@ async function ktvAskAi(prompt) {
         headers: { "Authorization": "Bearer " + okey, "Content-Type": "application/json",
           "HTTP-Referer": "https://k-tv-phi.vercel.app/", "X-Title": "K TV Feed" },
         body: JSON.stringify({ model: orModel,
-          messages: [{ role: "user", content: prompt }], temperature: 0.6, max_tokens: 750 }),
+          messages: [{ role: "user", content: prompt }], temperature: 0.6, max_tokens: 2500, reasoning: { exclude: true } }),
         signal: AbortSignal.timeout(16000) });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
