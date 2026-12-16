@@ -863,7 +863,7 @@ async function ktvWritePost(item) {
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { temperature: 0.6, maxOutputTokens: 900, responseMimeType: "application/json" } }),
         signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return null;
+    if (!r.ok) { ktvLastWriteError = "gemini-http-" + r.status; return null; }
     const j = await r.json().catch(function () { return null; });
     const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
     const text = Array.isArray(parts) ? parts.map(function (p) { return (p && p.text) || ""; }).join("") : "";
@@ -873,17 +873,18 @@ async function ktvWritePost(item) {
     const body = (Array.isArray(out.body) ? out.body : [])
       .map(function (p) { return String(p || "").trim().slice(0, 900); })
       .filter(function (p) { return p.length > 20; }).slice(0, 4);
-    if (title.length < 12 || summary.length < 30 || !body.length) return null;
-    if (ktvNorm(title) === ktvNorm(item.title)) return null; // copy heading nahi chalegi
+    if (title.length < 12 || summary.length < 30 || !body.length) { ktvLastWriteError = "chhota-jawab"; return null; }
+    if (ktvNorm(title) === ktvNorm(item.title)) { ktvLastWriteError = "copy-heading"; return null; } // copy heading nahi chalegi
     return { title: title, summary: summary, body: body.join("\n\n") };
-  } catch (e) { return null; }
+  } catch (e) { ktvLastWriteError = "likhai-fail"; return null; }
 }
+let ktvLastWriteError = "";
 async function ktvGenerate(conn, force) {
   const now = Date.now();
   const state = await neonQuery(conn, "SELECT last_attempt FROM ktv_feed_state WHERE id=1", []);
   const lastAttempt = state.length ? Number(state[0].last_attempt || 0) : 0;
-  if (!force && now - lastAttempt < 10 * 60000) return false; // baar-baar koshish nahi
-  if (force && now - lastAttempt < 45000) return false;
+  if (!force && now - lastAttempt < 10 * 60000) return { ok: false, reason: "thodi-der-ruko" };
+  if (force && now - lastAttempt < 45000) return { ok: false, reason: "thodi-der-ruko" };
   await neonQuery(conn,
     "INSERT INTO ktv_feed_state (id, last_attempt) VALUES (1, $1) " +
     "ON CONFLICT (id) DO UPDATE SET last_attempt=$1", [now]);
@@ -925,10 +926,10 @@ async function ktvGenerate(conn, force) {
         "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
         [ktvSlug(written.title), item.cat, written.title, written.summary, written.body,
          item.image || "", item.source, item.link, item.title, item.time, Date.now()]);
-      return true;
+      return { ok: true, candidates: all.length };
     } catch (e) { /* wahi khabar pehle se hai, agli dekho */ }
   }
-  return false;
+  return { ok: false, reason: ktvLastWriteError || "koi-khabar-nahi", candidates: all.length };
 }
 function ktvPostOut(r) {
   return { id: r.id, slug: r.slug, cat: r.cat, title: r.title, summary: r.summary,
@@ -960,14 +961,14 @@ async function handleKtvFeed(req, res) {
       "SELECT created_at FROM ktv_feed_posts ORDER BY created_at DESC LIMIT 1", []);
     const lastTime = latest.length ? Number(latest[0].created_at || 0) : 0;
     const hour = ktvIstHour(now);
-    let generated = false;
+    let genInfo = { ok: false, reason: "samay-nahi" };
     if (force || (!lastTime) || (now - lastTime > 55 * 60000 && hour >= 6 && hour <= 23)) {
-      generated = await ktvGenerate(conn, force);
+      genInfo = await ktvGenerate(conn, force);
     }
     const rows = await neonQuery(conn,
       "SELECT * FROM ktv_feed_posts ORDER BY created_at DESC LIMIT 60", []);
     res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
-    return send(res, 200, { ok: true, generated: generated, updatedAt: now,
+    return send(res, 200, { ok: true, generated: genInfo.ok, genReason: genInfo.reason || "", candidates: genInfo.candidates || 0, updatedAt: now,
       items: rows.map(ktvPostOut) });
   } catch (e) {
     return send(res, 502, { ok: false, error: "Feed machine abhi jawab nahi de rahi." });
