@@ -673,7 +673,8 @@ async function handleAnswer(req, res) {
       });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
-        const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+        const t = msg && (msg.content || msg.reasoning || "");
         if (typeof t === "string" && t.trim()) return send(res, 200, { ok: true, text: t.trim(), via: "groq" });
         tries.push("groq:empty");
       } else tries.push("groq:http-" + r.status);
@@ -716,7 +717,8 @@ async function handleAnswer(req, res) {
       });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
-        const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+        const t = msg && (msg.content || msg.reasoning || "");
         if (typeof t === "string" && t.trim()) return send(res, 200, { ok: true, text: t.trim(), via: "openrouter" });
         tries.push("openrouter:empty");
       } else tries.push("openrouter:http-" + r.status);
@@ -854,7 +856,8 @@ async function ktvAskAi(prompt) {
         signal: AbortSignal.timeout(16000) });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
-        const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        const msg = j && j.choices && j.choices[0] && j.choices[0].message;
+        const t = msg && (msg.content || msg.reasoning || "");
         if (typeof t === "string" && t.trim()) return t;
       }
       ktvLastWriteError = (ktvLastWriteError ? ktvLastWriteError + "," : "") + "openrouter-http-" + r.status;
