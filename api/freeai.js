@@ -839,9 +839,47 @@ async function ktvEnsureTable(conn) {
   await neonQuery(conn,
     "CREATE TABLE IF NOT EXISTS ktv_feed_state (id INT PRIMARY KEY, last_attempt BIGINT)", []);
 }
-async function ktvWritePost(item) {
+async function ktvAskAi(prompt) {
+  // Pehle OpenRouter (muft model), phir Gemini. Ek atak jaye to dusra.
+  const okey = (process.env.OPENROUTER_API_KEY || "").trim();
+  if (okey) {
+    try {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + okey, "Content-Type": "application/json",
+          "HTTP-Referer": "https://k-tv-phi.vercel.app/", "X-Title": "K TV Feed" },
+        body: JSON.stringify({ model: "nvidia/nemotron-3.5-lightning:free",
+          messages: [{ role: "user", content: prompt }], temperature: 0.6, max_tokens: 750 }),
+        signal: AbortSignal.timeout(20000) });
+      if (r.ok) {
+        const j = await r.json().catch(function () { return null; });
+        const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        if (typeof t === "string" && t.trim()) return t;
+      }
+      ktvLastWriteError = "openrouter-http-" + r.status;
+    } catch (e) { ktvLastWriteError = "openrouter-timeout"; }
+  }
   const key = (process.env.GEMINI_API_KEY || "").trim();
-  if (!key) return null;
+  if (key) {
+    try {
+      const r = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" + encodeURIComponent(key),
+        { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.6, maxOutputTokens: 750, responseMimeType: "application/json" } }),
+          signal: AbortSignal.timeout(12000) });
+      if (r.ok) {
+        const j = await r.json().catch(function () { return null; });
+        const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+        const t = Array.isArray(parts) ? parts.map(function (x) { return (x && x.text) || ""; }).join("") : "";
+        if (t.trim()) return t;
+      }
+      ktvLastWriteError = "gemini-http-" + r.status;
+    } catch (e) { ktvLastWriteError = "gemini-timeout"; }
+  }
+  return "";
+}
+async function ktvWritePost(item) {
   const prompt =
     "Tum K TV ke khabar likhne wale ho. Neeche ek taza khabar ki jaankari di hai jo " +
     item.source + " se mili hai. Isi khabar ko APNE shabdon me, asaan Roman Hindi me likho.\n" +
@@ -857,24 +895,17 @@ async function ktvWritePost(item) {
     "Khabar ki jaankari: " + (item.summary || "(sirf heading mili hai)") + "\n" +
     "Vishay: " + item.cat;
   try {
-    const r = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" + encodeURIComponent(key),
-      { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 750, responseMimeType: "application/json" } }),
-        signal: AbortSignal.timeout(14000) });
-    if (!r.ok) { ktvLastWriteError = "gemini-http-" + r.status; return null; }
-    const j = await r.json().catch(function () { return null; });
-    const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
-    const text = Array.isArray(parts) ? parts.map(function (p) { return (p && p.text) || ""; }).join("") : "";
-    const out = JSON.parse(text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
+    const text = await ktvAskAi(prompt);
+    if (!text) return null;
+    const jsonText = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    const out = JSON.parse(jsonText);
     const title = String(out.title || "").trim().slice(0, 160);
     const summary = String(out.summary || "").trim().slice(0, 420);
     const body = (Array.isArray(out.body) ? out.body : [])
-      .map(function (p) { return String(p || "").trim().slice(0, 900); })
-      .filter(function (p) { return p.length > 20; }).slice(0, 4);
+      .map(function (x) { return String(x || "").trim().slice(0, 900); })
+      .filter(function (x) { return x.length > 20; }).slice(0, 4);
     if (title.length < 12 || summary.length < 30 || !body.length) { ktvLastWriteError = "chhota-jawab"; return null; }
-    if (ktvNorm(title) === ktvNorm(item.title)) { ktvLastWriteError = "copy-heading"; return null; } // copy heading nahi chalegi
+    if (ktvNorm(title) === ktvNorm(item.title)) { ktvLastWriteError = "copy-heading"; return null; }
     return { title: title, summary: summary, body: body.join("\n\n") };
   } catch (e) { ktvLastWriteError = "likhai-fail"; return null; }
 }
