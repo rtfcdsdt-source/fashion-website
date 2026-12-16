@@ -22,6 +22,7 @@
 //   POST /api/freeai?fn=music {prompt} → {ok, audio: "data:audio/wav;base64,...", duration: 10} (MusicGen dhun, no admin code)
 //   POST /api/freeai?fn=tts {text} → {ok, audio: "data:audio/flac;base64,...", mime: "audio/flac"} (MMS-TTS Hindi awaaz, no admin code)
 //   POST /api/freeai?fn=answer {messages} → {ok, text, via} (jawab ka backup: Groq → Gemini → OpenRouter, no admin code)
+//   GET  /api/freeai?fn=ktv-feed → K TV apni likhi khabar post (machine, neeche dekho)
 // Env: SERPER_API_KEY (search) + DATABASE_URL (ya POSTGRES_URL / NEON_DATABASE_URL) + REELS_ADMIN_CODE + GEMINI_API_KEY (video + photo + jawab backup) + IG_APP_ID + IG_APP_SECRET (Instagram exchange) + YOUTUBE_API_KEY (YouTube search) + HF_API_TOKEN (MusicGen dhun + Awaaz banao TTS — Hugging Face ka free token) + GROQ_API_KEY (jawab backup, optional) + OPENROUTER_API_KEY (jawab backup, optional).
 // Storage: Neon Postgres over its raw HTTP /sql endpoint (no npm packages).
 // Chat limit: max 100 messages, har message max 4000 chars, total max ~200,000 chars.
@@ -725,6 +726,254 @@ async function handleAnswer(req, res) {
   return send(res, 502, { ok: false, error: "Backup AI se bhi jawab nahi aaya — thodi der baad dobara try karo.", tries: tries });
 }
 
+
+// ---- K TV apni likhi khabar machine (Shiva order 2026-12-17) ----
+// Uske shabd: khabar duniya me jo ho raha hai uski ho, lekin
+// likhi hamari apni ho, dusron ki copy na ho. Roz subah se raat
+// tak har ghante nayi post.
+// Tareeka: ye machine bharosemand khabar source (RSS) padhti hai,
+// phir AI se APNE shabdon me post likhwati hai aur database me
+// rakhti hai. K TV Feed wahi post dikhati hai. Post purani ho
+// (55 minute se zyada) aur subah 6 se raat 11 ke beech ka samay
+// ho to nayi post khud ban jati hai — Shiva ko tap nahi karna.
+// Machine atak jaye to purani apni post hi dikhti hai, dusron ki
+// copy wali post kabhi wapas nahi aati.
+// GET /api/freeai?fn=ktv-feed            -> post list (nayi upar)
+// GET /api/freeai?fn=ktv-feed&slug=...   -> ek post
+// GET /api/freeai?fn=ktv-feed&sitemap=1  -> slug + taarikh list
+const KTV_GN = "https://news.google.com/rss";
+const KTV_GN_Q = "?hl=hi&gl=IN&ceid=IN:hi";
+const KTV_SOURCES = [
+  { name: "BBC Hindi", cat: "TAZA KHABAR", url: "https://feeds.bbci.co.uk/hindi/rss.xml" },
+  { name: "Dainik Bhaskar", cat: "BHARAT", url: "https://www.bhaskar.com/rss-v1--category-1061.xml" },
+  { name: "Aaj Tak", cat: "TAZA KHABAR", url: "https://www.aajtak.in/rssfeeds?id=home" },
+  { name: "Amar Ujala", cat: "TAZA KHABAR", url: "https://www.amarujala.com/rss/breaking-news.xml" },
+  { name: "", cat: "TAKNEEK / LAUNCH", url: KTV_GN + "/headlines/section/topic/TECHNOLOGY" + KTV_GN_Q },
+  { name: "", cat: "DUNIYA", url: KTV_GN + "/headlines/section/topic/WORLD" + KTV_GN_Q },
+  { name: "", cat: "CRICKET / KHEL", url: KTV_GN + "/headlines/section/topic/SPORTS" + KTV_GN_Q },
+  { name: "", cat: "FILM", url: KTV_GN + "/headlines/section/topic/ENTERTAINMENT" + KTV_GN_Q },
+  { name: "", cat: "PAISA", url: KTV_GN + "/headlines/section/topic/BUSINESS" + KTV_GN_Q },
+  { name: "", cat: "MAUSAM", url: KTV_GN + "/search?q=" + encodeURIComponent("मौसम when:1d") + "&hl=hi&gl=IN&ceid=IN:hi" },
+];
+function ktvDecode(s) {
+  return String(s || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(Number(n)); })
+    .replace(/&#x([0-9a-fA-F]+);/g, function (_, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/&amp;/g, "&");
+}
+function ktvStrip(s) { return ktvDecode(s).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(); }
+function ktvTag(block, tag) {
+  const m = block.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i"));
+  return m ? m[1] : "";
+}
+function ktvImage(block) {
+  const m = block.match(/<media:content[^>]+url=["']([^"']+)["']/i)
+    || block.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)
+    || block.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*>/i)
+    || ktvDecode(block).match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (!m) return "";
+  let u = ktvDecode(m[1]).trim();
+  if (u.indexOf("//") === 0) u = "https:" + u;
+  if (!/^https?:\/\//i.test(u) || /\.(svg|gif)(\?|$)/i.test(u)) return "";
+  return u.replace(/ichef\.bbci\.co\.uk\/ace\/ws\/\d+\//, "ichef.bbci.co.uk/ace/ws/976/");
+}
+function ktvParseFeed(xml, src) {
+  const items = [];
+  const blocks = String(xml || "").split(/<item[\s>]/i).slice(1);
+  for (const raw of blocks.slice(0, 14)) {
+    const block = raw.split(/<\/item>/i)[0];
+    let title = ktvStrip(ktvTag(block, "title"));
+    const link = ktvStrip(ktvTag(block, "link"));
+    const time = Date.parse(ktvStrip(ktvTag(block, "pubDate")) || ktvStrip(ktvTag(block, "dc:date")));
+    if (!title || !link || !time) continue;
+    let source = src.name;
+    const srcTag = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
+    if (srcTag) source = ktvStrip(srcTag[1]) || source;
+    if (source && title.length > source.length + 3 &&
+        title.slice(-(source.length + 3)).toLowerCase() === (" - " + source).toLowerCase()) {
+      title = title.slice(0, -(source.length + 3)).trim();
+    }
+    let summary = ktvStrip(ktvTag(block, "description"));
+    if (/news\.google\.com/.test(block) && summary.indexOf(title.slice(0, 25)) !== -1) summary = "";
+    if (summary === title) summary = "";
+    if (summary.indexOf(title) === 0) summary = summary.slice(title.length).replace(/^[\s:–—-]+/, "").trim();
+    if (summary.length < 30) summary = "";
+    items.push({ title: title, summary: summary.slice(0, 600), image: ktvImage(block),
+      link: link, source: source || "Khabar", cat: src.cat, time: time });
+  }
+  return items;
+}
+async function ktvFetchSource(src) {
+  try {
+    const r = await fetch(src.url, {
+      signal: AbortSignal.timeout(3500),
+      headers: { "user-agent": "Mozilla/5.0 (compatible; KTVFeed/1.0; +https://k-tv-phi.vercel.app)",
+        "accept": "application/rss+xml, application/xml, text/xml, */*" },
+    });
+    if (!r.ok) return [];
+    return ktvParseFeed(await r.text(), src);
+  } catch (e) { return []; }
+}
+function ktvNorm(s) {
+  return String(s || "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+}
+function ktvSlug(title) {
+  const base = ktvNorm(title).replace(/ /g, "-").slice(0, 60).replace(/-+$/, "") || "khabar";
+  return base + "-" + Date.now().toString(36);
+}
+function ktvIstHour(t) {
+  const h = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false })
+    .format(new Date(t));
+  return Number(h) % 24;
+}
+async function ktvEnsureTable(conn) {
+  await neonQuery(conn,
+    "CREATE TABLE IF NOT EXISTS ktv_feed_posts (" +
+    "id SERIAL PRIMARY KEY, slug TEXT UNIQUE NOT NULL, cat TEXT, title TEXT, summary TEXT, " +
+    "body TEXT, image TEXT, source TEXT, source_link TEXT UNIQUE, source_title TEXT, " +
+    "source_time BIGINT, created_at BIGINT)", []);
+  await neonQuery(conn,
+    "CREATE TABLE IF NOT EXISTS ktv_feed_state (id INT PRIMARY KEY, last_attempt BIGINT)", []);
+}
+async function ktvWritePost(item) {
+  const key = (process.env.GEMINI_API_KEY || "").trim();
+  if (!key) return null;
+  const prompt =
+    "Tum K TV ke khabar likhne wale ho. Neeche ek taza khabar ki jaankari di hai jo " +
+    item.source + " se mili hai. Isi khabar ko APNE shabdon me, asaan Roman Hindi me likho.\n" +
+    "Sakht niyam:\n" +
+    "1. Heading aur har line apne shabdon me ho, di gayi heading ya line copy mat karo.\n" +
+    "2. Sirf wahi tathya likho jo neeche diye hain. Naya naam, ginti, daam, taarikh ya wajah mat jodo.\n" +
+    "3. Ginti ya daam pakka na lage to 'lagbhag' ya 'abhi pakka nahi' jaisa sach likho.\n" +
+    "4. Jaankari kam ho to post chhoti rakho aur sach likho ki abhi itni hi jaankari mili hai.\n" +
+    "5. Kisi party ya paksh ki tarafdari mat karo, khabar seedhi rakho.\n" +
+    "Jawab sirf JSON me do: {\"title\":\"apni heading, 12 shabd se zyada nahi\", " +
+    "\"summary\":\"2-3 line ki baat\", \"body\":[\"pehla paragraph\",\"dusra paragraph\",\"teesra paragraph\"]}\n\n" +
+    "Khabar ki heading: " + item.title + "\n" +
+    "Khabar ki jaankari: " + (item.summary || "(sirf heading mili hai)") + "\n" +
+    "Vishay: " + item.cat;
+  try {
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" + encodeURIComponent(key),
+      { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 900, responseMimeType: "application/json" } }),
+        signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const j = await r.json().catch(function () { return null; });
+    const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+    const text = Array.isArray(parts) ? parts.map(function (p) { return (p && p.text) || ""; }).join("") : "";
+    const out = JSON.parse(text);
+    const title = String(out.title || "").trim().slice(0, 160);
+    const summary = String(out.summary || "").trim().slice(0, 420);
+    const body = (Array.isArray(out.body) ? out.body : [])
+      .map(function (p) { return String(p || "").trim().slice(0, 900); })
+      .filter(function (p) { return p.length > 20; }).slice(0, 4);
+    if (title.length < 12 || summary.length < 30 || !body.length) return null;
+    if (ktvNorm(title) === ktvNorm(item.title)) return null; // copy heading nahi chalegi
+    return { title: title, summary: summary, body: body.join("\n\n") };
+  } catch (e) { return null; }
+}
+async function ktvGenerate(conn, force) {
+  const now = Date.now();
+  const state = await neonQuery(conn, "SELECT last_attempt FROM ktv_feed_state WHERE id=1", []);
+  const lastAttempt = state.length ? Number(state[0].last_attempt || 0) : 0;
+  if (!force && now - lastAttempt < 10 * 60000) return false; // baar-baar koshish nahi
+  if (force && now - lastAttempt < 45000) return false;
+  await neonQuery(conn,
+    "INSERT INTO ktv_feed_state (id, last_attempt) VALUES (1, $1) " +
+    "ON CONFLICT (id) DO UPDATE SET last_attempt=$1", [now]);
+  const recent = await neonQuery(conn,
+    "SELECT cat, source_link, source_title FROM ktv_feed_posts ORDER BY created_at DESC LIMIT 300", []);
+  const usedLinks = new Set(recent.map(function (r) { return r.source_link; }));
+  const usedTitles = recent.map(function (r) { return ktvNorm(r.source_title).slice(0, 60); });
+  const lastCats = recent.slice(0, 2).map(function (r) { return r.cat; });
+  const results = await Promise.all(KTV_SOURCES.map(ktvFetchSource));
+  let all = [];
+  results.forEach(function (items) { all = all.concat(items); });
+  const seen = new Set();
+  all = all.filter(function (it) {
+    if (it.time > now + 3600000 || it.time < now - 36 * 3600000) return false;
+    if (usedLinks.has(it.link)) return false;
+    const k = ktvNorm(it.title).slice(0, 60);
+    if (!k || seen.has(k) || usedTitles.indexOf(k) !== -1) return false;
+    seen.add(k);
+    return true;
+  });
+  // Achhi khabar pehle: jaankari wali, photo wali, tazi, aur vishay ghumta rahe
+  all.sort(function (a, b) {
+    function score(it) {
+      let s = 0;
+      if (it.summary) s += 40;
+      if (it.image) s += 12;
+      if (lastCats.indexOf(it.cat) === -1) s += 18;
+      s += Math.max(0, 24 - (now - it.time) / 3600000);
+      return s;
+    }
+    return score(b) - score(a);
+  });
+  for (const item of all.slice(0, 3)) {
+    const written = await ktvWritePost(item);
+    if (!written) continue;
+    try {
+      await neonQuery(conn,
+        "INSERT INTO ktv_feed_posts (slug, cat, title, summary, body, image, source, source_link, source_title, source_time, created_at) " +
+        "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+        [ktvSlug(written.title), item.cat, written.title, written.summary, written.body,
+         item.image || "", item.source, item.link, item.title, item.time, Date.now()]);
+      return true;
+    } catch (e) { /* wahi khabar pehle se hai, agli dekho */ }
+  }
+  return false;
+}
+function ktvPostOut(r) {
+  return { id: r.id, slug: r.slug, cat: r.cat, title: r.title, summary: r.summary,
+    body: r.body, image: r.image || "", source: r.source, link: r.source_link,
+    time: Number(r.created_at), sourceTime: Number(r.source_time || 0) };
+}
+async function handleKtvFeed(req, res) {
+  if (req.method !== "GET") { res.setHeader("Allow", "GET"); return send(res, 405, { ok: false, error: "Sirf GET chalega." }); }
+  const conn = getConnString();
+  if (!conn) return send(res, 503, { ok: false, error: "Database set nahi hai." });
+  const u = new URL(req.url, "http://localhost");
+  const slug = u.searchParams.get("slug") || "";
+  const force = u.searchParams.get("gen") === "1";
+  try {
+    await ktvEnsureTable(conn);
+    if (slug) {
+      const rows = await neonQuery(conn, "SELECT * FROM ktv_feed_posts WHERE slug=$1 LIMIT 1", [slug]);
+      if (!rows.length) return send(res, 404, { ok: false, error: "Post nahi mili." });
+      return send(res, 200, { ok: true, post: ktvPostOut(rows[0]) });
+    }
+    if (u.searchParams.get("sitemap") === "1") {
+      const rows = await neonQuery(conn,
+        "SELECT slug, created_at FROM ktv_feed_posts ORDER BY created_at DESC LIMIT 500", []);
+      return send(res, 200, { ok: true, posts: rows.map(function (r) {
+        return { slug: r.slug, time: Number(r.created_at) }; }) });
+    }
+    const now = Date.now();
+    const latest = await neonQuery(conn,
+      "SELECT created_at FROM ktv_feed_posts ORDER BY created_at DESC LIMIT 1", []);
+    const lastTime = latest.length ? Number(latest[0].created_at || 0) : 0;
+    const hour = ktvIstHour(now);
+    let generated = false;
+    if (force || (!lastTime) || (now - lastTime > 55 * 60000 && hour >= 6 && hour <= 23)) {
+      generated = await ktvGenerate(conn, force);
+    }
+    const rows = await neonQuery(conn,
+      "SELECT * FROM ktv_feed_posts ORDER BY created_at DESC LIMIT 60", []);
+    res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
+    return send(res, 200, { ok: true, generated: generated, updatedAt: now,
+      items: rows.map(ktvPostOut) });
+  } catch (e) {
+    return send(res, 502, { ok: false, error: "Feed machine abhi jawab nahi de rahi." });
+  }
+}
+
 module.exports = async (req, res) => {
   // CORS: the standalone Free AI Chat app (own Vercel project / origin) calls
   // this endpoint cross-origin. No cookies are used (the admin code / Google
@@ -754,5 +1003,6 @@ module.exports = async (req, res) => {
   if (fn === "music") return handleMusic(req, res);
   if (fn === "tts") return handleTts(req, res);
   if (fn === "answer") return handleAnswer(req, res);
+  if (fn === "ktv-feed") return handleKtvFeed(req, res);
   send(res, 400, { ok: false, error: "Ye kaam (fn) pehchana nahi gaya." });
 };
