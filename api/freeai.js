@@ -850,7 +850,7 @@ async function ktvEnsureTable(conn) {
 async function ktvAskAi(prompt) {
   // Pehle OpenRouter (muft model), phir Gemini. Ek atak jaye to dusra.
   const okey = (process.env.OPENROUTER_API_KEY || "").trim();
-  const orModels = ["recursive/flint-v1.1:free", "z-ai/glm-5.3:free", "nvidia/nemotron-3.5-lightning:free"];
+  const orModels = ["recursive/flint-v1.1:free"];
   for (const orModel of (okey ? orModels : [])) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -858,7 +858,7 @@ async function ktvAskAi(prompt) {
         headers: { "Authorization": "Bearer " + okey, "Content-Type": "application/json",
           "HTTP-Referer": "https://k-tv-phi.vercel.app/", "X-Title": "K TV Feed" },
         body: JSON.stringify({ model: orModel,
-          messages: [{ role: "user", content: prompt }], temperature: 0.6, max_tokens: 2500, reasoning: { exclude: true } }),
+          messages: [{ role: "user", content: prompt }], temperature: 0.6, max_tokens: 4000, reasoning: { exclude: true } }),
         signal: AbortSignal.timeout(16000) });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
@@ -910,7 +910,9 @@ async function ktvWritePost(item) {
   try {
     const text = await ktvAskAi(prompt);
     if (!text) return null;
-    const jsonText = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    const clean = text.replace(/<think>[\s\S]*?<\/think>/gi, "");
+    const start = clean.lastIndexOf('{"title"');
+    const jsonText = clean.slice(start === -1 ? clean.indexOf("{") : start, clean.lastIndexOf("}") + 1);
     const out = JSON.parse(jsonText);
     const title = String(out.title || "").trim().slice(0, 160);
     const summary = String(out.summary || "").trim().slice(0, 420);
