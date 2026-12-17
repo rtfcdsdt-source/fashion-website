@@ -235,7 +235,7 @@
     <div class="sheet">
       <header class="band">
         <h1>Bolkar <span class="gold">Calculator</span></h1>
-        <p class="sub">Bolo ya likho — jod, ghata, guna, bhag ka jawab turant, bolkar bhi sunayega.</p>
+        <p class="sub">Bolo ya likho — jod, ghata, guna, bhag, lambi chain bhi. Jawab turant, bolkar bhi sunayega.</p>
       </header>
 
       <main class="main">
@@ -248,7 +248,7 @@
               <path d="M8.5 21.5h7"></path>
             </svg>
           </button>
-          <p class="mic-status" id="micStatus">Mic dabao, phir bolo — “500 jod 300”</p>
+          <p class="mic-status" id="micStatus">Mic dabao, phir bolo — “500 jod 1000 jod 3000 jod 1000”</p>
           <div class="transcript" id="transcript" aria-live="polite"></div>
         </div>
 
@@ -260,7 +260,7 @@
         </section>
 
         <div class="type-row">
-          <input id="typeInput" type="text" placeholder="Ya yahan likho: 500 jod 300" aria-label="Sawaal likh kar do" autocomplete="off" />
+          <input id="typeInput" type="text" placeholder="Ya yahan likho: 500 jod 1000 jod 3000" aria-label="Sawaal likh kar do" autocomplete="off" />
           <button class="btn" id="typeBtn">Jawab do</button>
         </div>
 
@@ -360,8 +360,8 @@
           "सौ":100,"हज़ार":1000,"हजार":1000,"लाख":100000,"करोड़":10000000
         };
         var OP_WORDS = {
-          "jod":"+","jodo":"+","jodna":"+","jodkar":"+","plus":"+","add":"+","जोड़":"+","जोड़ो":"+","जोड़ना":"+","जोड़कर":"+","प्लस":"+",
-          "ghata":"-","ghatao":"-","ghatana":"-","ghatakar":"-","minus":"-","subtract":"-","घटा":"-","घटाओ":"-","घटाना":"-","माइनस":"-",
+          "jod":"+","jodo":"+","jodna":"+","jodkar":"+","jodke":"+","jor":"+","plus":"+","plas":"+","add":"+","जोड़":"+","जोड़ो":"+","जोड़ना":"+","जोड़कर":"+","जोड़के":"+","प्लस":"+",
+          "ghata":"-","ghatao":"-","ghatana":"-","ghatakar":"-","ghatake":"-","minus":"-","subtract":"-","घटा":"-","घटाओ":"-","घटाना":"-","घटाके":"-","माइनस":"-",
           "guna":"*","gunna":"*","gunaa":"*","times":"*","into":"*","multiply":"*","multiplied":"*","x":"*","गुणा":"*","गुना":"*",
           "bhag":"/","bhaag":"/","divide":"/","divided":"/","भाग":"/","बांटो":"/","बाँटो":"/"
         };
@@ -378,7 +378,8 @@
           var devDigits = "०१२३४५६७८९";
           return String(text || "")
             .replace(/[०-९]/g, function (c) { return String(devDigits.indexOf(c)); })
-            .replace(/(\d),(\d)/g, "$1$2")
+            .replace(/(\d),(?=\d)/g, "$1")
+            .replace(/,/g, " ")
             .replace(/₹/g, " ")
             .replace(/(\d)\s*[xX×]\s*(\d)/g, "$1 * $2")
             .replace(/(\d)\.(\d)/g, "$1\u0001$2")
@@ -598,23 +599,34 @@
           recog = new SR();
           recog.lang = "hi-IN";
           recog.interimResults = true;
+          recog.continuous = true; /* lambi chain: beech me rukne par bhi sunta rahe */
           recog.maxAlternatives = 1;
           var finalText = "";
+          var silenceTimer = null;
+          function armSilence(ms) {
+            clearTimeout(silenceTimer);
+            silenceTimer = setTimeout(function () { try { recog.stop(); } catch (e) {} }, ms);
+          }
           recog.onstart = function () {
             listening = true;
             micBtn.classList.add("listening");
             transcriptEl.textContent = "";
-            setStatus('<span class="live">● Sun raha hun… bolo</span>');
+            setStatus('<span class="live">● Sun raha hun… poori chain bolo, rukne par jawab milega</span>');
+            armSilence(8000);
           };
           recog.onresult = function (ev) {
             var interim = "";
             for (var i = ev.resultIndex; i < ev.results.length; i++) {
-              if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
-              else interim += ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) {
+                var seg = ev.results[i][0].transcript.trim();
+                if (seg) finalText += (finalText ? " " : "") + seg;
+              } else interim += ev.results[i][0].transcript;
             }
-            transcriptEl.textContent = (finalText + interim).trim();
+            transcriptEl.textContent = (finalText + (interim ? " " + interim.trim() : "")).trim();
+            armSilence(2800); /* 2.8 second chup = sawaal poora */
           };
           recog.onerror = function (ev) {
+            clearTimeout(silenceTimer);
             listening = false;
             micBtn.classList.remove("listening");
             if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
@@ -626,6 +638,7 @@
             }
           };
           recog.onend = function () {
+            clearTimeout(silenceTimer);
             listening = false;
             micBtn.classList.remove("listening");
             var text = (finalText || transcriptEl.textContent).trim();
@@ -656,7 +669,8 @@
         });
 
         var EXAMPLES = [
-          "500 jod 300",
+          "500 jod 1000 jod 3000 jod 1000",
+          "500 jod 300 ghata 100",
           "1000 ghata 250",
           "50 guna 4",
           "200 bhag 5",
