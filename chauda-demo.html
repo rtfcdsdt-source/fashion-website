@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chauda Frame Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;padding:16px}
+h1{font-size:22px;margin:4px 0 6px}.sub{color:#ccc;font-size:15px;line-height:1.5;margin-bottom:18px}
+.card{background:#1c1c1c;border-radius:16px;padding:14px;margin-bottom:22px}
+.frame{background:#000;border-radius:12px;overflow:hidden;margin:0 auto;width:100%;max-width:390px;position:relative}
+.f916{aspect-ratio:9/16}.f45{aspect-ratio:4/5}.f11{aspect-ratio:1/1}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+.facade{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;color:#fff;cursor:pointer;padding:0}
+.facade img{width:100%;height:100%;object-fit:contain;display:block;opacity:.85}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#e7000c;color:#fff;
+ border-radius:999px;padding:14px 26px;font-size:18px;font-weight:700}
+.label{font-size:19px;font-weight:700;margin:12px 2px 4px}
+.note{color:#ccc;font-size:15px;line-height:1.5;margin:0 2px}
+</style></head><body>
+<h1>Chauda Frame Demo</h1>
+<p class="sub">Ek hi tall video teeno frame me hai. Har frame ko dabao, video chalegi.
+Phir video ko ek baar dabakar dekho — icon gayab hote hain ya bane rehte hain.
+Crop bilkul nahi hai, kinare kaali patti aa sakti hai.</p>
+
+<div class="card">
+ <div class="frame f916" data-v="-CTJZd6O3C8"></div>
+ <p class="label">1. Abhi wala frame — 9:16</p>
+ <p class="note">Site par abhi yahi hai. Isme Shorts wale icon bane rehte hain.</p>
+</div>
+
+<div class="card">
+ <div class="frame f45" data-v="-CTJZd6O3C8"></div>
+ <p class="label">2. Thoda chauda frame — 4:5</p>
+ <p class="note">Kinare halki kaali patti aayegi. Dekho icon gayab hote hain ya nahi.</p>
+</div>
+
+<div class="card">
+ <div class="frame f11" data-v="-CTJZd6O3C8"></div>
+ <p class="label">3. Aur chauda frame — 1:1</p>
+ <p class="note">Kinare zyada kaali patti aayegi. Dekho icon gayab hote hain ya nahi.</p>
+</div>
+
+<script>
+document.querySelectorAll('.frame').forEach(function(f){
+  var id=f.dataset.v;
+  var b=document.createElement('button');b.className='facade';
+  b.innerHTML='<img src="https://i.ytimg.com/vi/'+id+'/oardefault.jpg" alt="">'+
+              '<span class="play">▶ Chalao</span>';
+  b.onclick=function(){
+    var i=document.createElement('iframe');
+    i.src='https://www.youtube.com/embed/'+id+
+      '?autoplay=1&playsinline=1&rel=0&loop=1&playlist='+id;
+    i.allow='autoplay; encrypted-media; picture-in-picture';
+    i.allowFullscreen=true;i.referrerPolicy='strict-origin-when-cross-origin';
+    f.innerHTML='';f.appendChild(i);
+  };
+  f.appendChild(b);
+});
+</script></body></html>
