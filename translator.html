@@ -195,9 +195,11 @@
       .bolna[hidden] { display: none; }
       .bolna .bolna-label { color: var(--muted); font-size: 15px; font-weight: 600; }
       .bolna .bolna-text { font-weight: 700; }
+      .bolna-english { font-size: 18px; margin-top: 2px; }
       .hist-bolna { font-size: 17px; line-height: 1.5; margin: 6px 0 0; word-break: break-word; }
       .hist-bolna .bolna-label { color: var(--muted); font-size: 14px; font-weight: 600; }
       .hist-bolna .bolna-text { font-weight: 700; }
+      .hist-bolna-english { font-size: 16px; margin-top: 2px; }
       .note { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 18px 2px 0; }
       .orig { color: var(--muted); font-size: 16px; line-height: 1.45; margin: 0 0 8px; word-break: break-word; }
       .orig[hidden] { display: none; }
@@ -297,6 +299,7 @@
         <p class="orig" id="outOriginal" hidden></p>
         <p class="out-text empty" id="outText">Boli hui baat yahan badi dikhegi</p>
         <p class="bolna" id="outBolna" hidden><span class="bolna-label">Bolte hain: </span><span class="bolna-text" id="outBolnaText"></span></p>
+        <p class="bolna bolna-english" id="outBolnaEnglish" hidden><span class="bolna-label">English me: </span><span class="bolna-text" id="outBolnaEnglishText"></span></p>
         <div class="row">
           <button class="btn" id="speakBtn" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -337,7 +340,7 @@
       <p class="history-empty" id="historyEmpty">Abhi koi baat nahi hui. Upar mic dabakar shuru karo — dono taraf ki baatein yahan dikhti rahengi.</p>
       <div id="history"></div>
 
-      <p class="note">Badalne aur mic sunne ke liye net chahiye. Awaaz phone me us bhasha ki awaaz hone par sunai degi — likha hua hamesha dikhega, wo doosre aadmi ko dikha bhi sakte ho. Kuch bhashaon me mic sun nahi pata, tab upar likhkar badal lo. Jawab ke neeche "Bolte hain" wali line Hindi aksharon me uchchaaran batati hai — padhkar khud bhi bol sakte ho.</p>
+      <p class="note">Badalne aur mic sunne ke liye net chahiye. Awaaz phone me us bhasha ki awaaz hone par sunai degi — likha hua hamesha dikhega, wo doosre aadmi ko dikha bhi sakte ho. Kuch bhashaon me mic sun nahi pata, tab upar likhkar badal lo. Jawab ke neeche "Bolte hain" wali line Hindi aksharon me aur "English me" wali line English aksharon me uchchaaran batati hai — padhkar khud bhi bol sakte ho.</p>
     </main>
 
     <script>
@@ -496,6 +499,8 @@
       var outText = document.getElementById("outText");
       var outBolna = document.getElementById("outBolna");
       var outBolnaText = document.getElementById("outBolnaText");
+      var outBolnaEnglish = document.getElementById("outBolnaEnglish");
+      var outBolnaEnglishText = document.getElementById("outBolnaEnglishText");
       var speakBtn = document.getElementById("speakBtn");
       var copyBtn = document.getElementById("copyBtn");
       var historyEl = document.getElementById("history");
@@ -682,7 +687,8 @@
 
       // dt=rm se Google jawab ka uchchaaran Roman aksharon me bhi deta hai
       // (jaise Russian jawab ke saath "Chto vy delayete?"). Wahi lekar
-      // neeche Hindi aksharon me "Bolte hain: ..." likhte hain.
+      // neeche Hindi aksharon me "Bolte hain: ..." aur wahi Roman
+      // uchchaaran English aksharon me "English me: ..." likhte hain.
       function viaGoogle(text, from, to) {
         var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
           encodeURIComponent(from.code) + "&tl=" + encodeURIComponent(to.code) +
@@ -842,7 +848,7 @@
       }
 
       // Baat-cheet me ek baat jodo — nayi baat sabse upar dikhegi
-      function addHistory(direction, from, to, original, translated, bolna) {
+      function addHistory(direction, from, to, original, translated, bolna, bolnaEnglish) {
         var card = document.createElement("div");
         card.className = "hist";
         var who = document.createElement("p");
@@ -887,6 +893,19 @@
           bp.appendChild(bl);
           bp.appendChild(bt);
           card.appendChild(bp);
+          if (bolnaEnglish) {
+            var ep = document.createElement("p");
+            ep.className = "hist-bolna hist-bolna-english";
+            var el = document.createElement("span");
+            el.className = "bolna-label";
+            el.textContent = "English me: ";
+            var et = document.createElement("span");
+            et.className = "bolna-text";
+            et.textContent = bolnaEnglish;
+            ep.appendChild(el);
+            ep.appendChild(et);
+            card.appendChild(ep);
+          }
         }
         card.appendChild(row);
         historyEl.insertBefore(card, historyEl.firstChild);
@@ -925,6 +944,16 @@
           var roman = res.roman;
           if (!roman && /^[a-zA-ZÀ-ÖØ-öø-ÿ\s.,!?;:'"()\-0-9]+$/.test(out)) roman = out;
           var bolna = direction === "me" ? romanToHindi(roman, to) : "";
+          // English aksharon wala bolna wahi Roman uchchaaran hai jo Google
+          // deta hai. Uchchaaran na mile to dono line chhupti hain. Jawab khud
+          // English/Roman aksharon me ho to wahi line dohrana bekaar hai.
+          var bolnaEnglish = "";
+          if (bolna && roman) {
+            var romanSaaf = roman.replace(/\s+/g, " ").trim();
+            if (romanSaaf && romanSaaf.toLowerCase() !== out.trim().toLowerCase()) {
+              bolnaEnglish = romanSaaf;
+            }
+          }
           lastOut = out;
           lastOutLang = to;
           outLabel.textContent = "Jawab";
@@ -938,9 +967,11 @@
           outText.setAttribute("lang", to.code);
           outBolnaText.textContent = bolna;
           outBolna.hidden = !bolna;
+          outBolnaEnglishText.textContent = bolnaEnglish;
+          outBolnaEnglish.hidden = !bolnaEnglish;
           speakBtn.disabled = false;
           copyBtn.disabled = false;
-          addHistory(direction, from, to, text, out, bolna);
+          addHistory(direction, from, to, text, out, bolna, bolnaEnglish);
           scrollToEl(outCard, "center");
           if (speak(out, to)) {
             setStatus(direction === "other"
@@ -974,6 +1005,8 @@
         outText.removeAttribute("dir");
         outBolna.hidden = true;
         outBolnaText.textContent = "";
+        outBolnaEnglish.hidden = true;
+        outBolnaEnglishText.textContent = "";
         speakBtn.disabled = true;
         copyBtn.disabled = true;
         setStatus("Taiyaar hai — mic dabao aur bolo");
