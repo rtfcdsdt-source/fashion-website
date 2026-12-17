@@ -778,16 +778,62 @@ function ktvTag(block, tag) {
   const m = block.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i"));
   return m ? m[1] : "";
 }
-function ktvImage(block) {
-  const m = block.match(/<media:content[^>]+url=["']([^"']+)["']/i)
-    || block.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)
-    || block.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*>/i)
-    || ktvDecode(block).match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (!m) return "";
-  let u = ktvDecode(m[1]).trim();
+// Photo jitni badi mile wahi lagao (Shiva, 2026-12-17): Google
+// badi saaf photo pasand karta hai. Jahan photo ka bada roop pakka
+// milta hai wahi lo; chhoti hi mile to wahi, galat photo kabhi nahi.
+function ktvBigImage(u) {
+  u = ktvDecode(String(u || "")).trim();
   if (u.indexOf("//") === 0) u = "https:" + u;
   if (!/^https?:\/\//i.test(u) || /\.(svg|gif)(\?|$)/i.test(u)) return "";
-  return u.replace(/ichef\.bbci\.co\.uk\/ace\/ws\/\d+\//, "ichef.bbci.co.uk/ace/ws/976/");
+  if (/logo|favicon|placeholder|default[-_]?image/i.test(u)) return "";
+  // BBC: chhoti thumbnail ki jagah 976 chaudi wali
+  u = u.replace(/ichef\.bbci\.co\.uk\/ace\/(?:ws|standard)\/\d+\//, "ichef.bbci.co.uk/ace/ws/976/");
+  // Bhaskar: thumb wala kata roop hatao, asal badi photo lo
+  u = u.replace(/images\.bhaskarassets\.com\/thumb\/\d+x\d+\//, "images.bhaskarassets.com/");
+  // Chaudaai wale nishan (w=, width=) chhote hon to bada karo,
+  // lekin dastakhat wale link ko mat chhuo, wo toot jayega
+  if (!/[?&](sig|signature|token|expires|key)=/i.test(u)) {
+    u = u.replace(/([?&](?:w|width)=)(\d+)/gi, function (_, p, n) {
+      return p + Math.max(Number(n), 1200);
+    });
+  }
+  return u;
+}
+function ktvImage(block) {
+  // Saari uplabdh photo dekho, sabse chaudi wali chuno
+  const cands = [];
+  const tagRe = /<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi;
+  let m;
+  while ((m = tagRe.exec(block))) {
+    const url = (m[0].match(/\burl=["']([^"']+)["']/i) || [])[1];
+    if (!url) continue;
+    const w = Number((m[0].match(/\bwidth=["'](\d+)["']/i) || [])[1] || 0);
+    cands.push({ url: url, w: w });
+  }
+  const dec = ktvDecode(block);
+  const imgRe = /<img\b[^>]*>/gi;
+  while ((m = imgRe.exec(dec))) {
+    const srcset = (m[0].match(/\bsrcset=["']([^"']+)["']/i) || [])[1];
+    if (srcset) {
+      srcset.split(",").forEach(function (part) {
+        const bits = part.trim().split(/\s+/);
+        const w = bits[1] && /^\d+w$/.test(bits[1]) ? Number(bits[1].slice(0, -1)) : 0;
+        if (bits[0]) cands.push({ url: bits[0], w: w });
+      });
+    }
+    const src = (m[0].match(/\bsrc=["']([^"']+)["']/i) || [])[1];
+    if (src) cands.push({ url: src, w: Number((m[0].match(/\bwidth=["'](\d+)["']/i) || [])[1] || 0) });
+  }
+  let best = "", bestW = -1;
+  for (const c of cands) {
+    const u = ktvBigImage(c.url);
+    if (!u) continue;
+    // Chaudaai na likhi ho to bhi chalegi, lekin likhi hui badi
+    // chaudaai wali ko pehle rakho
+    const w = c.w || 1;
+    if (w > bestW) { bestW = w; best = u; }
+  }
+  return best;
 }
 function ktvParseFeed(xml, src) {
   const items = [];
@@ -840,16 +886,34 @@ async function ktvFetchOgImage(link) {
     });
     if (!r.ok) return "";
     const html = (await r.text()).slice(0, 400000);
-    const m = html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i)
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i)
-      || html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i)
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i);
-    if (!m) return "";
-    let u = ktvDecode(m[1]).trim();
-    try { u = new URL(u, r.url || link).href; } catch (e) { return ""; }
-    if (!/^https?:\/\//i.test(u) || /\.(svg|gif)(\?|$)/i.test(u)) return "";
-    if (/logo|favicon|placeholder|default[-_]?image/i.test(u)) return "";
-    return u;
+    // Page par jitni badi-photo wale nishan hon sab dekho, sabse
+    // chaudi wali chuno (og:image:width saath likha hota hai)
+    const metas = html.match(/<meta\b[^>]*>/gi) || [];
+    const cands = [];
+    let pendingW = 0;
+    for (const tag of metas) {
+      const prop = ((tag.match(/\b(?:property|name)=["']([^"']+)["']/i) || [])[1] || "").toLowerCase();
+      const content = (tag.match(/\bcontent=["']([^"']+)["']/i) || [])[1] || "";
+      if (!content) continue;
+      if (prop === "og:image" || prop === "og:image:url" || prop === "twitter:image") {
+        cands.push({ url: content, w: pendingW });
+        pendingW = 0;
+      } else if (prop === "og:image:width") {
+        const w = Number(content) || 0;
+        if (cands.length && !cands[cands.length - 1].w) cands[cands.length - 1].w = w;
+        else pendingW = w;
+      }
+    }
+    let best = "", bestW = -1;
+    for (const c of cands) {
+      let u = ktvDecode(c.url).trim();
+      try { u = new URL(u, r.url || link).href; } catch (e) { continue; }
+      u = ktvBigImage(u);
+      if (!u) continue;
+      const w = c.w || 1;
+      if (w > bestW) { bestW = w; best = u; }
+    }
+    return best;
   } catch (e) { return ""; }
 }
 // Purani post jinme photo nahi hai, unme asal khabar ke page se
@@ -1029,7 +1093,7 @@ async function ktvGenerate(conn, force) {
 }
 function ktvPostOut(r) {
   return { id: r.id, slug: r.slug, cat: r.cat, title: r.title, summary: r.summary,
-    body: r.body, image: r.image || "", source: r.source, link: r.source_link,
+    body: r.body, image: ktvBigImage(r.image || ""), source: r.source, link: r.source_link,
     time: Number(r.created_at), sourceTime: Number(r.source_time || 0) };
 }
 
