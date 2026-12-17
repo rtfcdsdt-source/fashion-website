@@ -709,7 +709,7 @@
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text);
         u.lang = lang.tts;
-        u.rate = 1.45; // tez awaaz — lagbhag dedh guna raftaar, dono taraf ke jawab me
+        u.rate = 0.95; // pehle wali awaaz — Shiva ke order par tez hata kar wapas
         if (voice) u.voice = voice;
         window.speechSynthesis.speak(u);
         return true;
