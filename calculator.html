@@ -162,12 +162,6 @@
       .answer.pop .big { animation: pop .35s ease; }
       @keyframes pop { 0% { transform: scale(.82); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { .answer.pop .big { animation: none; } }
-      .again-btn {
-        margin-top: 8px; border: 1.5px solid var(--line); background: transparent;
-        color: var(--ink); border-radius: 999px; padding: 8px 18px;
-        font-weight: 700; font-size: 15px; min-height: 42px; display: none;
-      }
-      .answer.has-result .again-btn { display: inline-block; }
 
       /* ---------- Likh kar ---------- */
       .type-row { display: flex; gap: 8px; margin-top: 18px; }
@@ -192,43 +186,6 @@
       }
       .op-btn small { display: block; font-family: "Mukta", sans-serif; font-size: 13.5px; font-weight: 700; color: var(--muted); }
       .op-btn:active { background: var(--gold-soft); }
-
-      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
-      .chips .lab { width: 100%; font-size: 14px; font-weight: 700; color: var(--muted); }
-      .chip {
-        border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
-        border-radius: 999px; padding: 8px 14px; font-size: 15.5px; font-weight: 600;
-        min-height: 42px; max-width: 100%; text-align: left;
-      }
-      .chip:active { background: var(--gold-soft); }
-
-      .voice-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 4px; }
-      .voice-row span { font-size: 15.5px; color: var(--muted); font-weight: 600; }
-      .switch {
-        width: 58px; height: 34px; border-radius: 999px; border: none; flex: none;
-        background: var(--line); position: relative; transition: background .2s;
-      }
-      .switch::after {
-        content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
-        border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
-        transition: left .2s;
-      }
-      .switch[aria-checked="true"] { background: var(--green); }
-      .switch[aria-checked="true"]::after { left: 28px; }
-
-      /* ---------- Pichhle jawab ---------- */
-      .history { margin-top: 20px; display: none; }
-      .history.show { display: block; }
-      .history h2 { margin: 0 0 10px; font-size: 19px; color: var(--ink); }
-      .h-row {
-        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-        background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-        padding: 10px 16px; margin-top: 8px; text-align: left; color: var(--text);
-        font-size: 16.5px; font-weight: 600; min-height: 50px;
-      }
-      .h-row .h-expr { color: var(--muted); overflow-wrap: anywhere; }
-      .h-row .h-ans { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 21px; color: var(--maroon); flex: none; }
-      .h-row:active { background: var(--gold-soft); }
 
       .toast {
         position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -267,7 +224,6 @@
           <div class="expr" id="exprText">Jawab yahan aayega</div>
           <div class="big" id="bigAnswer">?</div>
           <p class="words" id="wordsText"></p>
-          <button class="again-btn" id="againBtn" type="button">Jawab phir sunao</button>
         </section>
 
         <div class="type-row">
@@ -282,19 +238,6 @@
           <button class="op-btn" type="button" data-op="bhag">÷<small>Bhag</small></button>
         </div>
 
-        <div class="chips" id="chips">
-          <span class="lab">Try karke dekho — dabate hi jawab milega:</span>
-        </div>
-
-        <div class="voice-row">
-          <span>Jawab bolkar sunaye</span>
-          <button class="switch" id="voiceSwitch" role="switch" aria-checked="true" aria-label="Bolkar jawab on ya off"></button>
-        </div>
-
-        <section class="history" id="historyBox" aria-label="Pichhle jawab">
-          <h2>Pichhle jawab</h2>
-          <div id="historyList"></div>
-        </section>
       </main>
     </div>
 
@@ -306,9 +249,7 @@
 
         var $ = function (id) { return document.getElementById(id); };
         var toastEl = $("toast"), toastTimer = null;
-        var voiceOn = true;
         var lastSpoken = "";
-        var history = [];
 
         function toast(msg) {
           toastEl.textContent = msg;
@@ -316,8 +257,8 @@
           clearTimeout(toastTimer);
           toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3400);
         }
-        function speak(text, force) {
-          if ((!voiceOn && !force) || !("speechSynthesis" in window)) return;
+        function speak(text) {
+          if (!("speechSynthesis" in window)) return;
           try {
             window.speechSynthesis.cancel();
             var u = new SpeechSynthesisUtterance(text);
@@ -552,7 +493,7 @@
         var statusEl = $("micStatus"), transcriptEl = $("transcript");
         function setStatus(html) { statusEl.innerHTML = html; }
 
-        function showAnswer(parsed, addToHistory) {
+        function showAnswer(parsed) {
           var exprHtml = parsed.operands.map(function (n, idx) {
             return (idx ? '<span class="op">' + OP_SIGN[parsed.ops[idx - 1]] + "</span>" : "") + esc(fmt(n));
           }).join("");
@@ -577,36 +518,8 @@
               return (idx ? OP_SPEAK[parsed.ops[idx - 1]] + " " : "") + String(n);
             }).join(" ") + " बराबर " + String(parsed.result);
           speak(lastSpoken);
-
-          if (addToHistory) {
-            history.unshift(parsed);
-            history = history.slice(0, 8);
-            renderHistory();
-          }
         }
 
-        function renderHistory() {
-          var box = $("historyBox"), list = $("historyList");
-          if (!history.length) { box.classList.remove("show"); list.innerHTML = ""; return; }
-          box.classList.add("show");
-          list.innerHTML = history.map(function (p, idx) {
-            var expr = p.operands.map(function (n, i2) {
-              return (i2 ? " " + OP_SIGN[p.ops[i2 - 1]] + " " : "") + fmt(n);
-            }).join("");
-            return '<button class="h-row" type="button" data-hist="' + idx + '">' +
-              '<span class="h-expr">' + esc(expr) + ' =</span>' +
-              '<span class="h-ans">' + esc(fmt(p.result)) + "</span></button>";
-          }).join("");
-        }
-        $("historyList").addEventListener("click", function (ev) {
-          var row = ev.target.closest("[data-hist]");
-          if (!row) return;
-          var p = history[+row.getAttribute("data-hist")];
-          if (p) { showAnswer(p, false); window.scrollTo({ top: 0, behavior: "smooth" }); }
-        });
-        $("againBtn").addEventListener("click", function () {
-          if (lastSpoken) speak(lastSpoken, true);
-        });
 
         function handleText(raw) {
           var parsed = parseCalc(raw);
@@ -617,7 +530,7 @@
             return;
           }
           setStatus("Jawab ye raha — aur bolo, ya likho.");
-          showAnswer(parsed, true);
+          showAnswer(parsed);
         }
 
         /* ================= Mic: lambi list, beech me band nahi =================
@@ -814,7 +727,7 @@
         });
         finishBtn.addEventListener("click", function () { finishSession(); });
 
-        /* ================= Likh kar / button / chips ================= */
+        /* ================= Likh kar / button ================= */
         $("typeBtn").addEventListener("click", function () {
           var v = $("typeInput").value.trim();
           if (!v) { toast("Pehle sawaal likho — jaise: 500 jod 300"); return; }
@@ -835,37 +748,6 @@
           });
         });
 
-        var EXAMPLES = [
-          "500 jod 1000 jod 3000 jod 1000",
-          "500 jod 300 ghata 100",
-          "1000 ghata 250",
-          "50 guna 4",
-          "200 bhag 5",
-          "paanch sau jod teen sau",
-          "एक हज़ार घटा ढाई सौ"
-        ];
-        var chipsEl = $("chips");
-        EXAMPLES.forEach(function (ex) {
-          var b = document.createElement("button");
-          b.className = "chip";
-          b.type = "button";
-          b.textContent = "“" + ex + "”";
-          b.addEventListener("click", function () {
-            if (sessionActive) stopSessionQuietly();
-            transcriptEl.textContent = ex;
-            $("typeInput").value = ex;
-            handleText(ex);
-          });
-          chipsEl.appendChild(b);
-        });
-
-        /* ================= Awaaz on/off ================= */
-        $("voiceSwitch").addEventListener("click", function () {
-          voiceOn = !voiceOn;
-          this.setAttribute("aria-checked", String(voiceOn));
-          if (voiceOn) speak("Awaaz chalu hai");
-          else if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-        });
       })();
     </script>
   </body>
