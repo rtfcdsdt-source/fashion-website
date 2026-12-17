@@ -129,6 +129,16 @@
         display: flex; align-items: center; justify-content: center;
       }
       .transcript:empty::before { content: "Jo bologe, yahan likha aayega"; color: var(--muted); font-weight: 500; font-size: 15px; }
+      .transcript.live { border-style: solid; border-color: var(--red); }
+      .finish-btn {
+        display: none; margin-top: 14px; width: min(340px, 100%);
+        border: none; border-radius: 999px; min-height: 58px; padding: 12px 28px;
+        background: #177245; color: #ffffff;
+        font-family: "Baloo 2", "Mukta", sans-serif; font-size: 22px; font-weight: 800;
+        box-shadow: 0 12px 26px rgba(23,114,69,.35);
+      }
+      .finish-btn.show { display: block; }
+      .finish-btn:active { transform: scale(.98); }
 
       /* ---------- Jawab ---------- */
       .answer {
@@ -248,8 +258,9 @@
               <path d="M8.5 21.5h7"></path>
             </svg>
           </button>
-          <p class="mic-status" id="micStatus">Mic dabao, phir bolo — “500 jod 1000 jod 3000 jod 1000”</p>
+          <p class="mic-status" id="micStatus">Mic dabao aur poori lambi list bolo — “500 jod 1000 jod 3000 jod 1000”. Ho jaye to “Jawab do” dabao.</p>
           <div class="transcript" id="transcript" aria-live="polite"></div>
+          <button class="finish-btn" id="finishBtn" type="button">Jawab do</button>
         </div>
 
         <section class="answer idle" id="answerCard" aria-live="polite" aria-label="Jawab">
@@ -434,12 +445,31 @@
 
             if (pendingSecond !== null) {
               var pop = OP_WORDS[t] || (OP_SIGN[t] ? t : null);
-              if (!pop) return { error: "Jod, ghata, guna ya bhag — ye bolo. Jaise “50 guna 4”." };
-              operands.push(pendingSecond);
-              ops.push(pop);
-              pendingSecond = null;
-              expectOperand = false;
-              i++; continue;
+              if (pop) {
+                operands.push(pendingSecond);
+                ops.push(pop);
+                pendingSecond = null;
+                expectOperand = false;
+                i++; continue;
+              }
+              /* List me agli rakam aa gayi, beech me "jod" nahi bola —
+                 pichhli rakam jod kar aage badho: "1000, 3000, 6, 1000" */
+              if (/^\d+(\.\d+)?$/.test(t)) {
+                operands.push(pendingSecond);
+                ops.push("+");
+                pendingSecond = parseFloat(t);
+                i++; continue;
+              }
+              if (isNumWord(t)) {
+                var wn3 = readWordNumber(tokens, i);
+                if (wn3) {
+                  operands.push(pendingSecond);
+                  ops.push("+");
+                  pendingSecond = wn3.value;
+                  i = wn3.next; continue;
+                }
+              }
+              i++; continue; /* ajnabi shabd chhod do, list roko mat */
             }
 
             if (expectOperand) {
@@ -455,7 +485,7 @@
                   sign = 1; expectOperand = false; i = wn.next; continue;
                 }
               }
-              return { error: "Rakam samajh nahi aayi. Aise bolo — “500 jod 300”." };
+              i++; continue; /* ajnabi shabd chhod do, aage ki rakam pakdo */
             } else {
               var op = OP_WORDS[t] || (OP_SIGN[t] ? t : null);
               if (op) { ops.push(op); expectOperand = true; i++; continue; }
@@ -466,13 +496,21 @@
                 var wn2 = readWordNumber(tokens, i);
                 if (wn2) { pendingSecond = wn2.value; i = wn2.next; continue; }
               }
-              return { error: "Jod, ghata, guna ya bhag — ye bolo. Jaise “50 guna 4”." };
+              i++; continue; /* ajnabi shabd chhod do, list roko mat */
             }
           }
 
+          /* Jitna suna hai, usi ka hisaab do — list beech me ruki ho to bhi jawab mile */
+          if (pendingSecond !== null) {
+            /* Aakhri rakam ke baad jod-ghata nahi suna: list ki rakam samajh kar jod do */
+            operands.push(pendingSecond);
+            ops.push("+");
+            pendingSecond = null;
+          }
+          if (expectOperand && ops.length >= operands.length && ops.length) {
+            ops.pop(); /* aakhir me bola gaya jod/ghata chhod do: "500 jod 1000 jod" = 1500 */
+          }
           if (!operands.length) return { error: "Rakam samajh nahi aayi. Aise bolo — “500 jod 300”." };
-          if (expectOperand || pendingSecond !== null) return { error: "Aadha sawaal suna. Poora bolo — “500 jod 300”." };
-          if (!ops.length) return { error: "Sirf rakam suni. Jod, ghata, guna ya bhag bhi bolo — “500 jod 300”." };
 
           /* Guna-bhag pehle, phir jod-ghata */
           var nums = operands.slice(), os = ops.slice();
@@ -582,76 +620,205 @@
           showAnswer(parsed, true);
         }
 
-        /* ================= Mic ================= */
+        /* ================= Mic: lambi list, beech me band nahi =================
+           Mic dabane par sunna shuru hota hai aur tab tak chalta rehta hai jab
+           tak user khud "Jawab do" na dabaye ya 7 second chup na rahe.
+           Browser beech me sunna band kar de (awaaz ruki, no-speech, network)
+           to purana suna hua rakhe hue sunna khud dobara shuru ho jata hai —
+           list aage judti rehti hai, purana hissa nahi mitta. */
         var micBtn = $("micBtn");
+        var finishBtn = $("finishBtn");
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        var recog = null, listening = false;
+        var recog = null;          /* chal raha recognition instance */
+        var recogRunning = false;  /* instance abhi sun raha hai ya band ho gaya */
+        var sessionActive = false; /* user ne sunna chalu rakha hai */
+        var finishing = false;     /* "Jawab do" / lambi chuppi — jawab dene ja rahe hain */
+        var finalized = true;      /* is session ka jawab de diya gaya */
+        var finalText = "";        /* pakka suna hua — restart par bhi nahi mitta */
+        var interimText = "";      /* abhi bola ja raha hai */
+        var silenceTimer = null;
+        var restartTimer = null;
+        var finishTimer = null;
+        var emptyEnds = 0;         /* bina sune band hue instance — restart thoda dheere karo */
+        var SILENCE_MS = 7000;     /* itni der chup = list poori, jawab do */
+        var FIRST_WAIT_MS = 10000; /* mic dabane ke baad pehli baat ka intezaar */
+
+        function heardText() {
+          return (finalText + (interimText ? " " + interimText : "")).trim();
+        }
+        function renderTranscript() {
+          transcriptEl.textContent = heardText();
+        }
+        function armSilence(ms) {
+          clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(function () { finishSession(); }, ms);
+        }
+        function setListeningUI(on) {
+          micBtn.classList.toggle("listening", on);
+          transcriptEl.classList.toggle("live", on);
+          finishBtn.classList.toggle("show", on);
+          micBtn.setAttribute("aria-label", on ? "Sunna band karke jawab do" : "Mic dabakar bolo");
+        }
+        function listeningStatus() {
+          setStatus('<span class="live">● Sun raha hun… poori list bolo. Ho jaye to “Jawab do” dabao, ya 7 second chup raho.</span>');
+        }
+
+        function startInstance() {
+          if (!sessionActive || finishing) return;
+          var instance;
+          try { instance = new SR(); } catch (e) {
+            stopSessionQuietly();
+            setStatus("Mic shuru nahi hua. Phir try karo, ya neeche likh kar do.");
+            return;
+          }
+          recog = instance;
+          instance.lang = "hi-IN";
+          instance.interimResults = true;
+          instance.continuous = true;
+          instance.maxAlternatives = 1;
+
+          instance.onstart = function () {
+            if (recog !== instance) return;
+            recogRunning = true;
+            setListeningUI(true);
+            listeningStatus();
+            /* Chuppi wali ghadi yahan reset NAHI hoti — restart se jawab talta nahi */
+          };
+          instance.onspeechstart = function () {
+            if (recog !== instance || !sessionActive || finishing) return;
+            armSilence(SILENCE_MS);
+          };
+          instance.onresult = function (ev) {
+            if (recog !== instance) return;
+            var interim = "";
+            for (var i = ev.resultIndex; i < ev.results.length; i++) {
+              if (ev.results[i].isFinal) {
+                var seg = ev.results[i][0].transcript.trim();
+                if (seg) finalText += (finalText ? " " : "") + seg;
+              } else {
+                interim += ev.results[i][0].transcript;
+              }
+            }
+            interimText = interim.trim();
+            emptyEnds = 0;
+            renderTranscript(); /* jo suna ja raha hai, screen par dikhta rahe */
+            if (sessionActive && !finishing) armSilence(SILENCE_MS);
+          };
+          instance.onerror = function (ev) {
+            if (recog !== instance) return;
+            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+              stopSessionQuietly();
+              setStatus("Mic ki ijazat nahi mili. Browser me mic allow karo, ya neeche likh kar try karo.");
+            } else if (ev.error === "audio-capture") {
+              stopSessionQuietly();
+              setStatus("Mic nahi mila. Neeche likh kar try karo.");
+            }
+            /* no-speech / network / aborted par yahan kuch nahi — onend aayega
+               aur purana suna hua rakhe hue sunna dobara shuru ho jayega */
+          };
+          instance.onend = function () {
+            if (recog !== instance) return;
+            recogRunning = false;
+            if (interimText) {
+              /* Beech me band hua to aadha bola hua bhi pakka kar lo, khoye nahi */
+              finalText += (finalText ? " " : "") + interimText;
+              interimText = "";
+              renderTranscript();
+            }
+            if (finishing) { finalizeSession(); return; }
+            if (sessionActive) scheduleRestart(); /* awaaz ruki — sunna khud dobara shuru */
+          };
+          try { instance.start(); } catch (e) { scheduleRestart(); }
+        }
+
+        function scheduleRestart() {
+          if (!sessionActive || finishing) return;
+          clearTimeout(restartTimer);
+          emptyEnds++;
+          var delay = Math.min(250 * emptyEnds, 1000);
+          restartTimer = setTimeout(startInstance, delay);
+        }
+
+        function stopSessionQuietly() {
+          sessionActive = false;
+          finishing = false;
+          finalized = true;
+          clearTimeout(silenceTimer);
+          clearTimeout(restartTimer);
+          clearTimeout(finishTimer);
+          setListeningUI(false);
+          var inst = recog;
+          recog = null;
+          if (inst && recogRunning) { try { inst.stop(); } catch (e) {} }
+          recogRunning = false;
+        }
+
+        function finishSession() {
+          if (!sessionActive || finishing) return;
+          finishing = true;
+          clearTimeout(silenceTimer);
+          clearTimeout(restartTimer);
+          setListeningUI(false);
+          if (heardText()) setStatus("Ek second, jawab bana raha hun…");
+          if (recog && recogRunning) {
+            try { recog.stop(); } catch (e) { finalizeSession(); return; }
+            /* Aakhri shabdon ka pakka result aane do — zyada se zyada 900ms */
+            clearTimeout(finishTimer);
+            finishTimer = setTimeout(finalizeSession, 900);
+          } else {
+            finalizeSession();
+          }
+        }
+
+        function finalizeSession() {
+          if (finalized) return;
+          finalized = true;
+          sessionActive = false;
+          finishing = false;
+          clearTimeout(silenceTimer);
+          clearTimeout(restartTimer);
+          clearTimeout(finishTimer);
+          setListeningUI(false);
+          recog = null;
+          recogRunning = false;
+          var text = heardText();
+          if (text) handleText(text); /* jitna suna, usi ka hisaab */
+          else setStatus("Kuch suna nahi. Mic dabakar phir bolo.");
+        }
+
+        function startSession() {
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          finalText = "";
+          interimText = "";
+          emptyEnds = 0;
+          sessionActive = true;
+          finishing = false;
+          finalized = false;
+          transcriptEl.textContent = "";
+          setListeningUI(true);
+          listeningStatus();
+          armSilence(FIRST_WAIT_MS);
+          startInstance();
+        }
 
         micBtn.addEventListener("click", function () {
-          if (listening && recog) { recog.stop(); return; }
+          if (finishing) return;
+          if (sessionActive) { finishSession(); return; } /* mic dobara dabao = jawab do */
           if (!SR) {
             setStatus("Is browser me mic nahi chal raha. Neeche likh kar try karo — Chrome me mic chalega.");
             toast("Mic yahan nahi chala — likh kar try karo");
             $("typeInput").focus();
             return;
           }
-          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-          recog = new SR();
-          recog.lang = "hi-IN";
-          recog.interimResults = true;
-          recog.continuous = true; /* lambi chain: beech me rukne par bhi sunta rahe */
-          recog.maxAlternatives = 1;
-          var finalText = "";
-          var silenceTimer = null;
-          function armSilence(ms) {
-            clearTimeout(silenceTimer);
-            silenceTimer = setTimeout(function () { try { recog.stop(); } catch (e) {} }, ms);
-          }
-          recog.onstart = function () {
-            listening = true;
-            micBtn.classList.add("listening");
-            transcriptEl.textContent = "";
-            setStatus('<span class="live">● Sun raha hun… poori chain bolo, rukne par jawab milega</span>');
-            armSilence(8000);
-          };
-          recog.onresult = function (ev) {
-            var interim = "";
-            for (var i = ev.resultIndex; i < ev.results.length; i++) {
-              if (ev.results[i].isFinal) {
-                var seg = ev.results[i][0].transcript.trim();
-                if (seg) finalText += (finalText ? " " : "") + seg;
-              } else interim += ev.results[i][0].transcript;
-            }
-            transcriptEl.textContent = (finalText + (interim ? " " + interim.trim() : "")).trim();
-            armSilence(2800); /* 2.8 second chup = sawaal poora */
-          };
-          recog.onerror = function (ev) {
-            clearTimeout(silenceTimer);
-            listening = false;
-            micBtn.classList.remove("listening");
-            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-              setStatus("Mic ki ijazat nahi mili. Browser me mic allow karo, ya neeche likh kar try karo.");
-            } else if (ev.error === "no-speech") {
-              setStatus("Kuch suna nahi. Mic dabakar phir bolo.");
-            } else {
-              setStatus("Mic me kuch gadbad hui. Phir try karo, ya likh kar do.");
-            }
-          };
-          recog.onend = function () {
-            clearTimeout(silenceTimer);
-            listening = false;
-            micBtn.classList.remove("listening");
-            var text = (finalText || transcriptEl.textContent).trim();
-            if (text) handleText(text);
-            else if (statusEl.textContent.indexOf("Sun raha") !== -1) setStatus("Kuch suna nahi. Mic dabakar phir bolo.");
-          };
-          try { recog.start(); } catch (e) { setStatus("Mic shuru nahi hua. Phir try karo."); }
+          startSession();
         });
+        finishBtn.addEventListener("click", function () { finishSession(); });
 
         /* ================= Likh kar / button / chips ================= */
         $("typeBtn").addEventListener("click", function () {
           var v = $("typeInput").value.trim();
           if (!v) { toast("Pehle sawaal likho — jaise: 500 jod 300"); return; }
+          if (sessionActive) stopSessionQuietly();
           transcriptEl.textContent = v;
           handleText(v);
         });
@@ -684,6 +851,7 @@
           b.type = "button";
           b.textContent = "“" + ex + "”";
           b.addEventListener("click", function () {
+            if (sessionActive) stopSessionQuietly();
             transcriptEl.textContent = ex;
             $("typeInput").value = ex;
             handleText(ex);
