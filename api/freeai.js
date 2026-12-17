@@ -786,6 +786,9 @@ function ktvBigImage(u) {
   if (u.indexOf("//") === 0) u = "https:" + u;
   if (!/^https?:\/\//i.test(u) || /\.(svg|gif)(\?|$)/i.test(u)) return "";
   if (/logo|favicon|placeholder|default[-_]?image/i.test(u)) return "";
+  // NDTV ki photo bahar khulti nahi (403) — use asli photo mat mano,
+  // apni sangrah photo lagegi (ktvApniPhoto)
+  if (/ndtvimg\.com/i.test(u)) return "";
   // BBC: chhoti thumbnail ki jagah 976 chaudi wali
   u = u.replace(/ichef\.bbci\.co\.uk\/ace\/(?:ws|standard)\/\d+\//, "ichef.bbci.co.uk/ace/ws/976/");
   // Bhaskar: thumb wala kata roop hatao, asal badi photo lo
@@ -1091,9 +1094,27 @@ async function ktvGenerate(conn, force) {
   }
   return { ok: false, reason: ktvLastWriteError || "koi-khabar-nahi", candidates: all.length };
 }
+// Apni banayi photo ka sangrah (Shiva order 2026-12-17): har ghante
+// nayi photo banana machine ke bas me nahi, isliye vishay ke hisaab
+// se taiyaar photo K TV site par rakhi hain. Niyam: pehle khabar ki
+// asli badi photo; wo na mile ya photo wali site rok de (NDTV ki
+// photo 403 deti hai) to vishay se milti apni photo. Galat photo
+// kabhi nahi — Ramayana wali sirf Ramayana khabar par.
+function ktvApniPhoto(cat, title) {
+  const t = String(title || "").toLowerCase();
+  const c = String(cat || "").toUpperCase();
+  const base = "https://k-tv-phi.vercel.app/feed-photos/";
+  if (/ramayana|ramayan/.test(t)) return base + "ramayana.jpg";
+  if (/phone|mobile|smartphone|vivo|samsung|iphone|oneplus|realme|redmi|oppo|pixel/.test(t) ||
+      c.indexOf("TAKNEEK") !== -1 || c.indexOf("COMPANY") !== -1) return base + "phone.jpg";
+  if (c.indexOf("CRICKET") !== -1 || c.indexOf("KHEL") !== -1) return base + "cricket.jpg";
+  return base + "bharat.jpg";
+}
 function ktvPostOut(r) {
+  let image = ktvBigImage(r.image || "");
+  if (!image || /ndtvimg\.com/i.test(image)) image = ktvApniPhoto(r.cat, r.title);
   return { id: r.id, slug: r.slug, cat: r.cat, title: r.title, summary: r.summary,
-    body: r.body, image: ktvBigImage(r.image || ""), source: r.source, link: r.source_link,
+    body: r.body, image: image, source: r.source, link: r.source_link,
     time: Number(r.created_at), sourceTime: Number(r.source_time || 0) };
 }
 
