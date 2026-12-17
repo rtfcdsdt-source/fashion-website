@@ -826,6 +826,55 @@ async function ktvFetchSource(src) {
     return ktvParseFeed(await r.text(), src);
   } catch (e) { return []; }
 }
+// Khabar ke asal page se usi khabar ki photo (og:image) laao.
+// RSS me photo na ho (Aaj Tak, Amar Ujala, Google News) to ye
+// raasta hai. Photo na mile ya site roke to khaali — galat photo
+// kabhi nahi, rang wala card hi rahega.
+async function ktvFetchOgImage(link) {
+  try {
+    if (!/^https?:\/\//i.test(link || "")) return "";
+    const r = await fetch(link, {
+      signal: AbortSignal.timeout(4500), redirect: "follow",
+      headers: { "user-agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+        "accept": "text/html,application/xhtml+xml" },
+    });
+    if (!r.ok) return "";
+    const html = (await r.text()).slice(0, 400000);
+    const m = html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i)
+      || html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i);
+    if (!m) return "";
+    let u = ktvDecode(m[1]).trim();
+    try { u = new URL(u, r.url || link).href; } catch (e) { return ""; }
+    if (!/^https?:\/\//i.test(u) || /\.(svg|gif)(\?|$)/i.test(u)) return "";
+    if (/logo|favicon|placeholder|default[-_]?image/i.test(u)) return "";
+    return u;
+  } catch (e) { return ""; }
+}
+// Purani post jinme photo nahi hai, unme asal khabar ke page se
+// photo bhar do. Ek baar me kuch hi, aur 10 minute me ek baar hi
+// koshish — Feed slow na ho. Photo mil jaye to hamesha ke liye
+// database me reh jati hai.
+let ktvLastPhotoTry = 0;
+async function ktvBackfillImages(conn) {
+  const now = Date.now();
+  if (now - ktvLastPhotoTry < 10 * 60000) return;
+  ktvLastPhotoTry = now;
+  try {
+    const rows = await neonQuery(conn,
+      "SELECT id, source_link FROM ktv_feed_posts WHERE image IS NULL OR image='' ORDER BY created_at DESC LIMIT 6", []);
+    if (!rows.length) return;
+    await Promise.all(rows.map(async function (r) {
+      const img = await ktvFetchOgImage(r.source_link);
+      if (img) {
+        try {
+          await neonQuery(conn, "UPDATE ktv_feed_posts SET image=$1 WHERE id=$2", [img, r.id]);
+        } catch (e) { /* agli baar phir koshish hogi */ }
+      }
+    }));
+  } catch (e) { /* photo na bhare to Feed phir bhi chale */ }
+}
 function ktvNorm(s) {
   return String(s || "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 }
@@ -956,7 +1005,7 @@ async function ktvGenerate(conn, force) {
     function score(it) {
       let s = 0;
       if (it.summary) s += 40;
-      if (it.image) s += 12;
+      if (it.image) s += 35;
       if (lastCats.indexOf(it.cat) === -1) s += 18;
       s += Math.max(0, 24 - (now - it.time) / 3600000);
       return s;
@@ -964,6 +1013,7 @@ async function ktvGenerate(conn, force) {
     return score(b) - score(a);
   });
   for (const item of all.slice(0, 2)) {
+    if (!item.image) item.image = await ktvFetchOgImage(item.link);
     const written = await ktvWritePost(item);
     if (!written) continue;
     try {
@@ -1011,6 +1061,7 @@ async function handleKtvFeed(req, res) {
   try {
     await ktvEnsureTable(conn);
     await ktvSeed(conn);
+    await ktvBackfillImages(conn);
     if (slug) {
       const rows = await neonQuery(conn, "SELECT * FROM ktv_feed_posts WHERE slug=$1 LIMIT 1", [slug]);
       if (!rows.length) return send(res, 404, { ok: false, error: "Post nahi mili." });
