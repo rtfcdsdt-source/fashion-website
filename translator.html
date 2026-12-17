@@ -191,6 +191,13 @@
       .out-text { font-size: 34px; line-height: 1.35; font-weight: 700; margin: 2px 0 4px; word-break: break-word; min-height: 46px; }
       .out-text.empty { color: var(--muted); font-size: 19px; font-weight: 500; }
       .out-text[dir="rtl"] { text-align: right; }
+      .bolna { font-size: 20px; line-height: 1.5; margin: 8px 0 2px; word-break: break-word; }
+      .bolna[hidden] { display: none; }
+      .bolna .bolna-label { color: var(--muted); font-size: 15px; font-weight: 600; }
+      .bolna .bolna-text { font-weight: 700; }
+      .hist-bolna { font-size: 17px; line-height: 1.5; margin: 6px 0 0; word-break: break-word; }
+      .hist-bolna .bolna-label { color: var(--muted); font-size: 14px; font-weight: 600; }
+      .hist-bolna .bolna-text { font-weight: 700; }
       .note { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 18px 2px 0; }
       .orig { color: var(--muted); font-size: 16px; line-height: 1.45; margin: 0 0 8px; word-break: break-word; }
       .orig[hidden] { display: none; }
@@ -289,6 +296,7 @@
         <p class="label" id="outLabel">Jawab</p>
         <p class="orig" id="outOriginal" hidden></p>
         <p class="out-text empty" id="outText">Boli hui baat yahan badi dikhegi</p>
+        <p class="bolna" id="outBolna" hidden><span class="bolna-label">Bolte hain: </span><span class="bolna-text" id="outBolnaText"></span></p>
         <div class="row">
           <button class="btn" id="speakBtn" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -329,7 +337,7 @@
       <p class="history-empty" id="historyEmpty">Abhi koi baat nahi hui. Upar mic dabakar shuru karo — dono taraf ki baatein yahan dikhti rahengi.</p>
       <div id="history"></div>
 
-      <p class="note">Badalne aur mic sunne ke liye net chahiye. Awaaz phone me us bhasha ki awaaz hone par sunai degi — likha hua hamesha dikhega, wo doosre aadmi ko dikha bhi sakte ho. Kuch bhashaon me mic sun nahi pata, tab upar likhkar badal lo.</p>
+      <p class="note">Badalne aur mic sunne ke liye net chahiye. Awaaz phone me us bhasha ki awaaz hone par sunai degi — likha hua hamesha dikhega, wo doosre aadmi ko dikha bhi sakte ho. Kuch bhashaon me mic sun nahi pata, tab upar likhkar badal lo. Jawab ke neeche "Bolte hain" wali line Hindi aksharon me uchchaaran batati hai — padhkar khud bhi bol sakte ho.</p>
     </main>
 
     <script>
@@ -486,6 +494,8 @@
       var outLabel = document.getElementById("outLabel");
       var outOriginal = document.getElementById("outOriginal");
       var outText = document.getElementById("outText");
+      var outBolna = document.getElementById("outBolna");
+      var outBolnaText = document.getElementById("outBolnaText");
       var speakBtn = document.getElementById("speakBtn");
       var copyBtn = document.getElementById("copyBtn");
       var historyEl = document.getElementById("history");
@@ -670,16 +680,124 @@
         });
       }
 
+      // dt=rm se Google jawab ka uchchaaran Roman aksharon me bhi deta hai
+      // (jaise Russian jawab ke saath "Chto vy delayete?"). Wahi lekar
+      // neeche Hindi aksharon me "Bolte hain: ..." likhte hain.
       function viaGoogle(text, from, to) {
         var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
           encodeURIComponent(from.code) + "&tl=" + encodeURIComponent(to.code) +
-          "&dt=t&q=" + encodeURIComponent(text);
+          "&dt=t&dt=rm&q=" + encodeURIComponent(text);
         return fetchJson(url).then(function (data) {
-          var out = "";
-          (data[0] || []).forEach(function (seg) { if (seg && seg[0]) out += seg[0]; });
+          var out = "", roman = "";
+          (data[0] || []).forEach(function (seg) {
+            if (!seg) return;
+            if (seg[0]) out += seg[0];
+            if (seg[2]) roman += seg[2];
+          });
           if (!out.trim()) throw new Error("empty");
-          return out.trim();
+          return { text: out.trim(), roman: roman.trim() };
         });
+      }
+
+      // Roman uchchaaran ko Hindi (Devanagari) aksharon me badlo.
+      // Ye andaz wala uchchaaran hai — padhkar bolne me madad ke liye.
+      // Samajh na aaye to khaali lautao, line chhup jayegi, galat nahi likhenge.
+      var DEVANAGARI_LANGS = { hi: 1, mr: 1, ne: 1, sa: 1, bho: 1, mai: 1, awa: 1, kok: 1, doi: 1, ks: 1 };
+      function romanToHindi(roman, to) {
+        if (!roman || DEVANAGARI_LANGS[to.code]) return "";
+        var s = roman.toLowerCase();
+        // Upar wale nishan hatao (pinyin ke tone waghera), ü ko yu banao
+        s = s.replace(/ü/g, "yu").replace(/ß/g, "ss").replace(/ñ/g, "ny");
+        if (s.normalize) s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+        s = s.replace(/['’`]/g, "");
+        // Roman ke alawa doosri lipi zyada hai to uchchaaran bharose ka nahi
+        var letters = s.replace(/[^a-z\u00c0-\u024f\u0400-\u04ff\u4e00-\u9fff\u0600-\u06ff]/g, "");
+        var latin = s.replace(/[^a-z]/g, "");
+        if (!latin || latin.length < letters.length * 0.8) return "";
+
+        var CONS = {
+          shch: "श्च", shh: "श", sh: "श", ch: "च", zh: "झ़", kh: "ख", gh: "घ",
+          jh: "झ", th: "थ", dh: "ध", ph: "फ", bh: "भ", ts: "त्स",
+          k: "क", g: "ग", j: "ज", z: "ज़", t: "त", d: "द", n: "न", p: "प",
+          b: "ब", f: "फ", m: "म", y: "य", r: "र", l: "ल", v: "व", w: "व",
+          s: "स", h: "ह", q: "क़", x: "क्स"
+        };
+        // swar: [akela roop, vyanjan ke saath matra]
+        var VOW = {
+          aa: ["आ", "ा"], ee: ["ई", "ी"], oo: ["ऊ", "ू"], ai: ["ऐ", "ै"],
+          au: ["औ", "ौ"], ei: ["ए", "े"], ay: ["ए", "े"], ey: ["ए", "े"],
+          oy: ["ओय", "ोय"], ya: ["या", "्या"], ye: ["ये", "्ये"],
+          yo: ["यो", "्यो"], yu: ["यु", "्यु"], yi: ["यी", "्यी"],
+          a: ["आ", "ा"], e: ["ए", "े"], i: ["इ", "ि"], o: ["ओ", "ो"], u: ["उ", "ु"]
+        };
+        function isVowelAt(str, i) {
+          var c = str.charAt(i);
+          return c !== "" && "aeiou".indexOf(c) !== -1;
+        }
+        function consAt(str, i) {
+          var keys = ["shch", "shh", "sh", "ch", "zh", "kh", "gh", "jh", "th", "dh", "ph", "bh", "ts"];
+          for (var k = 0; k < keys.length; k++) {
+            if (str.substr(i, keys[k].length) === keys[k]) return [CONS[keys[k]], keys[k].length];
+          }
+          var c = str.charAt(i);
+          if (c === "c") {
+            // c ke baad e/i/y aaye to "s" ki awaaz, warna "k" ki
+            return ["eiy".indexOf(str.charAt(i + 1)) !== -1 ? "स" : "क", 1];
+          }
+          if (CONS[c]) return [CONS[c], 1];
+          return null;
+        }
+        function vowAt(str, i) {
+          var two = str.substr(i, 2);
+          // "delayete" me a+y+e hai — wahan ay ek swar nahi, a alag aur ye alag
+          if ((two === "ay" || two === "ey" || two === "oy") && isVowelAt(str, i + 2)) {
+            return [VOW[str.charAt(i)], 1];
+          }
+          if (VOW[two]) return [VOW[two], 2];
+          var one = str.charAt(i);
+          if (VOW[one]) return [VOW[one], 1];
+          return null;
+        }
+
+        var out = "", i = 0, prevCons = false;
+        while (i < s.length) {
+          var ch = s.charAt(i);
+          if (/[a-z]/.test(ch)) {
+            // "y" vyanjan ke baad akela aaye (jaise Russian "vy") to "ी" ki awaaz
+            if (ch === "y" && prevCons && !isVowelAt(s, i + 1)) {
+              out += "ी"; i++; prevCons = false; continue;
+            }
+            var v = vowAt(s, i);
+            // ya/ye/yo/yu vyanjan ke baad matra bante hain, warna akela swar
+            if (v && (isVowelAt(s, i) || ch === "y")) {
+              if (prevCons) {
+                out += v[0][1];
+              } else if (ch === "a" && v[1] === 1 && consAt(s, i + 1) && consAt(s, i + 1 + consAt(s, i + 1)[1])) {
+                out += "अ"; // shuru ka "a" vyanjan-jod se pehle halka (assalamu -> अस्सलामु)
+              } else {
+                out += v[0][0];
+              }
+              i += v[1]; prevCons = false; continue;
+            }
+            var c = consAt(s, i);
+            if (c) {
+              out += c[0];
+              i += c[1];
+              // Agla bhi vyanjan hai to beech me halant (chto -> च्तो)
+              var nextIsCons = i < s.length && /[a-z]/.test(s.charAt(i)) &&
+                !isVowelAt(s, i) && !(s.charAt(i) === "y" && !isVowelAt(s, i + 1));
+              if (nextIsCons && consAt(s, i)) out += "्";
+              prevCons = true; continue;
+            }
+            return ""; // koi akshar samajh nahi aaya — line mat dikhao
+          }
+          out += ch; // khaali jagah, viram chinh, ank waise hi
+          prevCons = false;
+          i++;
+        }
+        out = out.replace(/\s+/g, " ").trim();
+        if (!out || /[a-z]/i.test(out)) return "";
+        return out;
       }
 
       function mmCode(l) { return l.code === "zh-CN" ? "zh-CN" : l.code.split("-")[0]; }
@@ -689,7 +807,7 @@
         return fetchJson(url).then(function (data) {
           var out = data && data.responseData && data.responseData.translatedText;
           if (!out || /MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(out)) throw new Error("empty");
-          return out.trim();
+          return { text: out.trim(), roman: "" }; // is raaste uchchaaran nahi milta
         });
       }
 
@@ -724,7 +842,7 @@
       }
 
       // Baat-cheet me ek baat jodo — nayi baat sabse upar dikhegi
-      function addHistory(direction, from, to, original, translated) {
+      function addHistory(direction, from, to, original, translated, bolna) {
         var card = document.createElement("div");
         card.className = "hist";
         var who = document.createElement("p");
@@ -757,6 +875,19 @@
         card.appendChild(who);
         card.appendChild(orig);
         card.appendChild(out);
+        if (bolna) {
+          var bp = document.createElement("p");
+          bp.className = "hist-bolna";
+          var bl = document.createElement("span");
+          bl.className = "bolna-label";
+          bl.textContent = "Bolte hain: ";
+          var bt = document.createElement("span");
+          bt.className = "bolna-text";
+          bt.textContent = bolna;
+          bp.appendChild(bl);
+          bp.appendChild(bt);
+          card.appendChild(bp);
+        }
         card.appendChild(row);
         historyEl.insertBefore(card, historyEl.firstChild);
         historyEmpty.hidden = true;
@@ -784,7 +915,16 @@
         goBtn.disabled = true;
         goOtherBtn.disabled = true;
         setStatus(to.name + " me badal raha hun…");
-        var done = function (out) {
+        var done = function (res) {
+          var out = res.text;
+          // Sirf Hindi -> doosri bhasha me uchchaaran wali line; jawab Hindi me
+          // ho to bolna pehle se Hindi aksharon me hai, line ki zaroorat nahi.
+          // English/French jaisi Roman-akshar wali bhasha me Google alag se
+          // uchchaaran nahi deta — wahan jawab khud hi Roman me hota hai,
+          // usi ko Hindi aksharon me badal do.
+          var roman = res.roman;
+          if (!roman && /^[a-zA-ZÀ-ÖØ-öø-ÿ\s.,!?;:'"()\-0-9]+$/.test(out)) roman = out;
+          var bolna = direction === "me" ? romanToHindi(roman, to) : "";
           lastOut = out;
           lastOutLang = to;
           outLabel.textContent = "Jawab";
@@ -796,9 +936,11 @@
           outText.className = "out-text";
           outText.setAttribute("dir", to.rtl ? "rtl" : "ltr");
           outText.setAttribute("lang", to.code);
+          outBolnaText.textContent = bolna;
+          outBolna.hidden = !bolna;
           speakBtn.disabled = false;
           copyBtn.disabled = false;
-          addHistory(direction, from, to, text, out);
+          addHistory(direction, from, to, text, out, bolna);
           scrollToEl(outCard, "center");
           if (speak(out, to)) {
             setStatus(direction === "other"
@@ -809,7 +951,7 @@
           }
         };
         var work = from.code === to.code
-          ? Promise.resolve(text)
+          ? Promise.resolve({ text: text, roman: "" })
           : viaGoogle(text, from, to).catch(function () { return viaMyMemory(text, from, to); });
         work.then(done)
           .catch(function () {
@@ -830,6 +972,8 @@
         outText.textContent = "Boli hui baat yahan badi dikhegi";
         outText.className = "out-text empty";
         outText.removeAttribute("dir");
+        outBolna.hidden = true;
+        outBolnaText.textContent = "";
         speakBtn.disabled = true;
         copyBtn.disabled = true;
         setStatus("Taiyaar hai — mic dabao aur bolo");
