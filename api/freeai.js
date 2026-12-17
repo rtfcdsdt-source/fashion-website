@@ -1136,6 +1136,19 @@ async function ktvSeed(conn) {
     } catch (e) { /* ek post na jude to baaki judein */ }
   }
 }
+// Shiva order 2026-12-17: ye khabar haath se Feed me daali gayi hai.
+const KTV_MANUAL = {"cat": "TAKNEEK / LAUNCH", "title": "Meta ka Muse AI Bharat me aa gaya, WhatsApp par kaam karega", "summary": "Meta ne apna Muse AI agent Bharat me launch kar diya hai. Ye sirf jawab nahi deta, kharidari, safar ki booking aur email bhejne jaise kaam bhi kar sakta hai. Bharat me ye muft bhi hai aur paisa wale plan bhi hain.", "body": "Bharat ke phone chalane walon ke liye ek badi khabar hai. Facebook aur WhatsApp banane wali company Meta ne apna Muse AI agent Bharat me launch kar diya hai. Agent ka matlab hai aisa AI jo sirf sawaal ka jawab nahi deta, balki aapke kehne par kaam bhi karta hai.\n\nMuse se kharidari karwayi ja sakti hai, safar ki booking ho sakti hai aur email bhi bheja ja sakta hai. Ye app ke saath-saath WhatsApp par bhi chalega. Bharat me WhatsApp ke 50 crore se zyada log hain, isliye Meta ke liye ye sabse bada bazaar hai.\n\nDaam ki baat karein to Bharat me Muse muft bhi milega. Iske alava do paisa wale plan rakhe gaye hain — ek lagbhag 1,599 rupaye mahina aur dusra lagbhag 8,999 rupaye mahina. Muft wale me aam kaam ho jayenge, paisa wale me zyada suvidha milegi.\n\nEk baat aur hai. Kuch din pehle Meta ne dusri companyon ke AI agent ko WhatsApp se hata diya tha, jis par kuch deshon me sawaal uth rahe hain. Ab dekhna ye hai ki Bharat ke log Muse ko kitna apnaate hain, khaaskar jab ye seedha WhatsApp par milega.", "source": "Reuters", "link": "https://www.reuters.com/world/india/meta-launches-muse-ai-agent-india-days-after-booting-rival-agents-off-whatsapp-2026-12-16/"};
+async function ktvManual(conn) {
+  try {
+    const rows = await neonQuery(conn, "SELECT id FROM ktv_feed_posts WHERE source_link=$1 LIMIT 1", [KTV_MANUAL.link]);
+    if (rows.length) return;
+    const now = Date.now();
+    await neonQuery(conn,
+      "INSERT INTO ktv_feed_posts (slug, cat, title, summary, body, image, source, source_link, source_title, source_time, created_at) " +
+      "VALUES ($1,$2,$3,$4,$5,'',$6,$7,$8,$9,$10) ON CONFLICT (source_link) DO NOTHING",
+      [ktvSlug(KTV_MANUAL.title), KTV_MANUAL.cat, KTV_MANUAL.title, KTV_MANUAL.summary, KTV_MANUAL.body, KTV_MANUAL.source, KTV_MANUAL.link, KTV_MANUAL.title, now, now]);
+  } catch (e) { /* post na jude to Feed phir bhi chale */ }
+}
 async function handleKtvFeed(req, res) {
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return send(res, 405, { ok: false, error: "Sirf GET chalega." }); }
   const conn = getConnString();
@@ -1146,6 +1159,7 @@ async function handleKtvFeed(req, res) {
   try {
     await ktvEnsureTable(conn);
     await ktvSeed(conn);
+    await ktvManual(conn);
     await ktvBackfillImages(conn);
     if (slug) {
       const rows = await neonQuery(conn, "SELECT * FROM ktv_feed_posts WHERE slug=$1 LIMIT 1", [slug]);
