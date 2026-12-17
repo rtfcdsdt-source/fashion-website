@@ -794,7 +794,7 @@ function ktvBigImage(u) {
   // lekin dastakhat wale link ko mat chhuo, wo toot jayega
   if (!/[?&](sig|signature|token|expires|key)=/i.test(u)) {
     u = u.replace(/([?&](?:w|width)=)(\d+)/gi, function (_, p, n) {
-      return p + Math.max(Number(n), 1200);
+      return p + Math.max(Number(n), 1600);
     });
   }
   return u;
