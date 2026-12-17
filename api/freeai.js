@@ -1178,7 +1178,11 @@ async function handleKtvFeed(req, res) {
     const lastTime = latest.length ? Number(latest[0].created_at || 0) : 0;
     const hour = ktvIstHour(now);
     let genInfo = { ok: false, reason: "samay-nahi" };
-    if (force || (!lastTime) || (now - lastTime > 55 * 60000 && hour >= 6 && hour <= 23)) {
+    // Shiva 2026-12-17: Feed loading me bahut der lagti thi. Wajah ye thi ki
+    // khabar purani hote hi pehle khulne wale ko nayi post banne tak rukna
+    // padta tha (lagbhag ek minute). Ab aam khulne par post turant milti hai;
+    // nayi post sirf machine wale ghante ke kaam se banti hai (gen=1).
+    if (force && hour >= 6 && hour <= 23) {
       genInfo = await ktvGenerate(conn, force);
     }
     const rows = await neonQuery(conn,
