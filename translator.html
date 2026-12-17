@@ -14,6 +14,7 @@
         --muted: #63636b;
         --line: #e4e4e7;
         --accent: #2563eb;
+        --accent2: #15803d;
         --accent-ink: #ffffff;
         --chip: #ffffff;
         --chip-on: #111113;
@@ -29,6 +30,7 @@
           --muted: #a1a1aa;
           --line: #2a2a2f;
           --accent: #3b82f6;
+          --accent2: #22c55e;
           --chip: #17171a;
           --chip-on: #f4f4f5;
           --chip-on-ink: #111113;
@@ -112,15 +114,20 @@
       }
       .chosen .cnative { font-weight: 500; opacity: 0.75; }
 
-      .mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 6px 0 24px; }
+      .mic-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 14px; }
+      .mic-col { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
       .mic {
         width: 104px; height: 104px; border-radius: 50%; border: none; cursor: pointer;
         background: var(--accent); color: #fff; display: grid; place-items: center;
         box-shadow: 0 10px 28px rgba(37, 99, 235, 0.35);
         -webkit-tap-highlight-color: transparent;
       }
+      .mic.other { background: var(--accent2); box-shadow: 0 10px 28px rgba(21, 128, 61, 0.35); }
       .mic:active { transform: scale(0.97); }
       .mic svg { width: 46px; height: 46px; }
+      .mic-label { font-size: 17px; font-weight: 800; line-height: 1.25; margin: 0; }
+      .mic-sub { font-size: 14px; color: var(--muted); line-height: 1.35; margin: 0; }
+      .status-wrap { margin: 0 0 24px; }
       .mic.listening { background: var(--danger); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); animation: pulse 1.4s ease-out infinite; }
       @keyframes pulse {
         0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
@@ -160,12 +167,45 @@
       .out-text.empty { color: var(--muted); font-size: 19px; font-weight: 500; }
       .out-text[dir="rtl"] { text-align: right; }
       .note { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 18px 2px 0; }
+      .orig { color: var(--muted); font-size: 16px; line-height: 1.45; margin: 0 0 8px; word-break: break-word; }
+      .orig[hidden] { display: none; }
+      .orig[dir="rtl"] { text-align: right; }
+      .card-divider { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
+
+      .history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 26px 0 12px; }
+      .history-head .label { margin: 0; }
+      .history-clear {
+        appearance: none; border: 1px solid var(--line); background: transparent; color: var(--muted);
+        border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600;
+        cursor: pointer; min-height: 38px; -webkit-tap-highlight-color: transparent;
+      }
+      .history-clear[hidden] { display: none; }
+      .history-empty { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0; }
+      .history-empty[hidden] { display: none; }
+      .hist {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        padding: 14px 16px; margin-bottom: 12px;
+      }
+      .hist-who { font-size: 13px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; margin: 0 0 8px; }
+      .hist-who.me { color: var(--accent); }
+      .hist-who.other { color: var(--accent2); }
+      .hist-orig { color: var(--muted); font-size: 16px; line-height: 1.45; margin: 0 0 6px; word-break: break-word; }
+      .hist-out { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 0; word-break: break-word; }
+      .hist-orig[dir="rtl"], .hist-out[dir="rtl"] { text-align: right; }
+      .hist-row { display: flex; margin-top: 10px; }
+      .hist-speak {
+        appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+        border-radius: 999px; padding: 9px 16px; font: inherit; font-size: 15px; font-weight: 700;
+        cursor: pointer; min-height: 42px; display: inline-flex; align-items: center; gap: 8px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .hist-speak svg { width: 18px; height: 18px; flex: none; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Hindi bolo, doosri bhasha me suno</h1>
-      <p class="steps"><b>1.</b> Bhasha chuno &nbsp; <b>2.</b> Mic dabakar Hindi bolo &nbsp; <b>3.</b> Usi bhasha me likha dikhega aur awaaz me sunai dega</p>
+      <h1>Hindi bolo, doosri bhasha me suno — jawab Hindi me suno</h1>
+      <p class="steps"><b>1.</b> Bhasha chuno &nbsp; <b>2.</b> Neela mic dabakar tum Hindi bolo, doosre ko uski bhasha me sunai dega &nbsp; <b>3.</b> Hara mic dabakar doosra aadmi apni bhasha bole, tumhe Hindi me sunai dega</p>
 
       <p class="label">Aksar use hone wali bhashaen</p>
       <div class="langs" id="langs"></div>
@@ -185,22 +225,45 @@
 
       <div><span class="chosen" id="chosen"></span></div>
 
-      <div class="mic-wrap">
-        <button class="mic" id="micBtn" aria-label="Mic dabakar bolo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-            <line x1="12" x2="12" y1="19" y2="22"/>
-          </svg>
-        </button>
-        <p class="status" id="status">Mic dabao aur Hindi bolo</p>
+      <div class="mic-row">
+        <div class="mic-col">
+          <button class="mic" id="micBtn" aria-label="Main Hindi bolun — mic dabao">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </button>
+          <p class="mic-label">Main Hindi bolun</p>
+          <p class="mic-sub" id="micMeSub">Hindi → Chinese</p>
+        </div>
+        <div class="mic-col">
+          <button class="mic other" id="micOtherBtn" aria-label="Doosra aadmi bole — mic dabao">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </button>
+          <p class="mic-label">Doosra aadmi bole</p>
+          <p class="mic-sub" id="micOtherSub">Chinese → Hindi</p>
+        </div>
+      </div>
+      <div class="status-wrap">
+        <p class="status" id="status">Neela mic dabao aur Hindi bolo, ya hara mic dabakar doosre aadmi ko bulwao</p>
       </div>
 
       <div class="card">
-        <p class="label">Tumne bola — yahan likh bhi sakte ho</p>
+        <p class="label">Tumne bola — yahan Hindi likh bhi sakte ho</p>
         <textarea id="hindiText" rows="2" placeholder="Jaise: नमस्ते दोस्त, आप कैसे हैं?"></textarea>
         <div class="row">
-          <button class="btn primary" id="goBtn">Badlo aur sunao</button>
+          <button class="btn primary" id="goBtn">Uski bhasha me badlo aur sunao</button>
+        </div>
+        <hr class="card-divider" />
+        <p class="label" id="otherLabel">Doosre aadmi ne bola — yahan uski bhasha me likh bhi sakte ho</p>
+        <textarea id="otherText" rows="2" placeholder="Doosre aadmi ki baat yahan likho"></textarea>
+        <div class="row">
+          <button class="btn primary" id="goOtherBtn">Hindi me badlo aur sunao</button>
           <button class="btn" id="clearBtn">Saaf karo</button>
         </div>
       </div>
@@ -210,6 +273,7 @@
 
       <div class="card">
         <p class="label" id="outLabel">Chinese me</p>
+        <p class="orig" id="outOriginal" hidden></p>
         <p class="out-text empty" id="outText">Boli hui baat yahan badi dikhegi</p>
         <div class="row">
           <button class="btn" id="speakBtn" disabled>
@@ -222,7 +286,14 @@
         </div>
       </div>
 
-      <p class="note">Badalne ke liye net chahiye. Awaaz phone me us bhasha ki awaaz hone par sunai degi — likha hua hamesha dikhega, wo doosre aadmi ko dikha bhi sakte ho.</p>
+      <div class="history-head">
+        <p class="label">Baat-cheet — pichhli baatein</p>
+        <button class="history-clear" id="historyClear" hidden>Baat-cheet saaf karo</button>
+      </div>
+      <p class="history-empty" id="historyEmpty">Abhi koi baat nahi hui. Upar mic dabakar shuru karo — dono taraf ki baatein yahan dikhti rahengi.</p>
+      <div id="history"></div>
+
+      <p class="note">Badalne aur mic sunne ke liye net chahiye. Awaaz phone me us bhasha ki awaaz hone par sunai degi — likha hua hamesha dikhega, wo doosre aadmi ko dikha bhi sakte ho. Kuch bhashaon me mic sun nahi pata, tab upar likhkar badal lo.</p>
     </main>
 
     <script>
@@ -346,7 +417,10 @@
       }
 
       var current = byCode("zh-CN");
+      var hindi = byCode("hi");
       var lastOut = "";
+      var lastOutLang = current;
+      var lastDirection = "me"; // "me" = main Hindi bolun, "other" = doosra aadmi bole
       var busy = false;
 
       var langsEl = document.getElementById("langs");
@@ -357,13 +431,23 @@
       var chosenEl = document.getElementById("chosen");
       var statusEl = document.getElementById("status");
       var micBtn = document.getElementById("micBtn");
+      var micOtherBtn = document.getElementById("micOtherBtn");
+      var micMeSub = document.getElementById("micMeSub");
+      var micOtherSub = document.getElementById("micOtherSub");
       var hindiText = document.getElementById("hindiText");
+      var otherText = document.getElementById("otherText");
+      var otherLabel = document.getElementById("otherLabel");
       var goBtn = document.getElementById("goBtn");
+      var goOtherBtn = document.getElementById("goOtherBtn");
       var clearBtn = document.getElementById("clearBtn");
       var outLabel = document.getElementById("outLabel");
+      var outOriginal = document.getElementById("outOriginal");
       var outText = document.getElementById("outText");
       var speakBtn = document.getElementById("speakBtn");
       var copyBtn = document.getElementById("copyBtn");
+      var historyEl = document.getElementById("history");
+      var historyEmpty = document.getElementById("historyEmpty");
+      var historyClear = document.getElementById("historyClear");
 
       function setStatus(msg, isErr) {
         statusEl.textContent = msg;
@@ -386,14 +470,21 @@
         nat.className = "cnative";
         nat.textContent = current.native;
         chosenEl.appendChild(nat);
-        outLabel.textContent = current.name + " me";
+        micMeSub.textContent = "Hindi → " + current.name;
+        micOtherSub.textContent = current.name + " → Hindi";
+        otherLabel.textContent = "Doosre aadmi ne bola — yahan " + current.name + " me likh bhi sakte ho";
+        otherText.placeholder = "Doosre aadmi ki baat " + current.name + " me yahan likho";
+        otherText.setAttribute("dir", current.rtl ? "rtl" : "ltr");
+        outLabel.textContent = lastDirection === "other" ? "Hindi me — doosre aadmi ki baat" : current.name + " me";
       }
 
       function selectLang(l) {
         current = l;
         refreshSelection();
-        setStatus(l.name + " chuni hai. Mic dabao aur Hindi bolo");
-        if (hindiText.value.trim()) translateAndSpeak();
+        setStatus(l.name + " chuni hai. Neela mic dabakar Hindi bolo, ya hara mic dabakar doosre aadmi ko bulwao");
+        // Jo baat aakhri baar hui thi, nayi bhasha me phir badal do
+        if (lastDirection === "other" && otherText.value.trim()) doTranslate("other");
+        else if (hindiText.value.trim()) doTranslate("me");
       }
 
       // Upar wale button
@@ -499,7 +590,7 @@
         b.textContent = s.label;
         b.addEventListener("click", function () {
           hindiText.value = s.text;
-          translateAndSpeak();
+          doTranslate("me");
         });
         tryRow.appendChild(b);
       });
@@ -511,9 +602,10 @@
         });
       }
 
-      function viaGoogle(text) {
-        var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=hi&tl=" +
-          encodeURIComponent(current.code) + "&dt=t&q=" + encodeURIComponent(text);
+      function viaGoogle(text, from, to) {
+        var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+          encodeURIComponent(from.code) + "&tl=" + encodeURIComponent(to.code) +
+          "&dt=t&q=" + encodeURIComponent(text);
         return fetchJson(url).then(function (data) {
           var out = "";
           (data[0] || []).forEach(function (seg) { if (seg && seg[0]) out += seg[0]; });
@@ -522,10 +614,10 @@
         });
       }
 
-      function viaMyMemory(text) {
-        var mm = current.code === "zh-CN" ? "zh-CN" : current.code.split("-")[0];
+      function mmCode(l) { return l.code === "zh-CN" ? "zh-CN" : l.code.split("-")[0]; }
+      function viaMyMemory(text, from, to) {
         var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
-          "&langpair=" + encodeURIComponent("hi|" + mm);
+          "&langpair=" + encodeURIComponent(mmCode(from) + "|" + mmCode(to));
         return fetchJson(url).then(function (data) {
           var out = data && data.responseData && data.responseData.translatedText;
           if (!out || /MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(out)) throw new Error("empty");
@@ -533,22 +625,22 @@
         });
       }
 
-      // Usi bhasha ki awaaz me sunao. Awaaz na mile to false — likha to dikhega hi.
-      function speak(text) {
+      // Di gayi bhasha ki awaaz me sunao. Awaaz na mile to false — likha to dikhega hi.
+      function speak(text, lang) {
         if (!("speechSynthesis" in window) || !text) return false;
         var voices = window.speechSynthesis.getVoices() || [];
-        var prefix = current.tts.split("-")[0].toLowerCase();
+        var prefix = lang.tts.split("-")[0].toLowerCase();
         var voice = null;
         for (var i = 0; i < voices.length; i++) {
           var vl = (voices[i].lang || "").toLowerCase().replace("_", "-");
-          if (vl === current.tts.toLowerCase() || vl.split("-")[0] === prefix) { voice = voices[i]; break; }
+          if (vl === lang.tts.toLowerCase() || vl.split("-")[0] === prefix) { voice = voices[i]; break; }
         }
         // Phone ki awaazon ki list mil gayi hai aur is bhasha ki awaaz nahi hai —
         // galat awaaz me bolne se achha hai chup raho, likha dikha diya hai.
         if (voices.length && !voice) return false;
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text);
-        u.lang = current.tts;
+        u.lang = lang.tts;
         u.rate = 0.95;
         if (voice) u.voice = voice;
         window.speechSynthesis.speak(u);
@@ -563,51 +655,120 @@
         }
       }
 
-      function translateAndSpeak() {
-        var text = hindiText.value.trim();
-        if (!text) { setStatus("Pehle bolo ya kuch likho", true); return; }
+      // Baat-cheet me ek baat jodo — nayi baat sabse upar dikhegi
+      function addHistory(direction, from, to, original, translated) {
+        var card = document.createElement("div");
+        card.className = "hist";
+        var who = document.createElement("p");
+        who.className = "hist-who " + direction;
+        who.textContent = direction === "me"
+          ? "Main bola — Hindi → " + to.name
+          : "Doosra aadmi bola — " + from.name + " → Hindi";
+        var orig = document.createElement("p");
+        orig.className = "hist-orig";
+        orig.textContent = original;
+        orig.setAttribute("dir", from.rtl ? "rtl" : "ltr");
+        orig.setAttribute("lang", from.code);
+        var out = document.createElement("p");
+        out.className = "hist-out";
+        out.textContent = translated;
+        out.setAttribute("dir", to.rtl ? "rtl" : "ltr");
+        out.setAttribute("lang", to.code);
+        var row = document.createElement("div");
+        row.className = "hist-row";
+        var btn = document.createElement("button");
+        btn.className = "hist-speak";
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>';
+        btn.appendChild(document.createTextNode("Phir se sunao"));
+        btn.addEventListener("click", function () {
+          if (!speak(translated, to)) {
+            setStatus("Is phone me " + to.name + " ki awaaz nahi hai — likha dikh raha hai");
+          }
+        });
+        row.appendChild(btn);
+        card.appendChild(who);
+        card.appendChild(orig);
+        card.appendChild(out);
+        card.appendChild(row);
+        historyEl.insertBefore(card, historyEl.firstChild);
+        historyEmpty.hidden = true;
+        historyClear.hidden = false;
+      }
+      historyClear.addEventListener("click", function () {
+        historyEl.innerHTML = "";
+        historyEmpty.hidden = false;
+        historyClear.hidden = true;
+        setStatus("Baat-cheet saaf ho gayi");
+      });
+
+      // direction "me": Hindi → chuni bhasha. "other": chuni bhasha → Hindi.
+      function doTranslate(direction) {
+        var from = direction === "me" ? hindi : current;
+        var to = direction === "me" ? current : hindi;
+        var text = (direction === "me" ? hindiText : otherText).value.trim();
+        if (!text) {
+          setStatus(direction === "me" ? "Pehle Hindi bolo ya kuch likho" : "Pehle doosre aadmi ko bulwao ya uski baat likho", true);
+          return;
+        }
         if (busy) return;
         busy = true;
+        lastDirection = direction;
         goBtn.disabled = true;
-        setStatus(current.name + " me badal raha hun…");
-        viaGoogle(text)
-          .catch(function () { return viaMyMemory(text); })
-          .then(function (out) {
-            lastOut = out;
-            outText.textContent = out;
-            outText.className = "out-text";
-            outText.setAttribute("dir", current.rtl ? "rtl" : "ltr");
-            outText.setAttribute("lang", current.code);
-            speakBtn.disabled = false;
-            copyBtn.disabled = false;
-            if (speak(out)) {
-              setStatus("Ho gaya — " + current.name + " me suno");
-            } else {
-              setStatus("Ho gaya — likha dikha diya. Is phone me " + current.name + " ki awaaz nahi hai");
-            }
-          })
+        goOtherBtn.disabled = true;
+        setStatus(to.name + " me badal raha hun…");
+        var done = function (out) {
+          lastOut = out;
+          lastOutLang = to;
+          outLabel.textContent = direction === "other" ? "Hindi me — doosre aadmi ki baat" : to.name + " me";
+          outOriginal.hidden = false;
+          outOriginal.textContent = (direction === "me" ? "Tumne bola: " : "Usne bola (" + from.name + "): ") + text;
+          outOriginal.setAttribute("dir", from.rtl ? "rtl" : "ltr");
+          outOriginal.setAttribute("lang", from.code);
+          outText.textContent = out;
+          outText.className = "out-text";
+          outText.setAttribute("dir", to.rtl ? "rtl" : "ltr");
+          outText.setAttribute("lang", to.code);
+          speakBtn.disabled = false;
+          copyBtn.disabled = false;
+          addHistory(direction, from, to, text, out);
+          if (speak(out, to)) {
+            setStatus(direction === "other"
+              ? "Ho gaya — doosre aadmi ki baat Hindi me suno"
+              : "Ho gaya — " + to.name + " me suno");
+          } else {
+            setStatus("Ho gaya — likha dikha diya. Is phone me " + to.name + " ki awaaz nahi hai");
+          }
+        };
+        var work = from.code === to.code
+          ? Promise.resolve(text)
+          : viaGoogle(text, from, to).catch(function () { return viaMyMemory(text, from, to); });
+        work.then(done)
           .catch(function () {
             setStatus("Badal nahi paya. Net check karke phir try karo", true);
           })
-          .then(function () { busy = false; goBtn.disabled = false; });
+          .then(function () { busy = false; goBtn.disabled = false; goOtherBtn.disabled = false; });
       }
 
-      goBtn.addEventListener("click", translateAndSpeak);
+      goBtn.addEventListener("click", function () { doTranslate("me"); });
+      goOtherBtn.addEventListener("click", function () { doTranslate("other"); });
       clearBtn.addEventListener("click", function () {
         hindiText.value = "";
+        otherText.value = "";
         lastOut = "";
+        outOriginal.hidden = true;
+        outOriginal.textContent = "";
         outText.textContent = "Boli hui baat yahan badi dikhegi";
         outText.className = "out-text empty";
         outText.removeAttribute("dir");
         speakBtn.disabled = true;
         copyBtn.disabled = true;
-        setStatus("Mic dabao aur Hindi bolo");
+        setStatus("Neela mic dabao aur Hindi bolo, ya hara mic dabakar doosre aadmi ko bulwao");
         hindiText.focus();
       });
       speakBtn.addEventListener("click", function () {
         if (!lastOut) return;
-        if (!speak(lastOut)) {
-          setStatus("Is phone me " + current.name + " ki awaaz nahi hai — likha upar dikh raha hai");
+        if (!speak(lastOut, lastOutLang)) {
+          setStatus("Is phone me " + lastOutLang.name + " ki awaaz nahi hai — likha upar dikh raha hai");
         }
       });
       copyBtn.addEventListener("click", function () {
@@ -630,24 +791,29 @@
       var rec = null;
       var listening = false;
 
-      micBtn.addEventListener("click", function () {
+      // direction "me": mic Hindi sune. "other": mic chuni hui bhasha sune.
+      function startListening(direction) {
         if (listening && rec) { rec.stop(); return; }
+        var box = direction === "me" ? hindiText : otherText;
+        var btn = direction === "me" ? micBtn : micOtherBtn;
         if (!Rec) {
           setStatus("Is browser me mic nahi chalta. Neeche likhkar try karo", true);
-          hindiText.focus();
+          box.focus();
           return;
         }
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         rec = new Rec();
-        rec.lang = "hi-IN";
+        rec.lang = direction === "me" ? "hi-IN" : current.tts;
         rec.interimResults = true;
         rec.continuous = false;
         var finalText = "";
 
         rec.onstart = function () {
           listening = true;
-          micBtn.classList.add("listening");
-          setStatus("Sun raha hun… Hindi bolo");
+          btn.classList.add("listening");
+          setStatus(direction === "me"
+            ? "Sun raha hun… Hindi bolo"
+            : "Sun raha hun… doosra aadmi " + current.name + " me bole");
         };
         rec.onresult = function (e) {
           var interim = "";
@@ -655,13 +821,16 @@
             if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
             else interim += e.results[i][0].transcript;
           }
-          hindiText.value = (finalText + interim).trim();
+          box.value = (finalText + interim).trim();
         };
         rec.onerror = function (e) {
           listening = false;
-          micBtn.classList.remove("listening");
+          btn.classList.remove("listening");
           if (e.error === "not-allowed" || e.error === "service-not-allowed") {
             setStatus("Mic ki ijazat nahi mili. Allow dabao, ya neeche likhkar try karo", true);
+          } else if (e.error === "language-not-supported") {
+            setStatus("Is phone ka mic " + current.name + " sun nahi pata. Uski baat neeche likhkar Hindi me badlo", true);
+            box.focus();
           } else if (e.error === "no-speech") {
             setStatus("Awaaz nahi aayi. Mic dabakar phir bolo", true);
           } else if (e.error === "network") {
@@ -673,18 +842,20 @@
         rec.onend = function () {
           var wasListening = listening;
           listening = false;
-          micBtn.classList.remove("listening");
+          btn.classList.remove("listening");
           if (wasListening && finalText.trim()) {
-            hindiText.value = finalText.trim();
-            translateAndSpeak();
-          } else if (wasListening && hindiText.value.trim()) {
-            translateAndSpeak();
+            box.value = finalText.trim();
+            doTranslate(direction);
+          } else if (wasListening && box.value.trim()) {
+            doTranslate(direction);
           }
         };
         try { rec.start(); } catch (err) {
           setStatus("Mic chalu nahi hua. Neeche likhkar try karo", true);
         }
-      });
+      }
+      micBtn.addEventListener("click", function () { startListening("me"); });
+      micOtherBtn.addEventListener("click", function () { startListening("other"); });
 
       refreshSelection();
     </script>
