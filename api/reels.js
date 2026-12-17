@@ -832,7 +832,27 @@ module.exports = async (req, res) => {
           };
         });
       } catch (e) { sites = {}; }
+      // sync 386: ginti.html page ke liye — sheher/rajya/desh
+      // list, abhi online dost, aaj dukaan kitni baar khuli.
+      // Fail ho jaye to bhi baaki ginti jaati hai.
+      let places30 = [], onlineNow = 0, shopToday = 0;
+      try {
+        const plRows = await neonQuery(connString,
+          "SELECT city, region, country, COUNT(*)::int AS c FROM fg_visits WHERE " + W +
+          " GROUP BY city, region, country ORDER BY c DESC, city ASC LIMIT 60", []);
+        places30 = plRows.map((r) => ({ city: r.city || null,
+          region: r.region || null, country: r.country || null,
+          count: Number(r.c) || 0 }));
+        const onRows = await neonQuery(connString,
+          "SELECT COUNT(*)::int AS c FROM fg_users WHERE last_seen > now() - interval '90 seconds'", []);
+        onlineNow = onRows[0] ? Number(onRows[0].c) || 0 : 0;
+        const stRows = await neonQuery(connString,
+          "SELECT COALESCE(SUM(n),0)::int AS c FROM fg_events WHERE kind = 'shop' " +
+          "AND day = (now() AT TIME ZONE 'Asia/Kolkata')::date", []);
+        shopToday = stRows[0] ? Number(stRows[0].c) || 0 : 0;
+      } catch (e) { /* ginti page ke extra hisse khaali rahenge */ }
       send(res, 200, { ok: true, token: auth.token || undefined,
+        places30, onlineNow, shopToday,
         sites,
         devices, sources, hours,
         naye: nrRows[0] ? Number(nrRows[0].naye) || 0 : 0,

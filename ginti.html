@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="data:," />
+    <title>Website ki Ginti — Fashion Goals</title>
+<style>
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: #fafafa;
+        color: #171717;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      /* Upar wala hissa */
+      .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .demo-badge {
+        background: #171717; color: #fff; font-size: 12px; font-weight: 700;
+        letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px;
+      }
+      .sub { color: #666; margin: 6px 0 0; font-size: 14px; max-width: 560px; }
+      .demo-note {
+        margin-top: 16px; background: #fff8e1; border: 1px solid #f0dfa8; color: #6b5410;
+        border-radius: 8px; padding: 10px 14px; font-size: 14px;
+      }
+      .demo-note b { color: #171717; }
+
+      /* Card */
+      .card {
+        background: #fff; border: 1px solid #eaeaea; border-radius: 12px;
+        padding: 18px; margin-top: 16px;
+      }
+      .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .card h2 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+      .card .hint { color: #888; font-size: 13px; margin: 4px 0 0; }
+      .demo-pill {
+        font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #b45309;
+        background: #fef3c7; border: 1px solid #fde68a; padding: 2px 8px; border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      /* Upar ke 4 number */
+      .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+      @media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+      .stat { background: #fff; border: 1px solid #eaeaea; border-radius: 12px; padding: 16px; }
+      .stat .label { color: #666; font-size: 13px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .stat .num { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+      .stat .foot { margin-top: 6px; font-size: 13px; color: #888; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .up { background: #e6f6ec; color: #067647; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 999px; }
+      .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #17b26a; display: inline-block; }
+
+      /* Graph */
+      .chart-total { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .chart-total small { font-size: 13px; font-weight: 500; color: #888; letter-spacing: 0; }
+      .chart-box { margin-top: 12px; }
+      .chart-box svg { display: block; width: 100%; height: auto; }
+      .chart-axis { display: flex; justify-content: space-between; color: #999; font-size: 12px; margin-top: 6px; }
+      .tap-info { min-height: 20px; color: #0070f3; font-size: 13px; font-weight: 600; margin-top: 8px; }
+
+      /* 7 din ke khambe */
+      .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; margin-top: 18px; }
+      .day { text-align: center; }
+      .day .val { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .day .bar-wrap { height: 120px; display: flex; align-items: flex-end; margin-top: 6px; }
+      .day .bar { width: 100%; background: #c7e0fc; border-radius: 5px 5px 0 0; min-height: 4px; }
+      .day.today .bar { background: #0070f3; }
+      .day .name { color: #888; font-size: 12px; margin-top: 7px; }
+      .day.today .name { color: #171717; font-weight: 700; }
+
+      /* Kahan se aaye — tab */
+      .tabs {
+        display: inline-flex; background: #fff; border: 1px solid #eaeaea; border-radius: 8px;
+        padding: 3px; gap: 2px; margin-top: 14px; max-width: 100%;
+      }
+      .tabs button {
+        border: 0; background: transparent; font: inherit; font-size: 14px; color: #666;
+        padding: 7px 16px; border-radius: 6px; cursor: pointer; min-height: 36px;
+      }
+      .tabs button.on { background: #f0f0f0; color: #171717; font-weight: 600; }
+      .place-list { margin-top: 8px; }
+      .place {
+        display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px;
+        padding: 10px 2px; border-bottom: 1px solid #f2f2f2;
+      }
+      .place:last-child { border-bottom: 0; }
+      .place .dot { width: 8px; height: 8px; border-radius: 50%; background: #0070f3; }
+      .place.dim .dot { background: #d4e8fd; }
+      .place .pname { font-size: 15px; }
+      .place .pbar { height: 5px; background: #f0f0f0; border-radius: 999px; margin-top: 6px; overflow: hidden; }
+      .place .pbar i { display: block; height: 100%; background: #0070f3; border-radius: 999px; }
+      .place .pct { font-weight: 600; font-variant-numeric: tabular-nums; }
+      .place .pcount { color: #999; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+
+      /* List wali table (film / hissa) */
+      .rows { margin-top: 6px; }
+      .row {
+        display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px;
+        padding: 12px 2px; border-bottom: 1px solid #f2f2f2;
+      }
+      .row:last-child { border-bottom: 0; }
+      .rank {
+        width: 24px; height: 24px; border-radius: 50%; background: #f0f0f0; color: #555;
+        font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      }
+      .row:first-child .rank { background: #171717; color: #fff; }
+      .row .rname { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .tag { font-size: 11px; font-weight: 600; color: #555; background: #f0f0f0; padding: 1px 8px; border-radius: 999px; }
+      .row .rsub { color: #999; font-size: 12px; margin-top: 2px; }
+      .row .rcount { text-align: right; }
+      .row .rcount b { font-size: 16px; font-variant-numeric: tabular-nums; }
+      .row .rcount span { display: block; color: #999; font-size: 12px; }
+
+      .two { display: grid; grid-template-columns: 1fr; gap: 0; }
+      @media (min-width: 860px) {
+        .two { grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+      }
+
+      /* Ghoomti Prithvi */
+      .globe-card { text-align: center; }
+      .globe-box { max-width: 380px; margin: 6px auto 0; }
+      .globe-box canvas { display: block; width: 100%; height: auto; }
+      .globe-cap { color: #666; font-size: 13px; margin-top: 8px; }
+      .globe-cap .bdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #0070f3; vertical-align: -1px; }
+
+      .duk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+      .duk { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 10px; padding: 12px; text-align: center; }
+      .duk .dnum { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .duk .dlabel { color: #777; font-size: 12px; margin-top: 2px; }
+
+      .end-note { margin-top: 22px; text-align: center; color: #666; font-size: 14px; padding: 0 8px; }
+      .end-note b { color: #171717; }
+    
+      /* Code wala darwaza */
+      .gate { max-width: 380px; margin: 60px auto 0; background:#fff; border:1px solid #eaeaea; border-radius:12px; padding:24px; text-align:center; }
+      .gate h1 { font-size:24px; justify-content:center; }
+      .gate p { color:#666; font-size:14px; }
+      .gate input { width:100%; font:inherit; font-size:18px; padding:12px; border:1px solid #ddd; border-radius:8px; text-align:center; margin-top:10px; }
+      .gate button { width:100%; font:inherit; font-size:16px; font-weight:600; padding:13px; border:0; border-radius:8px; background:#171717; color:#fff; margin-top:12px; cursor:pointer; }
+      .gate .err { color:#c0392b; font-size:14px; min-height:20px; margin-top:10px; }
+      .hidden { display:none !important; }
+      .refresh { font:inherit; font-size:14px; font-weight:600; padding:9px 16px; border:1px solid #eaeaea; border-radius:8px; background:#fff; cursor:pointer; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <!-- Code wala darwaza: bina code ginti nahi dikhti -->
+      <section class="gate" id="gate">
+        <h1>Website ki Ginti</h1>
+        <p>Ye page sirf Shiva ke liye hai.<br/>Apna admin code daalo.</p>
+        <input id="codeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin code" />
+        <button id="codeBtn" type="button">Ginti dekho</button>
+        <div class="err" id="gateErr"></div>
+      </section>
+
+      <div id="page" class="hidden">
+      <div class="top">
+        <div>
+          <h1>Website ki Ginti</h1>
+          <p class="sub">Tumhari website par kitne log aaye, kahan se aaye, aur kya sabse zyada chala — sab ek page par. Saare number asal hain.</p>
+        </div>
+        <button class="refresh" id="refreshBtn" type="button">Phir se gino</button>
+      </div>
+
+      <section class="card globe-card">
+        <div class="card-head" style="text-align:left;">
+          <div>
+            <h2>Prithvi ghoom rahi hai</h2>
+            <p class="hint">Vercel wali photo ki tarah — dheere-dheere ghoomti hui.</p>
+          </div>
+        </div>
+        <div class="globe-box"><canvas id="globe" width="760" height="760" role="img" aria-label="Ghoomti hui Prithvi, neele bindu wahan hain jahan se log aaye"></canvas></div>
+        <p class="globe-cap"><span class="bdot"></span> <span id="globeCap">Neele bindu wahan hain jahan se log aaye.</span></p>
+      </section>
+
+      <section class="stats" aria-label="Aaj ke bade number">
+        <div class="stat">
+          <div class="label">Aaj kitne log aaye</div>
+          <div class="num" id="stToday">–</div>
+          <div class="foot" id="stTodayFoot"></div>
+        </div>
+        <div class="stat">
+          <div class="label">Pichhle 7 din me log</div>
+          <div class="num" id="st7">–</div>
+          <div class="foot" id="st7Foot"></div>
+        </div>
+        <div class="stat">
+          <div class="label">Dukaan kitni baar khuli</div>
+          <div class="num" id="stShop">–</div>
+          <div class="foot" id="stShopFoot"></div>
+        </div>
+        <div class="stat">
+          <div class="label"><span class="live-dot"></span> Abhi online dost</div>
+          <div class="num" id="stOnline">–</div>
+          <div class="foot">dost abhi site par hain</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Kis ghante log aate hain</h2>
+            <p class="hint">Pichhle 30 din me kis ghante sabse zyada log aaye — uncha khamba matlab us ghante zyada log. Khambe par dabakar number dekho.</p>
+          </div>
+        </div>
+        <div class="chart-total" style="margin-top:14px;" id="hourTotal">–</div>
+        <div class="chart-box" id="chartHours"></div>
+        <div class="chart-axis"><span>Raat 12</span><span>Subah 6</span><span>Dopahar 12</span><span>Shaam 6</span><span>Raat 12</span></div>
+        <div class="tap-info" id="tapInfo"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Din ka graph — pichhle 7 din</h2>
+            <p class="hint">Roz kitne log aaye. Neela khamba matlab aaj ka din.</p>
+          </div>
+        </div>
+        <div class="days" id="days"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Log kahan se aaye</h2>
+            <p class="hint">Pichhle 30 din. Kisi ka naam nahi dikhta — sirf sheher, rajya aur desh ki ginti dikhti hai.</p>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Sheher, rajya ya desh chuno">
+          <button type="button" class="on" data-tab="city">Sheher</button>
+          <button type="button" data-tab="region">Rajya</button>
+          <button type="button" data-tab="country">Desh</button>
+        </div>
+        <div class="place-list" id="placeList"></div>
+      </section>
+
+      <div class="two">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Sabse zyada kya chala</h2>
+              <p class="hint">Film, gaana aur cartoon — jo sabse zyada baar chala, wo sabse upar.</p>
+            </div>
+          </div>
+          <div class="rows" id="topList"></div>
+        </section>
+
+        <div>
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Kaun sa hissa kitna chala</h2>
+                <p class="hint">Pichhle 30 din me har hissa kitni baar khula.</p>
+              </div>
+            </div>
+            <div class="rows" id="partList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Dukaan ki ginti</h2>
+                <p class="hint">Dukaan me kya-kya hua.</p>
+              </div>
+            </div>
+            <div class="duk-grid">
+              <div class="duk"><div class="dnum" id="dukShop">–</div><div class="dlabel">baar dukaan khuli (30 din)</div></div>
+              <div class="duk"><div class="dnum" id="dukOrders">–</div><div class="dlabel">order aaye (30 din)</div></div>
+              <div class="duk"><div class="dnum" id="dukTotal">–</div><div class="dlabel">kul order ab tak</div></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Teeno jagah ki ginti</h2>
+                <p class="hint">K TV, Mera AI aur Free AI Chat par kitne log aaye.</p>
+              </div>
+            </div>
+            <div class="rows" id="siteList"></div>
+          </section>
+        </div>
+      </div>
+
+      <p class="end-note" id="endNote">Ginti 15 December 2026 se chal rahi hai, isse pehle ke log isme nahi hain.</p>
+      </div>
+    </main>
+
+    <script>
+      var CITY_XY = {
+        "Mumbai":[19.1,72.9],"Delhi":[28.6,77.2],"New Delhi":[28.6,77.2],"Jaipur":[26.9,75.8],
+        "Lucknow":[26.8,80.9],"Patna":[25.6,85.1],"Indore":[22.7,75.9],"Kolkata":[22.6,88.4],
+        "Chennai":[13.1,80.3],"Bengaluru":[13.0,77.6],"Bangalore":[13.0,77.6],"Hyderabad":[17.4,78.5],
+        "Ahmedabad":[23.0,72.6],"Pune":[18.5,73.9],"Surat":[21.2,72.8],"Kanpur":[26.4,80.3],
+        "Nagpur":[21.1,79.1],"Bhopal":[23.3,77.4],"Agra":[27.2,78.0],"Varanasi":[25.3,83.0],
+        "Meerut":[29.0,77.7],"Rajkot":[22.3,70.8],"Ludhiana":[30.9,75.9],"Amritsar":[31.6,74.9],
+        "Ranchi":[23.3,85.3],"Raipur":[21.3,81.6],"Guwahati":[26.1,91.7],"Kochi":[10.0,76.3],
+        "Thiruvananthapuram":[8.5,76.9],"Coimbatore":[11.0,77.0],"Madurai":[9.9,78.1],
+        "Jodhpur":[26.2,73.0],"Udaipur":[24.6,73.7],"Kota":[25.2,75.9],"Ajmer":[26.4,74.6],
+        "Bareilly":[28.4,79.4],"Aligarh":[27.9,78.1],"Moradabad":[28.8,78.8],"Gorakhpur":[26.8,83.4],
+        "Dehradun":[30.3,78.0],"Haridwar":[29.9,78.2],"Chandigarh":[30.7,76.8],"Jammu":[34.1,74.9],
+        "Srinagar":[34.1,74.8],"Shimla":[31.1,77.2],"Bhubaneswar":[20.3,85.8],"Cuttack":[20.5,85.9],
+        "Gwalior":[26.2,78.2],"Jabalpur":[23.2,79.9],"Ujjain":[23.2,75.8],"Vadodara":[22.3,73.2],
+        "Nashik":[20.0,73.8],"Aurangabad":[19.9,75.3],"Solapur":[17.7,75.9],"Mysuru":[12.3,76.6],
+        "Mangaluru":[12.9,74.9],"Hubli":[15.4,75.1],"Vijayawada":[16.5,80.6],"Visakhapatnam":[17.7,83.2],
+        "Tirupati":[13.6,79.4],"Warangal":[18.0,79.6],"Dhanbad":[23.8,86.4],"Jamshedpur":[22.8,86.2],
+        "Asansol":[23.7,87.0],"Siliguri":[26.7,88.4],"Durgapur":[23.5,87.3],"Noida":[28.5,77.4],
+        "Gurugram":[28.5,77.0],"Gurgaon":[28.5,77.0],"Ghaziabad":[28.7,77.4],"Faridabad":[28.4,77.3],
+        "Karachi":[24.9,67.0],"Lahore":[31.5,74.3],"Dhaka":[23.8,90.4],"Kathmandu":[27.7,85.3],
+        "Dubai":[25.2,55.3],"Riyadh":[24.7,46.7],"Doha":[25.3,51.5],"Kuwait City":[29.4,47.9],
+        "London":[51.5,-0.1],"New York":[40.7,-74.0],"Toronto":[43.7,-79.4],"Singapore":[1.35,103.8]
+      };
+      var COUNTRY_XY = {
+        "IN":[21,78],"India":[21,78],"US":[37,-95],"USA":[37,-95],"PK":[30,70],"Pakistan":[30,70],
+        "BD":[23.7,90.4],"Bangladesh":[23.7,90.4],"NP":[28.4,84.1],"Nepal":[28.4,84.1],
+        "AE":[24.2,54.3],"SA":[24.6,45.1],"QA":[25.3,51.2],"KW":[29.3,47.5],"GB":[54,-2],
+        "CA":[56,-106],"SG":[1.35,103.8],"AU":[-25,134]
+      };
+      var CAT_NAME = { all:"All (reel/gaana)", movies:"Movies", cartoon:"Cartoon", wild:"Wild Explore",
+        turkish:"Turkish Drama", trailers:"Trailers", gym:"Gym", music:"Music", games:"Games" };
+      var DAY_NAME = ["Ravi","Som","Mangal","Budh","Guru","Shukra","Shani"];
+      var DATA = null;
+
+      function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+      function num(n){ return (Number(n)||0).toLocaleString("en-IN"); }
+
+      function loadGinti(body){
+        return fetch("/api/reels?action=visitors-admin", {
+          method:"POST", cache:"no-store",
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify(body || {})
+        }).then(function(r){ return r.json().then(function(j){ return {status:r.status, j:j}; }); });
+      }
+
+      function tryOpen(body, fromGate){
+        var err = document.getElementById("gateErr");
+        err.textContent = "Ginti la raha hun…";
+        loadGinti(body).then(function(res){
+          if (res.j && res.j.ok) {
+            if (res.j.token) { try{ localStorage.setItem("fg-admin-token", res.j.token); }catch(e){} }
+            DATA = res.j;
+            document.getElementById("gate").classList.add("hidden");
+            document.getElementById("page").classList.remove("hidden");
+            drawAll();
+          } else {
+            try{ localStorage.removeItem("fg-admin-token"); }catch(e){}
+            document.getElementById("gate").classList.remove("hidden");
+            document.getElementById("page").classList.add("hidden");
+            if (res.status === 429 || (res.j && res.j.retryAfterSec)) {
+              err.textContent = "Bahut baar galat code dala. Thodi der ruk kar phir try karo.";
+            } else if (fromGate) {
+              err.textContent = "Code galat hai. Phir se daalo.";
+            } else {
+              err.textContent = "";
+            }
+          }
+        }).catch(function(){
+          err.textContent = "Net nahi chal raha. Phir try karo.";
+        });
+      }
+
+      document.getElementById("codeBtn").addEventListener("click", function(){
+        var code = document.getElementById("codeInput").value.trim();
+        if (!code) { document.getElementById("gateErr").textContent = "Pehle code daalo."; return; }
+        tryOpen({ code: code }, true);
+      });
+      document.getElementById("codeInput").addEventListener("keydown", function(e){
+        if (e.key === "Enter") document.getElementById("codeBtn").click();
+      });
+      document.getElementById("refreshBtn").addEventListener("click", function(){
+        var t = null;
+        try{ t = localStorage.getItem("fg-admin-token"); }catch(e){}
+        tryOpen(t ? { adminToken: t } : {}, false);
+      });
+
+      function drawAll(){
+        var d = DATA;
+        var days = d.days30 || [];
+        var today = days.length ? days[days.length-1].count : 0;
+        var yest = days.length > 1 ? days[days.length-2].count : 0;
+        var last7 = days.slice(-7).reduce(function(a,x){ return a + x.count; }, 0);
+        var last30 = days.reduce(function(a,x){ return a + x.count; }, 0);
+        document.getElementById("stToday").textContent = num(today);
+        document.getElementById("stTodayFoot").textContent = "kal " + num(yest) + " log aaye the";
+        document.getElementById("st7").textContent = num(last7);
+        document.getElementById("st7Foot").textContent = "30 din me kul " + num(last30) + " log";
+        document.getElementById("stShop").textContent = num(d.shopToday || 0);
+        document.getElementById("stShopFoot").textContent = "aaj ki ginti · 30 din me " + num(d.shopOpens || 0) + " baar";
+        document.getElementById("stOnline").textContent = num(d.onlineNow || 0);
+        document.getElementById("dukShop").textContent = num(d.shopOpens || 0);
+        document.getElementById("dukOrders").textContent = d.orders30 == null ? "–" : num(d.orders30);
+        document.getElementById("dukTotal").textContent = d.ordersTotal == null ? "–" : num(d.ordersTotal);
+        drawGlobeDots();
+        drawHours();
+        drawDays(days.slice(-7));
+        drawPlaces("city");
+        drawTop();
+        drawParts();
+        drawSites();
+        if (!window.__globeStarted) { window.__globeStarted = true; startGlobe(); }
+      }
+
+      function drawGlobeDots(){
+        var dots = [], seen = {}, names = [];
+        (DATA.places30 || []).forEach(function(p){
+          var xy = (p.city && CITY_XY[p.city]) || (p.country && COUNTRY_XY[p.country]);
+          if (!xy) return;
+          var k = xy[0] + "," + xy[1];
+          if (seen[k]) return;
+          seen[k] = 1;
+          dots.push([xy[0], xy[1], dots.length < 3 ? 1 : 0]);
+          if (p.city && names.length < 3) names.push(p.city);
+        });
+        if (!dots.length) dots = [[21,78,1]];
+        window.__gintiDots = dots;
+        document.getElementById("globeCap").textContent =
+          "Neele bindu wahan hain jahan se log aaye" +
+          (names.length ? " — " + names.join(", ") + " taraf sabse zyada." : ".");
+      }
+
+      function drawHours(){
+        var byHour = {};
+        (DATA.hours || []).forEach(function(h){ byHour[Number(h.label)] = h.count; });
+        var vals = [];
+        for (var i = 0; i < 24; i++) vals.push(byHour[i] || 0);
+        var total = vals.reduce(function(a,x){ return a + x; }, 0);
+        document.getElementById("hourTotal").innerHTML =
+          num(total) + " <small>log kis ghante aaye, iski ginti (30 din)</small>";
+        var W = 880, H = 220, padL = 34, padB = 4, padT = 10;
+        var max = Math.max.apply(null, vals.concat([1]));
+        var slot = (W - padL) / 24, bw = Math.max(4, slot - 4);
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kis ghante log aate hain ka graph">';
+        [0, Math.round(max/2), max].forEach(function(v){
+          var y = padT + (H - padT - padB) * (1 - v / max);
+          svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#f0f0f0" stroke-width="1"/>';
+          svg += '<text x="' + (padL - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="#999">' + v + '</text>';
+        });
+        vals.forEach(function(v, i){
+          var h = Math.max(2, (H - padT - padB) * v / max);
+          var x = padL + i * slot + (slot - bw) / 2;
+          var y = H - padB - h;
+          var hr = i === 0 ? "Raat 12 baje" : i < 12 ? "Subah " + i + " baje" :
+                   i === 12 ? "Dopahar 12 baje" : i < 18 ? "Dopahar " + (i-12) + " baje" :
+                   i < 21 ? "Shaam " + (i-12) + " baje" : "Raat " + (i-12) + " baje";
+          svg += '<rect class="barH" data-info="' + hr + " — " + v + ' log aaye (30 din me)" x="' + x.toFixed(1) +
+                 '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) +
+                 '" rx="1.5" fill="#7ab8f5" style="cursor:pointer"/>';
+        });
+        svg += "</svg>";
+        document.getElementById("chartHours").innerHTML = svg;
+        var info = document.getElementById("tapInfo");
+        var bars = document.querySelectorAll(".barH");
+        bars.forEach(function(b){
+          b.addEventListener("click", function(){
+            bars.forEach(function(x){ x.setAttribute("fill", "#7ab8f5"); });
+            b.setAttribute("fill", "#0070f3");
+            info.textContent = b.getAttribute("data-info");
+          });
+        });
+      }
+
+      function drawDays(days){
+        var max = Math.max.apply(null, days.map(function(d){ return d.count; }).concat([1]));
+        document.getElementById("days").innerHTML = days.map(function(d, i){
+          var dt = new Date(d.day + "T00:00:00Z");
+          var name = i === days.length - 1 ? "Aaj" : DAY_NAME[dt.getUTCDay()];
+          return '<div class="day' + (i === days.length - 1 ? " today" : "") + '">' +
+            '<div class="val">' + d.count + '</div>' +
+            '<div class="bar-wrap"><div class="bar" style="height:' + Math.round(d.count / max * 100) + '%"></div></div>' +
+            '<div class="name">' + name + '</div></div>';
+        }).join("");
+      }
+
+      function drawPlaces(key){
+        var agg = {}, total = 0;
+        (DATA.places30 || []).forEach(function(p){
+          var name = p[key] || "Pata nahi";
+          agg[name] = (agg[name] || 0) + p.count;
+          total += p.count;
+        });
+        var list = Object.keys(agg).map(function(k){ return [k, agg[k]]; })
+          .sort(function(a,b){ return b[1] - a[1]; }).slice(0, 10);
+        if (!list.length) {
+          document.getElementById("placeList").innerHTML =
+            '<div class="place"><span class="dot"></span><div class="pname">Abhi ginti shuru hui hai</div><div></div></div>';
+          return;
+        }
+        document.getElementById("placeList").innerHTML = list.map(function(p, i){
+          var pct = total ? Math.round(p[1] / total * 100) : 0;
+          return '<div class="place' + (i > 1 ? " dim" : "") + '">' +
+            '<span class="dot"></span>' +
+            '<div><div class="pname">' + esc(p[0]) + '</div>' +
+            '<div class="pbar"><i style="width:' + pct + '%"></i></div></div>' +
+            '<div><div class="pct">' + pct + '%</div><div class="pcount">' + num(p[1]) + ' log</div></div>' +
+            '</div>';
+        }).join("");
+      }
+      document.querySelectorAll(".tabs button").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.remove("on"); });
+          btn.classList.add("on");
+          if (DATA) drawPlaces(btn.getAttribute("data-tab"));
+        });
+      });
+
+      function drawTop(){
+        var top = (DATA.top || []).slice(0, 8);
+        document.getElementById("topList").innerHTML = top.length ? top.map(function(t, i){
+          return '<div class="row"><div class="rank">' + (i + 1) + '</div>' +
+            '<div><div class="rname">' + esc(t.title || "Naam nahi mila") + '</div></div>' +
+            '<div class="rcount"><b>' + num(t.views) + '</b><span>baar chala</span></div></div>';
+        }).join("") : '<div class="row"><div></div><div class="rname">Abhi koi film/gaana nahi chala</div><div></div></div>';
+      }
+
+      function drawParts(){
+        var cats = DATA.cats || [];
+        document.getElementById("partList").innerHTML = cats.length ? cats.map(function(c, i){
+          return '<div class="row"><div class="rank">' + (i + 1) + '</div>' +
+            '<div><div class="rname">' + esc(CAT_NAME[c.label] || c.label) + '</div></div>' +
+            '<div class="rcount"><b>' + num(c.count) + '</b><span>baar khula</span></div></div>';
+        }).join("") : '<div class="row"><div></div><div class="rname">Ginti abhi shuru hui hai</div><div></div></div>';
+      }
+
+      function drawSites(){
+        var s = DATA.sites || {};
+        var rows = [["K TV", s.ktv], ["Mera AI", s.mera], ["Free AI Chat", s.freeai]];
+        document.getElementById("siteList").innerHTML = rows.map(function(r, i){
+          var v = r[1] || { today:0, last7:0, last30:0 };
+          return '<div class="row"><div class="rank">' + (i + 1) + '</div>' +
+            '<div><div class="rname">' + r[0] + '</div>' +
+            '<div class="rsub">aaj ' + num(v.today) + ' · 7 din me ' + num(v.last7) + '</div></div>' +
+            '<div class="rcount"><b>' + num(v.last30) + '</b><span>log (30 din)</span></div></div>';
+        }).join("");
+      }
+
+      function startGlobe(){
+      // ---- Ghoomti hui Prithvi (binduon wali, halki) ----
+      (function () {
+        // Zameen ke bindu: har line = ek akshansh (latitude), number = deshantar ke hisse
+        var land = [
+          [77,[[3,7],[10,22],[25,30],[44,70]]],[72,[[2,9],[11,24],[26,31],[36,40],[42,71]]],
+          [67,[[2,24],[34,69]]],[62,[[3,25],[34,66]]],[57,[[4,26],[35,64]]],
+          [52,[[6,25],[34,62]]],[47,[[8,24],[34,60],[62,63]]],[42,[[10,23],[33,59],[62,63]]],
+          [37,[[10,23],[32,58],[62,63]]],[32,[[11,23],[32,57]]],[27,[[12,22],[32,56]]],
+          [22,[[12,19],[33,55]]],[17,[[13,18],[33,54]]],[12,[[14,17],[19,24],[33,52],[54,56]]],
+          [7,[[19,25],[34,47],[50,51],[54,57]]],[2,[[20,27],[35,46],[55,61]]],
+          [-3,[[20,28],[36,45],[56,63]]],[-8,[[20,28],[37,45],[58,64]]],
+          [-13,[[20,28],[37,45],[58,66]]],[-18,[[20,27],[38,44],[45,46],[58,66]]],
+          [-23,[[20,25],[38,43],[45,45],[59,66]]],[-28,[[20,24],[38,42],[60,65]]],
+          [-33,[[20,23],[39,41],[60,64],[69,70]]],[-38,[[20,22],[69,70]]],
+          [-43,[[20,21],[68,69]]],[-48,[[20,21]]]
+        ];
+        var dots = [];
+        land.forEach(function (row) {
+          row[1].forEach(function (span) {
+            for (var c = span[0]; c <= span[1]; c++) {
+              dots.push([row[0], c * 5 - 180 + 2.5]);
+              dots.push([row[0] - 2.5, c * 5 - 180]);
+            }
+          });
+        });
+        // Jahan se log aaye (DEMO) — [akshansh, deshantar, bada bindu?]
+        var visitors = window.__gintiDots || [[19,73,1],[28.6,77.2,1]];
+        var canvas = document.getElementById('globe');
+        var ctx = canvas.getContext('2d');
+        var S = 760, cx = S / 2, cy = S / 2, R = S / 2 - 14;
+        var rad = Math.PI / 180;
+        function project(lat, lon, centerLon) {
+          var dLon = (lon - centerLon) * rad;
+          var la = lat * rad;
+          var x = Math.cos(la) * Math.sin(dLon);
+          var y = Math.sin(la);
+          var z = Math.cos(la) * Math.cos(dLon);
+          return [cx + x * R, cy - y * R, z];
+        }
+        function draw(centerLon) {
+          ctx.clearRect(0, 0, S, S);
+          ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 2; ctx.stroke();
+          // halki rekhaein
+          ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = 1.5;
+          [-60,-30,0,30,60].forEach(function (lat) {
+            ctx.beginPath();
+            for (var lon = -180; lon <= 180; lon += 4) {
+              var p = project(lat, lon, centerLon);
+              if (p[2] > 0) { if (lon === -180) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); }
+            }
+            ctx.stroke();
+          });
+          // zameen ke bindu
+          ctx.fillStyle = '#c4c4c4';
+          dots.forEach(function (d) {
+            var p = project(d[0], d[1], centerLon);
+            if (p[2] <= 0.02) return;
+            var r = 3.4 * (0.45 + 0.55 * p[2]);
+            ctx.globalAlpha = 0.35 + 0.65 * p[2];
+            ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+          // neele bindu — jahan se log aaye
+          visitors.forEach(function (v) {
+            var p = project(v[0], v[1], centerLon);
+            if (p[2] <= 0.05) return;
+            var r = v[2] ? 11 : 8;
+            ctx.beginPath(); ctx.arc(p[0], p[1], r * 2.1, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,112,243,0.16)'; ctx.fill();
+            ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0070f3'; ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          });
+        }
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) { draw(78); return; }
+        var start = null, visible = true;
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(canvas);
+        }
+        function frame(ts) {
+          if (start === null) start = ts;
+          if (visible) {
+            // Bharat se shuru, dheere-dheere ghoomti hui (poora chakkar ~90 second)
+            var centerLon = 78 - ((ts - start) / 1000) * 4;
+            draw(centerLon);
+          }
+          requestAnimationFrame(frame);
+        }
+        draw(78);
+        requestAnimationFrame(frame);
+      })();
+
+      }
+
+      // Page khulte hi: pehle se code dala ho (token) to seedha ginti
+      (function(){
+        var t = null;
+        try{ t = localStorage.getItem("fg-admin-token"); }catch(e){}
+        if (t) tryOpen({ adminToken: t }, false);
+      })();
+    </script>
+  </body>
+</html>
