@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Bolkar Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --cloth: #3d1420;
+        --cloth-2: #2a0d16;
+        --paper: #fffef9;
+        --paper-2: #fdf6e9;
+        --ink: #22306e;
+        --text: #2b2430;
+        --muted: #7a7284;
+        --maroon: #7c1d2e;
+        --maroon-deep: #5d1220;
+        --gold: #d9a441;
+        --gold-soft: #f3dfae;
+        --red: #c22f2f;
+        --green: #177245;
+        --line: #dbe2f2;
+        --card: #ffffff;
+        --shadow: 0 18px 50px rgba(0,0,0,.45);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --cloth: #1d0a10;
+          --cloth-2: #12060a;
+          --paper: #241c22;
+          --paper-2: #2b2129;
+          --ink: #c9d2ff;
+          --text: #f2ecf0;
+          --muted: #b3a7b5;
+          --maroon: #8e2438;
+          --maroon-deep: #6d1626;
+          --gold: #e0af4e;
+          --gold-soft: #57431c;
+          --red: #ff8a8a;
+          --green: #6fd598;
+          --line: #3d3550;
+          --card: #2b2129;
+          --shadow: 0 18px 50px rgba(0,0,0,.6);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Mukta", system-ui, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(1100px 500px at 50% -120px, rgba(217,164,65,.22), transparent 60%),
+          repeating-linear-gradient(45deg, rgba(255,255,255,.015) 0 2px, transparent 2px 6px),
+          linear-gradient(180deg, var(--cloth), var(--cloth-2));
+        min-height: 100vh;
+      }
+      h1, h2, h3, .baloo { font-family: "Baloo 2", "Mukta", system-ui, sans-serif; }
+      button { font-family: inherit; cursor: pointer; }
+      input { font-family: inherit; }
+
+      .sheet {
+        max-width: 720px;
+        margin: 14px auto 28px;
+        background: var(--paper);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        border: 1px solid rgba(217,164,65,.45);
+      }
+      @media (max-width: 640px) { .sheet { margin: 8px 8px 20px; border-radius: 14px; } }
+
+      /* ---------- Header ---------- */
+      header.band {
+        background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, transparent 2px 7px),
+          linear-gradient(135deg, var(--maroon), var(--maroon-deep));
+        color: #fdf3e3;
+        padding: 20px 22px 18px;
+        border-bottom: 3px solid var(--gold);
+        position: relative;
+        text-align: center;
+      }
+      header.band::after {
+        content: ""; position: absolute; left: 0; right: 0; bottom: 5px;
+        border-bottom: 1px solid rgba(217,164,65,.55);
+      }
+      .band h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); line-height: 1.05; font-weight: 800; letter-spacing: .2px; }
+      .band h1 .gold { color: var(--gold); }
+      .band .sub { margin: 4px 0 0; font-size: 16.5px; color: #f3dfc2; }
+
+      .main { padding: 20px 20px 24px; background: linear-gradient(180deg, var(--paper-2), var(--paper)); }
+      @media (max-width: 640px) { .main { padding-left: 14px; padding-right: 14px; } }
+
+      /* ---------- Mic ---------- */
+      .mic-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .mic-btn {
+        width: 116px; height: 116px; border-radius: 50%; border: none;
+        background: radial-gradient(circle at 32% 28%, #a52a40, var(--maroon) 55%, var(--maroon-deep));
+        color: #fdf3e3;
+        box-shadow: 0 0 0 5px var(--paper), 0 0 0 8px var(--gold), 0 14px 30px rgba(93,18,32,.4);
+        display: grid; place-items: center;
+        transition: transform .15s ease;
+      }
+      .mic-btn:active { transform: scale(.96); }
+      .mic-btn svg { width: 52px; height: 52px; }
+      .mic-btn.listening { animation: pulse 1.3s ease-in-out infinite; }
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 5px var(--paper), 0 0 0 8px var(--gold), 0 0 0 12px rgba(194,47,47,.0), 0 14px 30px rgba(93,18,32,.4); }
+        50% { box-shadow: 0 0 0 5px var(--paper), 0 0 0 8px var(--red), 0 0 0 26px rgba(194,47,47,.18), 0 14px 30px rgba(93,18,32,.4); }
+      }
+      @media (prefers-reduced-motion: reduce) { .mic-btn.listening { animation: none; } }
+      .mic-status { margin: 16px 0 0; font-weight: 700; font-size: 18px; color: var(--text); min-height: 28px; }
+      .mic-status .live { color: var(--red); }
+      .transcript {
+        margin-top: 10px; width: 100%; min-height: 52px;
+        border: 1.5px dashed var(--gold); border-radius: 12px;
+        background: var(--card); padding: 10px 14px;
+        font-size: 19px; font-weight: 600; color: var(--ink);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .transcript:empty::before { content: "Jo bologe, yahan likha aayega"; color: var(--muted); font-weight: 500; font-size: 15px; }
+
+      /* ---------- Jawab ---------- */
+      .answer {
+        margin-top: 18px; border: 2px solid var(--gold); border-radius: 16px;
+        background: var(--card); padding: 18px 16px 14px; text-align: center;
+        box-shadow: 0 10px 26px rgba(93,18,32,.14);
+      }
+      .answer .expr {
+        font-size: clamp(20px, 5.5vw, 28px); font-weight: 700; color: var(--ink);
+        line-height: 1.3; overflow-wrap: anywhere;
+      }
+      .answer .expr .op { color: var(--maroon); padding: 0 .12em; }
+      .answer .big {
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(56px, 17vw, 104px); line-height: 1.08;
+        color: var(--maroon); overflow-wrap: anywhere;
+      }
+      .answer .big.negative { color: var(--red); }
+      .answer .words { margin: 2px 0 0; font-size: 16px; color: var(--muted); font-weight: 600; min-height: 24px; }
+      .answer.idle .big { color: var(--muted); }
+      .answer.pop .big { animation: pop .35s ease; }
+      @keyframes pop { 0% { transform: scale(.82); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .answer.pop .big { animation: none; } }
+      .again-btn {
+        margin-top: 8px; border: 1.5px solid var(--line); background: transparent;
+        color: var(--ink); border-radius: 999px; padding: 8px 18px;
+        font-weight: 700; font-size: 15px; min-height: 42px; display: none;
+      }
+      .answer.has-result .again-btn { display: inline-block; }
+
+      /* ---------- Likh kar ---------- */
+      .type-row { display: flex; gap: 8px; margin-top: 18px; }
+      .type-row input {
+        flex: 1; min-width: 0; height: 54px; border-radius: 12px;
+        border: 1.5px solid var(--line); background: var(--card);
+        padding: 0 14px; font-size: 17px; color: var(--text);
+      }
+      .type-row input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+      .btn {
+        border: none; border-radius: 12px; padding: 0 20px; min-height: 54px;
+        font-size: 17px; font-weight: 700;
+        background: var(--maroon); color: #fdf3e3;
+      }
+      .btn:active { transform: scale(.98); }
+
+      .ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+      .op-btn {
+        border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+        border-radius: 12px; padding: 8px 4px; min-height: 58px;
+        font-family: "Baloo 2", sans-serif; font-size: 24px; font-weight: 800; line-height: 1.1;
+      }
+      .op-btn small { display: block; font-family: "Mukta", sans-serif; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+      .op-btn:active { background: var(--gold-soft); }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
+      .chips .lab { width: 100%; font-size: 14px; font-weight: 700; color: var(--muted); }
+      .chip {
+        border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+        border-radius: 999px; padding: 8px 14px; font-size: 15.5px; font-weight: 600;
+        min-height: 42px; max-width: 100%; text-align: left;
+      }
+      .chip:active { background: var(--gold-soft); }
+
+      .voice-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 4px; }
+      .voice-row span { font-size: 15.5px; color: var(--muted); font-weight: 600; }
+      .switch {
+        width: 58px; height: 34px; border-radius: 999px; border: none; flex: none;
+        background: var(--line); position: relative; transition: background .2s;
+      }
+      .switch::after {
+        content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
+        border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+        transition: left .2s;
+      }
+      .switch[aria-checked="true"] { background: var(--green); }
+      .switch[aria-checked="true"]::after { left: 28px; }
+
+      /* ---------- Pichhle jawab ---------- */
+      .history { margin-top: 20px; display: none; }
+      .history.show { display: block; }
+      .history h2 { margin: 0 0 10px; font-size: 19px; color: var(--ink); }
+      .h-row {
+        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+        padding: 10px 16px; margin-top: 8px; text-align: left; color: var(--text);
+        font-size: 16.5px; font-weight: 600; min-height: 50px;
+      }
+      .h-row .h-expr { color: var(--muted); overflow-wrap: anywhere; }
+      .h-row .h-ans { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 21px; color: var(--maroon); flex: none; }
+      .h-row:active { background: var(--gold-soft); }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 80px); z-index: 50;
+        background: var(--maroon-deep); color: #fdf3e3; border: 1.5px solid var(--gold);
+        border-radius: 999px; padding: 12px 22px; font-weight: 700; font-size: 16px;
+        box-shadow: 0 14px 34px rgba(0,0,0,.4); opacity: 0; pointer-events: none;
+        transition: transform .3s ease, opacity .3s ease; max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <header class="band">
+        <h1>Bolkar <span class="gold">Calculator</span></h1>
+        <p class="sub">Bolo ya likho — jod, ghata, guna, bhag ka jawab turant, bolkar bhi sunayega.</p>
+      </header>
+
+      <main class="main">
+        <div class="mic-wrap">
+          <button class="mic-btn" id="micBtn" aria-label="Mic dabakar bolo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor" stroke="none"></rect>
+              <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path>
+              <path d="M12 18v3.5"></path>
+              <path d="M8.5 21.5h7"></path>
+            </svg>
+          </button>
+          <p class="mic-status" id="micStatus">Mic dabao, phir bolo — “500 jod 300”</p>
+          <div class="transcript" id="transcript" aria-live="polite"></div>
+        </div>
+
+        <section class="answer idle" id="answerCard" aria-live="polite" aria-label="Jawab">
+          <div class="expr" id="exprText">Jawab yahan aayega</div>
+          <div class="big" id="bigAnswer">?</div>
+          <p class="words" id="wordsText"></p>
+          <button class="again-btn" id="againBtn" type="button">Jawab phir sunao</button>
+        </section>
+
+        <div class="type-row">
+          <input id="typeInput" type="text" placeholder="Ya yahan likho: 500 jod 300" aria-label="Sawaal likh kar do" autocomplete="off" />
+          <button class="btn" id="typeBtn">Jawab do</button>
+        </div>
+
+        <div class="ops" aria-label="Jod ghata guna bhag ke button">
+          <button class="op-btn" type="button" data-op="jod">+<small>Jod</small></button>
+          <button class="op-btn" type="button" data-op="ghata">−<small>Ghata</small></button>
+          <button class="op-btn" type="button" data-op="guna">×<small>Guna</small></button>
+          <button class="op-btn" type="button" data-op="bhag">÷<small>Bhag</small></button>
+        </div>
+
+        <div class="chips" id="chips">
+          <span class="lab">Try karke dekho — dabate hi jawab milega:</span>
+        </div>
+
+        <div class="voice-row">
+          <span>Jawab bolkar sunaye</span>
+          <button class="switch" id="voiceSwitch" role="switch" aria-checked="true" aria-label="Bolkar jawab on ya off"></button>
+        </div>
+
+        <section class="history" id="historyBox" aria-label="Pichhle jawab">
+          <h2>Pichhle jawab</h2>
+          <div id="historyList"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var $ = function (id) { return document.getElementById(id); };
+        var toastEl = $("toast"), toastTimer = null;
+        var voiceOn = true;
+        var lastSpoken = "";
+        var history = [];
+
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3400);
+        }
+        function speak(text, force) {
+          if ((!voiceOn && !force) || !("speechSynthesis" in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.lang = "hi-IN";
+            u.rate = 0.95;
+            var voices = window.speechSynthesis.getVoices() || [];
+            for (var i = 0; i < voices.length; i++) {
+              if (voices[i].lang && voices[i].lang.toLowerCase().indexOf("hi") === 0) { u.voice = voices[i]; break; }
+            }
+            window.speechSynthesis.speak(u);
+          } catch (e) { /* awaaz na chale to koi baat nahi */ }
+        }
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        /* ================= Parser: bolna / likhna samjho ================= */
+        /* PARSER START */
+        var NUM_WORDS = {
+          "shunya":0,"zero":0,"ek":1,"do":2,"teen":3,"chaar":4,"char":4,"paanch":5,"panch":5,"chhe":6,"chhah":6,"chheh":6,
+          "saat":7,"aath":8,"nau":9,"das":10,"gyarah":11,"barah":12,"terah":13,"chaudah":14,"pandrah":15,
+          "solah":16,"satrah":17,"atharah":18,"unnees":19,"bees":20,"ikkees":21,"baees":22,"tees":30,
+          "chaalees":40,"chalees":40,"pachaas":50,"pachas":50,"saath":60,"sattar":70,"assi":80,"nabbe":90,
+          "teis":23,"chaubees":24,"pachchees":25,"chhabbees":26,"sattaees":27,"atthaees":28,"untees":29,
+          "iktees":31,"battees":32,"taintees":33,"chauntees":34,"paintees":35,"chhattees":36,"saintees":37,"adtees":38,"untaalees":39,
+          "iktaalees":41,"bayaalees":42,"taintaalees":43,"chavaalees":44,"paintaalees":45,"chhiyaalees":46,"saintaalees":47,"adtaalees":48,"unchaas":49,
+          "ikyaavan":51,"baavan":52,"tirpan":53,"chauvan":54,"pachpan":55,"chhappan":56,"sattaavan":57,"atthaavan":58,"unsath":59,
+          "iksath":61,"baasath":62,"tirsath":63,"chausath":64,"painsath":65,"chhiyaasath":66,"sadsath":67,"adsath":68,"unhattar":69,
+          "ikhattar":71,"bahattar":72,"tihattar":73,"chauhattar":74,"pachhattar":75,"chhihattar":76,"sathattar":77,"athhattar":78,"unaasi":79,
+          "ikyaasi":81,"bayaasi":82,"tiraasi":83,"chauraasi":84,"pachaasi":85,"chhiyaasi":86,"sataasi":87,"athaasi":88,"navaasi":89,
+          "ikyaanve":91,"baanve":92,"tiraanve":93,"chauraanve":94,"pachaanve":95,"chhiyaanve":96,"sataanve":97,"athaanve":98,"ninyaanve":99,"navaanve":99,
+          "dedh":1.5,"dhai":2.5,"aadha":0.5,"aadhi":0.5,
+          "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,
+          "शून्य":0,"एक":1,"दो":2,"तीन":3,"चार":4,"पांच":5,"पाँच":5,"छह":6,"छः":6,"सात":7,"आठ":8,"नौ":9,"दस":10,
+          "ग्यारह":11,"बारह":12,"तेरह":13,"चौदह":14,"पंद्रह":15,"सोलह":16,"सत्रह":17,"अठारह":18,"उन्नीस":19,
+          "बीस":20,"इक्कीस":21,"बाईस":22,"तेईस":23,"चौबीस":24,"पच्चीस":25,"छब्बीस":26,"सत्ताईस":27,"अट्ठाईस":28,"उनतीस":29,
+          "तीस":30,"इकतीस":31,"बत्तीस":32,"तैंतीस":33,"चौंतीस":34,"पैंतीस":35,"छत्तीस":36,"सैंतीस":37,"अड़तीस":38,"उनतालीस":39,
+          "चालीस":40,"इकतालीस":41,"बयालीस":42,"तैंतालीस":43,"चवालीस":44,"पैंतालीस":45,"छियालीस":46,"सैंतालीस":47,"अड़तालीस":48,"उनचास":49,
+          "पचास":50,"इक्यावन":51,"बावन":52,"तिरपन":53,"चौवन":54,"पचपन":55,"छप्पन":56,"सत्तावन":57,"अट्ठावन":58,"उनसठ":59,
+          "साठ":60,"इकसठ":61,"बासठ":62,"तिरसठ":63,"चौंसठ":64,"पैंसठ":65,"छियासठ":66,"सड़सठ":67,"अड़सठ":68,"उनहत्तर":69,
+          "सत्तर":70,"इकहत्तर":71,"बहत्तर":72,"तिहत्तर":73,"चौहत्तर":74,"पचहत्तर":75,"छिहत्तर":76,"सतहत्तर":77,"अठहत्तर":78,"उनासी":79,
+          "अस्सी":80,"इक्यासी":81,"बयासी":82,"तिरासी":83,"चौरासी":84,"पचासी":85,"छियासी":86,"सत्तासी":87,"अट्ठासी":88,"नवासी":89,
+          "नब्बे":90,"इक्यानवे":91,"बानवे":92,"तिरानवे":93,"चौरानवे":94,"पचानवे":95,"छियानवे":96,"सत्तानवे":97,"अट्ठानवे":98,"निन्यानवे":99,
+          "डेढ़":1.5,"ढाई":2.5,"आधा":0.5,"आधी":0.5
+        };
+        var MULT_WORDS = {
+          "sau":100,"so":100,"hazaar":1000,"hazar":1000,"lakh":100000,"crore":10000000,"karod":10000000,
+          "hundred":100,"thousand":1000,
+          "सौ":100,"हज़ार":1000,"हजार":1000,"लाख":100000,"करोड़":10000000
+        };
+        var OP_WORDS = {
+          "jod":"+","jodo":"+","jodna":"+","jodkar":"+","plus":"+","add":"+","जोड़":"+","जोड़ो":"+","जोड़ना":"+","जोड़कर":"+","प्लस":"+",
+          "ghata":"-","ghatao":"-","ghatana":"-","ghatakar":"-","minus":"-","subtract":"-","घटा":"-","घटाओ":"-","घटाना":"-","माइनस":"-",
+          "guna":"*","gunna":"*","gunaa":"*","times":"*","into":"*","multiply":"*","multiplied":"*","x":"*","गुणा":"*","गुना":"*",
+          "bhag":"/","bhaag":"/","divide":"/","divided":"/","भाग":"/","बांटो":"/","बाँटो":"/"
+        };
+        var OP_SIGN = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+        var OP_NAME = { "+": "jod", "-": "ghata", "*": "guna", "/": "bhag" };
+        var OP_SPEAK = { "+": "जोड़", "-": "घटा", "*": "गुणा", "/": "भाग" };
+        var FILLER = ["karo","kar","do","kitna","kitne","kitni","hoga","hoge","hogi","hai","hain","barabar","batao","bata",
+          "me","mein","main","se","ko","ka","ki","ke","aur","rupaye","rupya","rupees","rs","by","the","what","is",
+          "करो","कर","दो","कितना","कितने","कितनी","होगा","होगे","होगी","है","हैं","बराबर","बताओ","बता",
+          "में","मे","से","को","का","की","के","और","रुपये","रुपया"];
+        var SAADE = ["saade","saadhe","sade","साढ़े","साढे"];
+
+        function normalize(text) {
+          var devDigits = "०१२३४५६७८९";
+          return String(text || "")
+            .replace(/[०-९]/g, function (c) { return String(devDigits.indexOf(c)); })
+            .replace(/(\d),(\d)/g, "$1$2")
+            .replace(/₹/g, " ")
+            .replace(/(\d)\s*[xX×]\s*(\d)/g, "$1 * $2")
+            .replace(/(\d)\.(\d)/g, "$1\u0001$2")
+            .replace(/([+\-*/÷=])/g, " $1 ")
+            .replace(/[।.!?;:"'()]/g, " ")
+            .replace(/\u0001/g, ".")
+            .toLowerCase()
+            .replace(/\s+/g, " ")
+            .trim();
+        }
+
+        function isNumWord(t) {
+          return NUM_WORDS[t] !== undefined || MULT_WORDS[t] !== undefined || SAADE.indexOf(t) !== -1;
+        }
+
+        /* tokens[i] se shabd-wali rakam padho, {value, next} do */
+        function readWordNumber(tokens, i) {
+          var total = 0, current = 0, seen = false, saade = false;
+          while (i < tokens.length && isNumWord(tokens[i])) {
+            var t = tokens[i];
+            if (SAADE.indexOf(t) !== -1) { saade = true; i++; continue; }
+            if (NUM_WORDS[t] !== undefined) {
+              current += NUM_WORDS[t] + (saade ? 0.5 : 0);
+              saade = false;
+            } else if (MULT_WORDS[t] === 100) {
+              current = (current || 1) * 100;
+            } else {
+              total += (current || 1) * MULT_WORDS[t];
+              current = 0;
+            }
+            seen = true;
+            i++;
+          }
+          if (!seen) return null;
+          return { value: total + current, next: i };
+        }
+
+        function parseCalc(raw) {
+          var norm = normalize(raw);
+          if (!norm) return { error: "Kuch suna hi nahi. Phir se bolo." };
+          var tokens = norm.split(" ");
+          var operands = [], ops = [];
+          var i = 0, expectOperand = true, sign = 1;
+          var pendingSecond = null; /* "1000 me se 250 ghatao" — dusri rakam pehle, jod-ghata baad me */
+
+          while (i < tokens.length) {
+            var t = tokens[i];
+            /* "do" rakam bhi hai (do sau) aur "bhag do" wala shabd bhi —
+               aage rakam/jod-ghata ho to rakam samjho, warna chhod do */
+            if (t === "do" && !(tokens[i + 1] && (isNumWord(tokens[i + 1]) || OP_WORDS[tokens[i + 1]]))) { i++; continue; }
+            if ((FILLER.indexOf(t) !== -1 && t !== "do") || t === "=") { i++; continue; }
+
+            if (pendingSecond !== null) {
+              var pop = OP_WORDS[t] || (OP_SIGN[t] ? t : null);
+              if (!pop) return { error: "Jod, ghata, guna ya bhag — ye bolo. Jaise “50 guna 4”." };
+              operands.push(pendingSecond);
+              ops.push(pop);
+              pendingSecond = null;
+              expectOperand = false;
+              i++; continue;
+            }
+
+            if (expectOperand) {
+              if (t === "-" || t === "−") { sign = -sign; i++; continue; }
+              if (/^\d+(\.\d+)?$/.test(t)) {
+                operands.push(sign * parseFloat(t));
+                sign = 1; expectOperand = false; i++; continue;
+              }
+              if (isNumWord(t)) {
+                var wn = readWordNumber(tokens, i);
+                if (wn) {
+                  operands.push(sign * wn.value);
+                  sign = 1; expectOperand = false; i = wn.next; continue;
+                }
+              }
+              return { error: "Rakam samajh nahi aayi. Aise bolo — “500 jod 300”." };
+            } else {
+              var op = OP_WORDS[t] || (OP_SIGN[t] ? t : null);
+              if (op) { ops.push(op); expectOperand = true; i++; continue; }
+              /* Dusri rakam pehle aa gayi, jod-ghata baad me aayega:
+                 "1000 me se 250 ghatao", "50 ko 4 se guna karo" */
+              if (/^\d+(\.\d+)?$/.test(t)) { pendingSecond = parseFloat(t); i++; continue; }
+              if (isNumWord(t)) {
+                var wn2 = readWordNumber(tokens, i);
+                if (wn2) { pendingSecond = wn2.value; i = wn2.next; continue; }
+              }
+              return { error: "Jod, ghata, guna ya bhag — ye bolo. Jaise “50 guna 4”." };
+            }
+          }
+
+          if (!operands.length) return { error: "Rakam samajh nahi aayi. Aise bolo — “500 jod 300”." };
+          if (expectOperand || pendingSecond !== null) return { error: "Aadha sawaal suna. Poora bolo — “500 jod 300”." };
+          if (!ops.length) return { error: "Sirf rakam suni. Jod, ghata, guna ya bhag bhi bolo — “500 jod 300”." };
+
+          /* Guna-bhag pehle, phir jod-ghata */
+          var nums = operands.slice(), os = ops.slice();
+          var k = 0;
+          while (k < os.length) {
+            if (os[k] === "*" || os[k] === "/") {
+              if (os[k] === "/" && nums[k + 1] === 0) {
+                return { error: "Shunya (0) se bhag nahi hota. Dusri rakam bolo." };
+              }
+              nums.splice(k, 2, os[k] === "*" ? nums[k] * nums[k + 1] : nums[k] / nums[k + 1]);
+              os.splice(k, 1);
+            } else k++;
+          }
+          var result = nums[0];
+          for (var j = 0; j < os.length; j++) {
+            result = os[j] === "+" ? result + nums[j + 1] : result - nums[j + 1];
+          }
+          result = Math.round(result * 10000) / 10000;
+          if (!isFinite(result)) return { error: "Jawab bahut bada hai. Chhoti rakam bolo." };
+
+          return { operands: operands, ops: ops, result: result };
+        }
+
+        function fmt(n) {
+          var neg = n < 0;
+          var abs = Math.abs(n);
+          var s;
+          if (abs === Math.floor(abs)) {
+            s = abs.toLocaleString("en-IN");
+          } else {
+            var parts = String(abs).split(".");
+            s = Number(parts[0]).toLocaleString("en-IN") + "." + parts[1];
+          }
+          return (neg ? "−" : "") + s;
+        }
+        /* PARSER END */
+
+        /* ================= Jawab dikhao + sunao ================= */
+        var statusEl = $("micStatus"), transcriptEl = $("transcript");
+        function setStatus(html) { statusEl.innerHTML = html; }
+
+        function showAnswer(parsed, addToHistory) {
+          var exprHtml = parsed.operands.map(function (n, idx) {
+            return (idx ? '<span class="op">' + OP_SIGN[parsed.ops[idx - 1]] + "</span>" : "") + esc(fmt(n));
+          }).join("");
+          $("exprText").innerHTML = exprHtml + ' <span class="op">=</span>';
+          var big = $("bigAnswer");
+          big.textContent = fmt(parsed.result);
+          big.className = "big" + (parsed.result < 0 ? " negative" : "");
+          $("wordsText").textContent =
+            parsed.operands.map(function (n, idx) {
+              return (idx ? OP_NAME[parsed.ops[idx - 1]] + " " : "") + fmt(n).replace("−", "-");
+            }).join(" ") + " barabar " + fmt(parsed.result).replace("−", "-");
+
+          var card = $("answerCard");
+          card.classList.remove("idle");
+          card.classList.add("has-result");
+          card.classList.remove("pop");
+          void card.offsetWidth;
+          card.classList.add("pop");
+
+          lastSpoken =
+            parsed.operands.map(function (n, idx) {
+              return (idx ? OP_SPEAK[parsed.ops[idx - 1]] + " " : "") + String(n);
+            }).join(" ") + " बराबर " + String(parsed.result);
+          speak(lastSpoken);
+
+          if (addToHistory) {
+            history.unshift(parsed);
+            history = history.slice(0, 8);
+            renderHistory();
+          }
+        }
+
+        function renderHistory() {
+          var box = $("historyBox"), list = $("historyList");
+          if (!history.length) { box.classList.remove("show"); list.innerHTML = ""; return; }
+          box.classList.add("show");
+          list.innerHTML = history.map(function (p, idx) {
+            var expr = p.operands.map(function (n, i2) {
+              return (i2 ? " " + OP_SIGN[p.ops[i2 - 1]] + " " : "") + fmt(n);
+            }).join("");
+            return '<button class="h-row" type="button" data-hist="' + idx + '">' +
+              '<span class="h-expr">' + esc(expr) + ' =</span>' +
+              '<span class="h-ans">' + esc(fmt(p.result)) + "</span></button>";
+          }).join("");
+        }
+        $("historyList").addEventListener("click", function (ev) {
+          var row = ev.target.closest("[data-hist]");
+          if (!row) return;
+          var p = history[+row.getAttribute("data-hist")];
+          if (p) { showAnswer(p, false); window.scrollTo({ top: 0, behavior: "smooth" }); }
+        });
+        $("againBtn").addEventListener("click", function () {
+          if (lastSpoken) speak(lastSpoken, true);
+        });
+
+        function handleText(raw) {
+          var parsed = parseCalc(raw);
+          if (parsed.error) {
+            setStatus(parsed.error);
+            toast(parsed.error);
+            speak(parsed.error);
+            return;
+          }
+          setStatus("Jawab ye raha — aur bolo, ya likho.");
+          showAnswer(parsed, true);
+        }
+
+        /* ================= Mic ================= */
+        var micBtn = $("micBtn");
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        var recog = null, listening = false;
+
+        micBtn.addEventListener("click", function () {
+          if (listening && recog) { recog.stop(); return; }
+          if (!SR) {
+            setStatus("Is browser me mic nahi chal raha. Neeche likh kar try karo — Chrome me mic chalega.");
+            toast("Mic yahan nahi chala — likh kar try karo");
+            $("typeInput").focus();
+            return;
+          }
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          recog = new SR();
+          recog.lang = "hi-IN";
+          recog.interimResults = true;
+          recog.maxAlternatives = 1;
+          var finalText = "";
+          recog.onstart = function () {
+            listening = true;
+            micBtn.classList.add("listening");
+            transcriptEl.textContent = "";
+            setStatus('<span class="live">● Sun raha hun… bolo</span>');
+          };
+          recog.onresult = function (ev) {
+            var interim = "";
+            for (var i = ev.resultIndex; i < ev.results.length; i++) {
+              if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+              else interim += ev.results[i][0].transcript;
+            }
+            transcriptEl.textContent = (finalText + interim).trim();
+          };
+          recog.onerror = function (ev) {
+            listening = false;
+            micBtn.classList.remove("listening");
+            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+              setStatus("Mic ki ijazat nahi mili. Browser me mic allow karo, ya neeche likh kar try karo.");
+            } else if (ev.error === "no-speech") {
+              setStatus("Kuch suna nahi. Mic dabakar phir bolo.");
+            } else {
+              setStatus("Mic me kuch gadbad hui. Phir try karo, ya likh kar do.");
+            }
+          };
+          recog.onend = function () {
+            listening = false;
+            micBtn.classList.remove("listening");
+            var text = (finalText || transcriptEl.textContent).trim();
+            if (text) handleText(text);
+            else if (statusEl.textContent.indexOf("Sun raha") !== -1) setStatus("Kuch suna nahi. Mic dabakar phir bolo.");
+          };
+          try { recog.start(); } catch (e) { setStatus("Mic shuru nahi hua. Phir try karo."); }
+        });
+
+        /* ================= Likh kar / button / chips ================= */
+        $("typeBtn").addEventListener("click", function () {
+          var v = $("typeInput").value.trim();
+          if (!v) { toast("Pehle sawaal likho — jaise: 500 jod 300"); return; }
+          transcriptEl.textContent = v;
+          handleText(v);
+        });
+        $("typeInput").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") $("typeBtn").click();
+        });
+
+        document.querySelectorAll(".op-btn").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var input = $("typeInput");
+            var v = input.value.trim();
+            input.value = (v ? v + " " : "") + b.getAttribute("data-op") + " ";
+            input.focus();
+          });
+        });
+
+        var EXAMPLES = [
+          "500 jod 300",
+          "1000 ghata 250",
+          "50 guna 4",
+          "200 bhag 5",
+          "paanch sau jod teen sau",
+          "एक हज़ार घटा ढाई सौ"
+        ];
+        var chipsEl = $("chips");
+        EXAMPLES.forEach(function (ex) {
+          var b = document.createElement("button");
+          b.className = "chip";
+          b.type = "button";
+          b.textContent = "“" + ex + "”";
+          b.addEventListener("click", function () {
+            transcriptEl.textContent = ex;
+            $("typeInput").value = ex;
+            handleText(ex);
+          });
+          chipsEl.appendChild(b);
+        });
+
+        /* ================= Awaaz on/off ================= */
+        $("voiceSwitch").addEventListener("click", function () {
+          voiceOn = !voiceOn;
+          this.setAttribute("aria-checked", String(voiceOn));
+          if (voiceOn) speak("Awaaz chalu hai");
+          else if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        });
+      })();
+    </script>
+  </body>
+</html>
