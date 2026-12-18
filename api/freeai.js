@@ -692,7 +692,7 @@ async function handleAnswer(req, res) {
       const contents = msgs.filter(function (m) { return m.role !== "system"; }).map(function (m) { return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }; });
       const payload = { contents: contents, generationConfig: { maxOutputTokens: 512, temperature: 0.7 } };
       if (sys) payload.systemInstruction = { parts: [{ text: sys }] };
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": gemKey },
         body: JSON.stringify(payload),
