@@ -733,7 +733,7 @@
       <input type="file" id="fileInput" accept=".pdf,.txt,.md,.csv,.json,.log,text/plain,application/pdf" hidden />
       <input type="file" id="videoInput" accept="video/mp4,video/webm,video/quicktime" hidden />
       <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
-      <input type="file" id="igPhotoInput" accept="image/jpeg,image/png" hidden />
+      <input type="file" id="igPhotoInput" accept="image/jpeg,image/png,video/mp4,video/quicktime" hidden />
       <input type="file" id="ytVideoInput" accept="video/mp4,video/webm,video/quicktime" hidden />
       <input type="file" id="ytThumbInput" accept="image/jpeg,image/png" hidden />
 
@@ -5498,6 +5498,8 @@ function showNaamMatlab() {
           if (igPickTimer) { clearTimeout(igPickTimer); igPickTimer = null; }
           addTyping();
           var caption = igCaption;
+          try{var pv=URL.createObjectURL(file);var row=addMessage("ai",file.type.indexOf("video")===0?"🎬 Video chuna gaya":"📸 Photo chuni gayi");var el=document.createElement(file.type.indexOf("video")===0?"video":"img");el.src=pv;el.controls=true;el.style.maxWidth="100%";el.style.borderRadius="12px";row.appendChild(el);}catch(e){}
+          replyLocal("📝 Caption: "+caption+"\n#FashionGoals #KTV #HindiMovies");
           downscalePhoto(file).then(function (img) {
             var b64 = (img && img.data) || "";
             if (!b64) { removeTyping(); replyLocal("📸 Photo padh nahi paya — dobara chuno."); return; }
