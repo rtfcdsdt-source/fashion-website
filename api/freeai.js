@@ -690,13 +690,13 @@ async function handleAnswer(req, res) {
     try {
       const sys = msgs.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n\n");
       const contents = msgs.filter(function (m) { return m.role !== "system"; }).map(function (m) { return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }; });
-      const payload = { contents: contents, generationConfig: { maxOutputTokens: 1024, temperature: 0.7 } };
+      const payload = { contents: contents, generationConfig: { maxOutputTokens: 512, temperature: 0.7 } };
       if (sys) payload.systemInstruction = { parts: [{ text: sys }] };
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" + encodeURIComponent(gemKey), {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=" + encodeURIComponent(gemKey), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(3500)
+        signal: AbortSignal.timeout(7000)
       });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
