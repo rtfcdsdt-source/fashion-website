@@ -389,7 +389,7 @@ const VIDEO_MAX_B64 = 3500000;
 async function fetchGeminiRetry(url, payload) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(4500) });
+      return await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": (process.env.GEMINI_API_KEY || "").trim() }, body: JSON.stringify(payload), signal: AbortSignal.timeout(25000) });
     } catch (e) { /* timeout / network — dusri koshish, phir null */ }
   }
   return null;
@@ -883,7 +883,7 @@ async function ktvFetchOgImage(link) {
   try {
     if (!/^https?:\/\//i.test(link || "")) return "";
     const r = await fetch(link, {
-      signal: AbortSignal.timeout(4500), redirect: "follow",
+      signal: AbortSignal.timeout(25000), redirect: "follow",
       headers: { "user-agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
         "accept": "text/html,application/xhtml+xml" },
     });
