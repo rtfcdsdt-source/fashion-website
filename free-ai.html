@@ -5483,6 +5483,7 @@ function showNaamMatlab() {
             });
         }
         function igPostStart(userText) {
+          if (!igToken || !igUserId) { replyLocal("📸 Pehle apna Instagram jodo — + menu mein 📸 Instagram jodo dabao, phir post karna."); return; }
           if (!getAdminCode()) {
             replyLocal("📸 Photo post karne ke liye pehle admin code chahiye — + menu mein '💾 Chat hamesha save karo' dabakar code daalo, phir 'instagram par post karo' likho.");
             return;
