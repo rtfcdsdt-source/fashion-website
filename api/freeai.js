@@ -696,7 +696,7 @@ async function handleAnswer(req, res) {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": gemKey },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(7000)
+        signal: AbortSignal.timeout(25000)
       });
       if (r.ok) {
         const j = await r.json().catch(function () { return null; });
