@@ -668,7 +668,7 @@ async function handleAnswer(req, res) {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": "Bearer " + gkey, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "openai/gpt-oss-20b", messages: msgs, temperature: 0.7, max_tokens: 1024 }),
+        body: JSON.stringify({ model: "openai/gpt-oss-20b", messages: msgs, temperature: 0.7, max_tokens: 4096 }),
         signal: AbortSignal.timeout(3500)
       });
       if (r.ok) {
