@@ -5483,10 +5483,6 @@ function showNaamMatlab() {
             });
         }
         function igPostStart(userText) {
-          if (!igToken || !igUserId) {
-            replyLocal("📸 Pehle Instagram jodo — + menu mein 📸 Instagram jodo dabao, phir post karna.");
-            return;
-          }
           if (!getAdminCode()) {
             replyLocal("📸 Photo post karne ke liye pehle admin code chahiye — + menu mein '💾 Chat hamesha save karo' dabakar code daalo, phir 'instagram par post karo' likho.");
             return;
@@ -5512,7 +5508,7 @@ function showNaamMatlab() {
                 if (!j || !j.ok || !j.url) { removeTyping(); replyLocal("📸 Photo upload nahi hui — " + ((j && j.error) || "dobara try karo.")); busy = false; return; }
                 var imgUrl = String(j.url);
                 if (imgUrl.indexOf("http") !== 0) imgUrl = location.origin + imgUrl;
-                igPublish(imgUrl, caption);
+                fetch("/api/freeai?fn=ig-post",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image_url:imgUrl,caption:caption})}).then(function(r){return r.json().catch(function(){return null;});}).then(function(p){removeTyping();replyLocal(p&&p.ok?"✅ Instagram par post ho gaya! 🎉":"📸 Post nahi hua — "+((p&&p.error)||"dobara try karo."));busy=false;}).catch(function(){removeTyping();replyLocal("📸 Post nahi hua — dobara try karo.");busy=false;});
               })
               .catch(function () { removeTyping(); replyLocal("📸 Photo upload nahi hui — dobara try karo."); busy = false; });
           });

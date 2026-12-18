@@ -491,6 +491,30 @@ async function handlePhoto(req, res) {
   return send(res, 200, { ok: true, text: text });
 }
 
+
+async function handleIgPost(req,res){
+ if(req.method!=="POST") return send(res,405,{ok:false,error:"Sirf POST chalega."});
+ const tok=(process.env.IG_TOKEN||"").trim(); const uid=(process.env.IG_USER_ID||"17841448556883140").trim();
+ if(!tok) return send(res,503,{ok:false,error:"Instagram chaabi set nahi hai."});
+ const body=await readBody(req); const img=body&&body.image_url; const cap=(body&&body.caption)||"Fashion Goals";
+ if(!img) return send(res,400,{ok:false,error:"Photo link nahi mila."});
+ try{
+  const r=await fetch("https://graph.facebook.com/v21.0/"+uid+"/media",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({image_url:img,caption:cap,access_token:tok}),signal:AbortSignal.timeout(20000)});
+  const j=await r.json().catch(()=>null);
+  if(!j||!j.id) return send(res,502,{ok:false,error:(j&&j.error&&j.error.message)||"Instagram ne photo nahi li."});
+  for(let i=0;i<10;i++){ await new Promise(r=>setTimeout(r,3000));
+   const sr=await fetch("https://graph.facebook.com/v21.0/"+j.id+"?fields=status_code&access_token="+encodeURIComponent(tok),{signal:AbortSignal.timeout(10000)});
+   const sj=await sr.json().catch(()=>null);
+   if(sj&&sj.status_code==="FINISHED") break;
+   if(sj&&sj.status_code==="ERROR") return send(res,502,{ok:false,error:"Instagram ne photo reject kar di."});
+  }
+  const pr=await fetch("https://graph.facebook.com/v21.0/"+uid+"/media_publish",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({creation_id:j.id,access_token:tok}),signal:AbortSignal.timeout(20000)});
+  const pj=await pr.json().catch(()=>null);
+  if(!pj||!pj.id) return send(res,502,{ok:false,error:(pj&&pj.error&&pj.error.message)||"Publish nahi hua."});
+  return send(res,200,{ok:true,id:pj.id});
+ }catch(e){ return send(res,504,{ok:false,error:"Instagram se jod nahi paya."}); }
+}
+
 // POST /api/freeai?fn=ig-exchange {code, redirect_uri} → {ok, access_token, user_id, expires_in}.
 // Instagram Login: OAuth code → short token (api.instagram.com) → 60-day long token (graph.instagram.com).
 // App secret server par hi rehta hai, page mein kabhi nahi jata. No admin code (per-user flow).
@@ -1220,6 +1244,7 @@ module.exports = async (req, res) => {
   if (fn === "video") return handleVideo(req, res);
   if (fn === "photo") return handlePhoto(req, res);
   if (fn === "ig-exchange") return handleIgExchange(req, res);
+  if (fn === "ig-post") return handleIgPost(req, res);
   if (fn === "youtube") return handleYoutube(req, res);
   if (fn === "music") return handleMusic(req, res);
   if (fn === "tts") return handleTts(req, res);
