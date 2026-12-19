@@ -901,7 +901,7 @@
             el.textContent = "English me: ";
             var et = document.createElement("span");
             et.className = "bolna-text";
-            et.textContent = bolnaEnglish;
+            et.innerHTML=bolnaEnglish.split(/\s+/).map(function(w,i){var o=(orig.textContent||"").split(/\s+/);return "<span style=\"display:inline-block;text-align:center;margin:4px\"><b>"+w+"</b><br><span style=\"color:#2563eb;font-size:13px\">"+(o[i]||"")+"</span></span>"}).join(" ");
             ep.appendChild(el);
             ep.appendChild(et);
             card.appendChild(ep);
