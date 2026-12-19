@@ -886,7 +886,7 @@
           bp.className = "hist-bolna";
           var bl = document.createElement("span");
           bl.className = "bolna-label";
-          bl.textContent = "Bolte hain: "; try{var words=(bt.textContent||"").split(/\s+/); bt.innerHTML=words.map(function(w){return "<span style=\"display:inline-block;text-align:center;margin:4px\"><b>"+w+"</b></span>"}).join(" ")}catch(e){}
+          bl.textContent = "Bolte hain: "; try{var _w=(bt.textContent||"").split(/\s+/);var _orig=(card.dataset.orig||"").split(/\s+/);bt.innerHTML=_w.map(function(w,i){return "<span style=\"display:inline-block;text-align:center;margin:4px\"><b>"+w+"</b><br><span style=\"color:#2563eb;font-size:13px\">"+(_orig[i]||"")+"</span></span>"}).join(" ")}catch(e){}
           var bt = document.createElement("span");
           bt.className = "bolna-text";
           bt.textContent = bolna;
