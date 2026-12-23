@@ -742,12 +742,11 @@ async function handleSeo(req, res, action, connString) {
     }
     const price = parseInt(item.price, 10) || 0;
     const desc = item.name + " sirf ₹" + price + " me Fashion Goals par. COD aur UPI chalega, delivery 6-8 din me poore India me.";
-    const wa = "https://wa.me/918595318608?text=" + encodeURIComponent("Namaste, mujhe ye order karna hai: " + item.name + " (₹" + price + ") — " + base + "/dukaan/" + id);
     const body = "<h1>" + seoEsc(item.name) + "</h1>" +
       (item.img ? "<img class=\"ph\" src=\"" + seoEsc(item.img) + "\" alt=\"" + seoEsc(item.name) + "\" loading=\"lazy\" />" : "") +
       "<p class=\"price\">₹" + price + "</p><p>" + seoEsc(item.desc || desc) + "</p>" +
       "<p>Payment: COD (ghar par paisa), UPI aur online payment. Delivery 6-8 din, sirf India me. Return 3 din ke andar free hai.</p>" +
-      "<a class=\"btn\" href=\"" + seoEsc(wa) + "\">WhatsApp par order karo</a>" +
+      "<a class=\"btn\" href=\"/\">Site par order karo</a>" +
       "<a class=\"btn btn2\" href=\"/\">Dukaan ki aur cheezein dekho</a>";
     seoPage(res, 200, item.name + " ₹" + price + " | Fashion Goals Dukaan", desc, base + "/dukaan/" + encodeURIComponent(id), item.img, body, {
       "@context": "https://schema.org", "@type": "Product", "name": item.name,
