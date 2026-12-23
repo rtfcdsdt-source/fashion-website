@@ -639,8 +639,7 @@
       .desc-toggle[hidden]{display:none}
       .desc-toggle .chev{display:inline-block;font-size:11px;transition:transform .2s ease}
       .desc-toggle.expanded .chev{transform:rotate(180deg)}
-      .modal .m-buy{border:0;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:9px;align-self:flex-start;background:#25D366;color:#fff;font-weight:700;font-size:16px;line-height:1;padding:13px 28px;border-radius:999px;text-decoration:none}
-      .modal .m-buy:active{background:#1eb856}
+
       .modal .m-rzp{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;background:#3395FF;color:#fff;font-weight:700;font-size:16px;line-height:1;padding:13px 28px;border-radius:999px;border:0;cursor:pointer}
       .modal .m-rzp:active{background:#0B72E7}
       .modal .m-rzp[disabled]{opacity:.6;cursor:wait}
@@ -3821,9 +3820,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                    COD shows "Buy Now" (straight to WhatsApp);
                    switching method also hides any UPI panel left
                    over from an earlier pay tap */
-                if (buyLabel) buyLabel.textContent = selPay === "cod" ? "Buy Now" : "Pay ₹" + secPrice;
                 if (upiPanel) upiPanel.hidden = true;
-                if (rzpBtn) rzpBtn.hidden = selPay !== "advance";
+                if (rzpBtn){ rzpBtn.hidden = false; rzpBtn.textContent = selPay === "cod" ? "Place Order (Cash on Delivery)" : "Pay with Razorpay (UPI / Card)"; }
                 if (rzpErr) rzpErr.hidden = true;
               });
             });
@@ -3911,6 +3909,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 localStorage.setItem("fg-addr-pin", v.pin);
                 localStorage.setItem("fg-addr-addr", addrIn ? addrIn.value.trim() : v.addr);
               } catch(err){}
+              if (selPay === "cod"){
+                var codOrderId = "FG" + Date.now();
+                lastOrderId = codOrderId;
+                saveOrder(codOrderId, "COD");
+                showCongrats(codOrderId);
+                return;
+              }
               var title = titleEl ? titleEl.textContent : "";
               var pid = sec.getAttribute("data-item") || "";
               var showErr = function(msg){
@@ -4163,7 +4168,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 '<p><b>COD order:</b> COD customers: refund ke liye apni UPI ID batayein — refund usi UPI ID par 48 ghante me aayega.</p>' +
                 '<p><b>Galat ya damage product:</b> aaye to bhi free return + poora refund — wahi 3 din, wahi 48 ghante.</p>' +
               '</div>' +
-              '<button type="button" class="m-buy"><span class="m-buy-label">Pay ₹' + it.price + '</span></button><button type="button" class="m-rzp">Pay with Razorpay (UPI / Card)</button><p class="m-rzp-err" hidden></p><p class="m-buy-note">Order will be confirmed on advance payment.</p><div class="m-upi" hidden><p class="m-upi-msg">Payment ho gaya? Order site par mil gaya hai — confirm kar dein.</p><p class="m-upi-id">UPI ID: 85953186081@ibl</p><button type="button" class="m-upi-confirm">Order confirm karein</button></div><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p></div>') + reviewHTML +
+              '<button type="button" class="m-rzp">Pay with Razorpay (UPI / Card)</button><p class="m-rzp-err" hidden></p><p class="m-buy-note">Order will be confirmed on advance payment.</p><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
           /* EVERY section: below the review form, fitted right
