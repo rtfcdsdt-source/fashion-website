@@ -787,6 +787,21 @@
       .fg-orders-btn{display:inline-block;margin-top:12px;background:#ffa41c;color:#111;font-weight:800;font-size:15.5px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer}
       .modal .m-congrats .fg-orders-btn{align-self:center}
 
+      /* My Address (Shiva, 2026-12-25): baki platform jaisa —
+         menu me saved address, cart me khud bhar jaye */
+      .fg-addr-card{border:1px solid var(--line,#e5e0d5);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface,#fff)}
+      .fg-addr-card.sel{border-color:#137333;box-shadow:0 0 0 1px #137333}
+      .fg-addr-card b{font-size:15.5px}
+      .fg-addr-card p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-soft,#555)}
+      .fg-addr-def{display:inline-block;background:#e7f6ec;color:#137333;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:2px}
+      .fg-addr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+      .fg-addr-actions button{min-height:38px;padding:7px 15px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:13.5px;font-weight:700}
+      .fg-addr-actions button.main{background:#ffa41c;border-color:#ffa41c;color:#111}
+      .fg-addr-add{width:100%;margin-top:12px;padding:13px;border-radius:999px;border:2px dashed var(--ink-soft,#888);background:transparent;font-size:15px;font-weight:800;cursor:pointer;color:var(--ink,#111)}
+      .fg-addr-save{width:100%;margin-top:16px;padding:14px;border-radius:999px;border:0;background:#ffa41c;color:#111;font-size:16px;font-weight:800;cursor:pointer}
+      .fg-cart-changeaddr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;background:#f6f8f6;border:1px solid #cfe3d4;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+      .fg-cart-changeaddr button{flex:none;padding:8px 14px;border-radius:999px;border:2px solid #137333;background:#fff;color:#137333;font-weight:800;font-size:13.5px;cursor:pointer}
+
       .modal .m-pay .m-pay-label{font-size:14px;font-weight:700;margin-right:2px}
       .modal .m-pay .pay-chip{
         min-height:42px;padding:9px 16px;border-radius:999px;cursor:pointer;
@@ -2975,7 +2990,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* Shiva 2026-12-25: header wale cart + dil ab menu ke andar */
         '<button type="button" id="cartBtn" aria-label="Open cart">🛒 Cart <span id="cartCount">0</span></button>' +
         '<button type="button" id="wishBtn" aria-label="Open wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> Wishlist <span id="wishCount">0</span></button>' +
-        '<button type="button" id="myOrdersBtn" aria-label="Mere Orders">📦 Mere Orders <span id="myOrdersCount">0</span></button>';
+        '<button type="button" id="myOrdersBtn" aria-label="Mere Orders">📦 Mere Orders <span id="myOrdersCount">0</span></button>' +
+        '<button type="button" id="myAddressBtn" aria-label="My Address">📍 My Address</button>';
       menuPanel.innerHTML = menuHTML;
       function closeMenu(){
         menuPanel.classList.remove("open");
@@ -3587,6 +3603,205 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgCartClose();
         fgOrdersOpen();
       });
+
+      /* ----- My Address (Shiva, 2026-12-25) -----
+         Baki platform jaisa: menu me "My Address", ek se zyada
+         address save, ek default. Cart khule to default address
+         khud bhar jata hai; cart me "Change address" se dusra
+         saved address chuna ja sakta hai. Sab is phone par
+         localStorage ("fg-my-addresses") me rehta hai. */
+      var fgAddresses = [];
+      try { fgAddresses = JSON.parse(localStorage.getItem("fg-my-addresses") || "[]") || []; } catch(e){ fgAddresses = []; }
+      if (!Array.isArray(fgAddresses)) fgAddresses = [];
+      function fgAddressesSave(){
+        try { localStorage.setItem("fg-my-addresses", JSON.stringify(fgAddresses.slice(0, 10))); } catch(e){}
+      }
+      function fgAddrDefault(){
+        var d = null;
+        fgAddresses.forEach(function(a){ if (a.def) d = a; });
+        return d || fgAddresses[0] || null;
+      }
+      function fgAddrLine(a){
+        return "House No. " + a.house + ", Street: " + a.street + ", Village: " + a.village + ", City: " + a.city + " — " + a.pin;
+      }
+      /* purana ek-address wala data (fg-addr-*) pehli baar My
+         Address me le aao, taaki purane graahak ka pata na khoye */
+      if (!fgAddresses.length){
+        try {
+          var oldName = localStorage.getItem("fg-addr-name") || "";
+          var oldHouse = localStorage.getItem("fg-addr-house") || "";
+          if (oldName && oldHouse){
+            fgAddresses.push({
+              id: "a" + Date.now(), def: true,
+              name: oldName,
+              mobile: localStorage.getItem("fg-addr-mobile") || "",
+              pin: localStorage.getItem("fg-addr-pin") || "",
+              house: oldHouse,
+              street: localStorage.getItem("fg-addr-street") || "",
+              village: localStorage.getItem("fg-addr-village") || "",
+              city: localStorage.getItem("fg-addr-city") || ""
+            });
+            fgAddressesSave();
+          }
+        } catch(e){}
+      }
+      var fgAddrBackdrop = null, fgAddrEditId = null, fgAddrPickMode = false;
+      function fgAddrFormHTML(a){
+        a = a || {};
+        return '<div id="fgAddrForm">' +
+          '<label>Your name<input type="text" id="fgAddrName" autocomplete="name" placeholder="Your full name" value="' + escHTML(a.name || "") + '" /></label>' +
+          '<div class="fg-cart-two"><label>Mobile number<input type="tel" id="fgAddrMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" value="' + escHTML(a.mobile || "") + '" /></label>' +
+          '<label>Pincode<input type="text" id="fgAddrPin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" value="' + escHTML(a.pin || "") + '" /></label></div>' +
+          '<label>House number<input type="text" id="fgAddrHouse" placeholder="House / flat number" value="' + escHTML(a.house || "") + '" /></label>' +
+          '<label>Street<input type="text" id="fgAddrStreet" placeholder="Street / gali / road" value="' + escHTML(a.street || "") + '" /></label>' +
+          '<label>Village<input type="text" id="fgAddrVillage" placeholder="Village / gaon / area" value="' + escHTML(a.village || "") + '" /></label>' +
+          '<label>City<input type="text" id="fgAddrCity" placeholder="City / shahar" value="' + escHTML(a.city || "") + '" /></label>' +
+          '<p class="fg-cart-hint" id="fgAddrHint" hidden></p>' +
+          '<button type="button" class="fg-addr-save" id="fgAddrSave">Save address</button>' +
+          '</div>';
+      }
+      function fgAddrRender(){
+        var box = document.getElementById("fgAddrList");
+        if (!box) return;
+        if (fgAddrEditId !== null){
+          var cur = null;
+          fgAddresses.forEach(function(a){ if (a.id === fgAddrEditId) cur = a; });
+          box.innerHTML = fgAddrFormHTML(cur);
+          document.getElementById("fgAddrSave").addEventListener("click", fgAddrSaveForm);
+          return;
+        }
+        if (!fgAddresses.length){
+          box.innerHTML = '<p style="padding:14px 0 2px">Abhi koi address save nahi hai.</p>' +
+            '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
+        } else {
+          box.innerHTML = fgAddresses.map(function(a){
+            return '<div class="fg-addr-card' + (a.def ? ' sel' : '') + '">' +
+              '<b>' + escHTML(a.name) + '</b>' + (a.def ? '<span class="fg-addr-def">Default</span>' : '') +
+              '<p>' + escHTML(fgAddrLine(a)) + '<br>Mobile: ' + escHTML(a.mobile) + '</p>' +
+              '<div class="fg-addr-actions">' +
+              (fgAddrPickMode ? '<button type="button" class="main" data-addr-use="' + a.id + '">Isi address par mangwao</button>' : '') +
+              (!a.def ? '<button type="button" data-addr-default="' + a.id + '">Default banao</button>' : '') +
+              '<button type="button" data-addr-edit="' + a.id + '">Change / Edit</button>' +
+              '<button type="button" data-addr-del="' + a.id + '">Delete</button>' +
+              '</div></div>';
+          }).join("") +
+          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
+        }
+        var add = document.getElementById("fgAddrAdd");
+        if (add) add.addEventListener("click", function(){ fgAddrEditId = ""; fgAddrRender(); });
+        box.querySelectorAll("[data-addr-use]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var a = null;
+            fgAddresses.forEach(function(x){ if (x.id === b.getAttribute("data-addr-use")) a = x; });
+            if (!a) return;
+            fgAddresses.forEach(function(x){ x.def = (x.id === a.id); });
+            fgAddressesSave();
+            fgAddrClose();
+            fgCartFillAddress(a);
+            fgCartOpen();
+            toast("Address badal gaya ✓");
+          });
+        });
+        box.querySelectorAll("[data-addr-default]").forEach(function(b){
+          b.addEventListener("click", function(){
+            fgAddresses.forEach(function(x){ x.def = (x.id === b.getAttribute("data-addr-default")); });
+            fgAddressesSave(); fgAddrRender();
+            toast("Default address ho gaya ✓");
+          });
+        });
+        box.querySelectorAll("[data-addr-edit]").forEach(function(b){
+          b.addEventListener("click", function(){ fgAddrEditId = b.getAttribute("data-addr-edit"); fgAddrRender(); });
+        });
+        box.querySelectorAll("[data-addr-del]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var id = b.getAttribute("data-addr-del");
+            var wasDef = false;
+            fgAddresses.forEach(function(x){ if (x.id === id && x.def) wasDef = true; });
+            fgAddresses = fgAddresses.filter(function(x){ return x.id !== id; });
+            if (wasDef && fgAddresses.length) fgAddresses[0].def = true;
+            fgAddressesSave(); fgAddrRender();
+            toast("Address hat gaya");
+          });
+        });
+      }
+      function fgAddrSaveForm(){
+        var v = {
+          name: document.getElementById("fgAddrName").value.trim(),
+          mobile: document.getElementById("fgAddrMobile").value.replace(/\D/g, ""),
+          pin: document.getElementById("fgAddrPin").value.replace(/\D/g, ""),
+          house: document.getElementById("fgAddrHouse").value.replace(/\s+/g, " ").trim(),
+          street: document.getElementById("fgAddrStreet").value.replace(/\s+/g, " ").trim(),
+          village: document.getElementById("fgAddrVillage").value.replace(/\s+/g, " ").trim(),
+          city: document.getElementById("fgAddrCity").value.replace(/\s+/g, " ").trim()
+        };
+        var hint = document.getElementById("fgAddrHint");
+        if (!v.name || !/^\d{10}$/.test(v.mobile) || !/^\d{6}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
+          hint.textContent = "Pehle naam, 10 digit mobile, 6 digit pincode aur poora address bharo.";
+          hint.hidden = false;
+          return;
+        }
+        if (fgAddrEditId){
+          fgAddresses.forEach(function(a){
+            if (a.id === fgAddrEditId){ a.name=v.name; a.mobile=v.mobile; a.pin=v.pin; a.house=v.house; a.street=v.street; a.village=v.village; a.city=v.city; }
+          });
+        } else {
+          v.id = "a" + Date.now();
+          v.def = !fgAddresses.length;
+          fgAddresses.push(v);
+        }
+        fgAddressesSave();
+        fgAddrEditId = null;
+        fgAddrRender();
+        toast("Address save ho gaya ✓");
+      }
+      function fgAddrOpen(pickMode){
+        fgAddrPickMode = !!pickMode;
+        fgAddrEditId = null;
+        if (!fgAddrBackdrop){
+          fgAddrBackdrop = document.createElement("div");
+          fgAddrBackdrop.className = "fg-cart-backdrop";
+          fgAddrBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="My Address">' +
+            '<button type="button" class="fg-cart-close" id="fgAddrClose" aria-label="Close">✕</button>' +
+            '<h2>📍 My Address</h2><div id="fgAddrList"></div></div>';
+          document.body.appendChild(fgAddrBackdrop);
+          fgAddrBackdrop.addEventListener("click", function(e){
+            if (e.target === fgAddrBackdrop) fgAddrClose();
+          });
+          document.getElementById("fgAddrClose").addEventListener("click", fgAddrClose);
+        }
+        fgAddrRender();
+        fgAddrBackdrop.classList.add("open");
+      }
+      function fgAddrClose(){
+        if (fgAddrBackdrop) fgAddrBackdrop.classList.remove("open");
+      }
+      /* cart ke box me address bharo + upar wali patti dikhao */
+      function fgCartFillAddress(a){
+        if (!a) return;
+        var set = function(id, val){ var el = document.getElementById(id); if (el) el.value = val || ""; };
+        set("fgCartName", a.name); set("fgCartMobile", a.mobile); set("fgCartPin", a.pin);
+        set("fgCartHouse", a.house); set("fgCartStreet", a.street);
+        set("fgCartVillage", a.village); set("fgCartCity", a.city);
+        fgCartAddrBar();
+      }
+      function fgCartAddrBar(){
+        var bar = document.getElementById("fgCartAddrBar");
+        if (!bar) return;
+        var name = (document.getElementById("fgCartName") || {}).value || "";
+        var house = (document.getElementById("fgCartHouse") || {}).value || "";
+        var city = (document.getElementById("fgCartCity") || {}).value || "";
+        var pin = (document.getElementById("fgCartPin") || {}).value || "";
+        if (name && house){
+          bar.style.display = "";
+          bar.querySelector("span").innerHTML = "📍 <b>" + escHTML(name) + "</b> ke address par jayega<br>" +
+            escHTML(house + (city ? ", " + city : "") + (pin ? " — " + pin : ""));
+        } else if (fgAddresses.length){
+          bar.style.display = "";
+          bar.querySelector("span").textContent = "📍 Saved address chuno";
+        } else {
+          bar.style.display = "none";
+        }
+      }
       function fgCartAdd(id, size, colour){
         var it = itemById(id);
         if (!it) return;
@@ -3629,6 +3844,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<button type="button" class="fg-cart-close" id="fgCartClose" aria-label="Close">✕</button>' +
             '<h2>Tumhara Cart</h2><div id="fgCartItems"></div>' +
             '<div class="fg-cart-total"><b>Total</b><b id="fgCartTotal">₹0</b></div>' +
+            '<div class="fg-cart-changeaddr" id="fgCartAddrBar" style="display:none"><span></span><button type="button" id="fgCartChangeAddr">Change address</button></div>' +
             '<div id="fgCartAddr">' +
               '<label>Your name<input type="text" id="fgCartName" autocomplete="name" placeholder="Your full name" /></label>' +
               '<div class="fg-cart-two"><label>Mobile number<input type="tel" id="fgCartMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
@@ -3664,6 +3880,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }
           });
           document.getElementById("fgCartRzp").addEventListener("click", fgCartOrder);
+          document.getElementById("fgCartChangeAddr").addEventListener("click", function(){
+            fgCartClose();
+            fgAddrOpen(true);
+          });
         }
         try {
           document.getElementById("fgCartName").value = localStorage.getItem("fg-addr-name") || "";
@@ -3674,6 +3894,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           document.getElementById("fgCartVillage").value = localStorage.getItem("fg-addr-village") || "";
           document.getElementById("fgCartCity").value = localStorage.getItem("fg-addr-city") || "";
         } catch(e){}
+        /* My Address: default saved address khud bhar jaye */
+        var fgDefAddr = fgAddrDefault();
+        if (fgDefAddr) fgCartFillAddress(fgDefAddr); else fgCartAddrBar();
         document.getElementById("fgCartDone").innerHTML = "";
         fgCartRender();
         fgCartBackdrop.classList.add("open");
@@ -3710,6 +3933,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           localStorage.setItem("fg-addr-village", v.village);
           localStorage.setItem("fg-addr-city", v.city);
         } catch(e){}
+        /* cart me jo address dikh raha hai wahi order me gaya hai;
+           use My Address me default bana kar yaad bhi rakho */
+        var fgSame = null;
+        fgAddresses.forEach(function(a){
+          if (a.mobile === v.mobile && a.house === v.house && a.pin === v.pin) fgSame = a;
+        });
+        if (fgSame){
+          fgSame.name=v.name; fgSame.street=v.street; fgSame.village=v.village; fgSame.city=v.city;
+          fgAddresses.forEach(function(a){ a.def = (a.id === fgSame.id); });
+        } else {
+          fgAddresses.forEach(function(a){ a.def = false; });
+          fgAddresses.unshift({ id:"a" + Date.now(), def:true, name:v.name, mobile:v.mobile, pin:v.pin, house:v.house, street:v.street, village:v.village, city:v.city });
+        }
+        fgAddressesSave();
         var items = fgCart.map(function(c){ return { productId:c.id, qty:c.qty, size:c.size, colour:c.colour }; });
         var total = fgCartTotal();
         var saveCartOrder = function(oid, paymentLabel, rp){
@@ -3801,6 +4038,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       if (fgCartBtn) fgCartBtn.addEventListener("click", function(){ closeMenu(); fgCartOpen(); });
       var fgOrdersBtn = document.getElementById("myOrdersBtn");
       if (fgOrdersBtn) fgOrdersBtn.addEventListener("click", function(){ closeMenu(); fgOrdersOpen(); });
+      var fgAddressBtn = document.getElementById("myAddressBtn");
+      if (fgAddressBtn) fgAddressBtn.addEventListener("click", function(){ closeMenu(); fgAddrOpen(false); });
       fgCartSave();
       fgMyOrdersSave();
 
