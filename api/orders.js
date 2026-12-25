@@ -3,6 +3,8 @@
 // Env: DATABASE_URL (or POSTGRES_URL / NEON_DATABASE_URL) + REELS_ADMIN_CODE.
 // POST /api/orders (no action) = save a new order (customer, no code needed).
 // GET /api/orders?code=... = list all orders (admin code only).
+// POST /api/orders?action=cancel {id:orderId} = customer cancel,
+//   only while status is still "new" (before packed).
 // POST /api/orders?action=status {code,id,status} = update status (admin only).
 // POST /api/orders?action=delete {code,id} = delete an order (admin only).
 // Status: new, packed, shipped, delivered, cancelled.
@@ -149,6 +151,38 @@ module.exports = async (req, res) => {
         [ids]
       );
       send(res, 200, { ok: true, orders: rows });
+      return;
+    }
+
+    // ---- Customer cancel (public, own order id only) ----
+    // Packed hone ke baad cancel nahi: UPDATE sirf tab chalta hai
+    // jab status abhi "new" ho, isliye packed/shipped/delivered
+    // order cancel ki koshish server par hi ruk jati hai. Jawab me
+    // sirf status jata hai, naam/mobile/address kabhi nahi.
+    if (req.method === "POST" && action === "cancel") {
+      const body = await readBody(req);
+      const oid = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
+      if (!oid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+      const rows = await neonQuery(
+        connString,
+        "UPDATE orders SET status = 'cancelled', status_updated_at = now() WHERE order_id = $1 AND status = 'new' RETURNING order_id, status, status_updated_at",
+        [oid]
+      );
+      if (rows[0]) {
+        send(res, 200, { ok: true, order_id: rows[0].order_id, status: rows[0].status, status_updated_at: rows[0].status_updated_at });
+        return;
+      }
+      const cur = await neonQuery(
+        connString,
+        "SELECT status FROM orders WHERE order_id = $1",
+        [oid]
+      );
+      if (!cur[0]) { send(res, 404, { ok: false, error: "not_found" }); return; }
+      if (cur[0].status === "cancelled") {
+        send(res, 200, { ok: true, order_id: oid, status: "cancelled" });
+        return;
+      }
+      send(res, 409, { ok: false, error: "cannot_cancel", status: cur[0].status });
       return;
     }
 

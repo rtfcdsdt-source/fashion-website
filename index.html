@@ -795,6 +795,10 @@
       .fg-track-step.done::after{background:#137333}
       .fg-track-cancel{background:#fdecec;color:#b3261e;font-weight:800;font-size:14px;border-radius:10px;padding:10px 12px;margin:12px 0 4px;text-align:center}
       .fg-track-when{font-size:12.5px;color:var(--ink-soft,#555);margin-top:6px}
+      .fg-cancel-btn{display:block;width:100%;margin-top:12px;padding:12px;border:2px solid #b3261e;border-radius:999px;background:#fff;color:#b3261e;font-weight:800;font-size:15px;cursor:pointer}
+      .fg-cancel-btn[disabled]{opacity:.55;cursor:wait}
+      .fg-cancel-note{font-size:13px;color:var(--ink-soft,#555);margin-top:10px;text-align:center}
+      .fg-refund-note{font-size:13.5px;font-weight:700;color:#7a4a00;background:#fff4d6;border-radius:10px;padding:10px 12px;margin-top:8px;text-align:center}
 .fg-orders-btn{display:inline-block;margin-top:12px;background:#ffa41c;color:#111;font-weight:800;font-size:15.5px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer}
       .modal .m-congrats .fg-orders-btn{align-self:center}
 
@@ -3572,13 +3576,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             /* Tracking line (English): Order placed -> Packed -> Shipped -> Delivered */
       function fgTrackHTML(o){
         var st = o.trackStatus || "new";
-        if (st === "cancelled") return '<div class="fg-track-cancel">Order cancelled</div>' + fgTrackWhen(o);
+        if (st === "cancelled") return '<div class="fg-track-cancel">Order cancelled</div>' + fgTrackWhen(o) + fgRefundHTML(o);
         var steps = [["new","Order placed"],["packed","Packed"],["shipped","Shipped"],["delivered","Delivered"]];
         var idx = 0;
         steps.forEach(function(p,i){ if (p[0] === st) idx = i; });
         return '<div class="fg-track">' + steps.map(function(p,i){
           return '<div class="fg-track-step' + (i <= idx ? ' done' : '') + '">' + p[1] + '</div>';
         }).join("") + '</div>' + fgTrackWhen(o);
+      }
+      function fgRefundHTML(o){
+        if ((o.trackStatus || "") !== "cancelled") return "";
+        if (String(o.payment || "").indexOf("Razorpay") < 0) return "";
+        return '<div class="fg-refund-note">Refund: your payment will be returned to your account. Shiva will send the refund soon.</div>';
+      }
+      function fgCancelHTML(o){
+        var st = o.trackStatus || "new";
+        if (st === "new") return '<button type="button" class="fg-cancel-btn" data-cancel-oid="' + escHTML(o.oid || "") + '">Cancel order</button>';
+        if (st === "packed") return '<div class="fg-cancel-note">Order packed — cannot be cancelled now</div>';
+        if (st === "shipped") return '<div class="fg-cancel-note">Order shipped — cannot be cancelled now</div>';
+        return "";
       }
       function fgTrackWhen(o){
         if (!o.statusUpdatedAt) return "";
@@ -3613,6 +3629,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rows +
             '<div class="fg-order-total"><span>Total · ' + escHTML(o.payment || "") + '</span><b>₹' + Number(o.total || 0).toLocaleString("en-IN") + '</b></div>' +
             '<div style="font-size:12.5px;color:var(--ink-soft,#555);margin-top:4px">Order ID: ' + escHTML(o.oid || "") + '</div>' +
+            fgCancelHTML(o) +
             '</div>';
         }).join("");
       }
@@ -3660,6 +3677,37 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (typeof closeModal === "function") closeModal();
         fgCartClose();
         fgOrdersOpen();
+      });
+
+      /* Cancel order (Shiva, 2026-12-26): packed hone tak hi.
+         Server bhi jaanchta hai — status new na ho to rok deta hai. */
+      document.addEventListener("click", function(e){
+        var b = e.target.closest ? e.target.closest("[data-cancel-oid]") : null;
+        if (!b || b.disabled) return;
+        var oid = b.getAttribute("data-cancel-oid") || "";
+        if (!oid) return;
+        if (!window.confirm("Are you sure you want to cancel this order?")) return;
+        b.disabled = true;
+        b.textContent = "Cancelling...";
+        fetch("/api/orders?action=cancel", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ id:oid }) })
+          .then(function(r){ return r.json().then(function(d){ return { status:r.status, d:d }; }); })
+          .then(function(x){
+            var d = x.d || {};
+            if (d.ok){
+              fgMyOrders.forEach(function(o){ if (o.oid === oid){ o.trackStatus = "cancelled"; o.statusUpdatedAt = d.status_updated_at || new Date().toISOString(); } });
+              fgMyOrdersSave(); fgOrdersRender();
+              return;
+            }
+            if (d.status){
+              fgMyOrders.forEach(function(o){ if (o.oid === oid){ o.trackStatus = d.status; } });
+              fgMyOrdersSave(); fgOrdersRender();
+            } else { b.disabled = false; b.textContent = "Cancel order"; }
+            window.alert(d.error === "not_found" ? "This order was not found." : "This order cannot be cancelled now.");
+          })
+          .catch(function(){
+            b.disabled = false; b.textContent = "Cancel order";
+            window.alert("Could not cancel. Please check your internet and try again.");
+          });
       });
 
       /* ----- My Address (Shiva, 2026-12-25) -----
