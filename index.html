@@ -797,7 +797,6 @@
       .fg-addr-card.sel .fg-addr-radio{border-color:#137333}
       .fg-addr-card.sel .fg-addr-radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#137333}
       .fg-addr-body{flex:1;min-width:0}
-      .fg-addr-confirm{position:sticky;bottom:0;width:100%;margin-top:14px;padding:15px;border-radius:999px;border:0;background:#ffa41c;color:#111;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 -6px 14px rgba(255,255,255,.85)}
       .fg-addr-card b{font-size:15.5px}
       .fg-addr-card p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-soft,#555)}
       .fg-addr-def{display:inline-block;background:#e7f6ec;color:#137333;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:2px}
@@ -3686,7 +3685,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             fgAddrSelectedId = fgSelDef ? fgSelDef.id : fgAddresses[0].id;
           }
           box.innerHTML = '<h3 class="fg-addr-heading">Select your address</h3>' +
-            '<p class="fg-addr-sub">Jo address chahiye, usi dabbe ko dabao, phir neeche Confirm dabao.</p>' +
+            '<p class="fg-addr-sub">Jo address chahiye, usi dabbe ko dabao — wahi pakka ho jayega.</p>' +
             fgAddresses.map(function(a){
             var sel = (a.id === fgAddrSelectedId);
             return '<div class="fg-addr-card' + (sel ? ' sel' : '') + '" data-addr-card="' + a.id + '" role="radio" aria-checked="' + sel + '" tabindex="0">' +
@@ -3698,15 +3697,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<button type="button" data-addr-del="' + a.id + '">Delete</button>' +
               '</div></div></div>';
           }).join("") +
-          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>' +
-          '<button type="button" class="fg-addr-confirm" id="fgAddrConfirm">Confirm — isi address par mangwao</button>';
+          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
         }
         var add = document.getElementById("fgAddrAdd");
         if (add) add.addEventListener("click", function(){ fgAddrEditId = ""; fgAddrRender(); });
         box.querySelectorAll("[data-addr-card]").forEach(function(card){
           var pick = function(){
             fgAddrSelectedId = card.getAttribute("data-addr-card");
-            fgAddrRender();
+            var a = null;
+            fgAddresses.forEach(function(x){ x.def = (x.id === fgAddrSelectedId); if (x.def) a = x; });
+            fgAddressesSave();
+            if (fgAddrPickMode && a){
+              fgAddrClose();
+              fgCartOpen();
+              fgCartFillAddress(a);
+              toast("Address pakka ho gaya ✓");
+            } else {
+              fgAddrRender();
+            }
           };
           card.addEventListener("click", function(e){
             if (e.target.closest && e.target.closest("button")) return;
@@ -3715,23 +3723,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           card.addEventListener("keydown", function(e){
             if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); }
           });
-        });
-        var confirmBtn = document.getElementById("fgAddrConfirm");
-        if (confirmBtn) confirmBtn.addEventListener("click", function(){
-          var a = null;
-          fgAddresses.forEach(function(x){ if (x.id === fgAddrSelectedId) a = x; });
-          if (!a) a = fgAddrDefault();
-          if (!a) return;
-          fgAddresses.forEach(function(x){ x.def = (x.id === a.id); });
-          fgAddressesSave();
-          fgAddrClose();
-          if (fgAddrPickMode){
-            fgCartOpen();
-            fgCartFillAddress(a);
-            toast("Address pakka ho gaya ✓");
-          } else {
-            toast("Address pakka ho gaya ✓");
-          }
         });
         box.querySelectorAll("[data-addr-edit]").forEach(function(b){
           b.addEventListener("click", function(){ fgAddrEditId = b.getAttribute("data-addr-edit"); fgAddrRender(); });
