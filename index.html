@@ -217,6 +217,18 @@
       body.ui-hidden .topbar{
         transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none;
       }
+      /* Shiva 2026-12-25: product khulne par bhi upar wahi header
+         dikhe jaisa shop page par hai (menu, FG, search, D profile).
+         Header modal (z60) ke upar rehta hai, modal header ke neeche
+         se shuru hota hai taaki photo/✕ header se na takraye. */
+      body.product-open .topbar{
+        z-index:65;transform:none;opacity:1;visibility:visible;pointer-events:auto;
+      }
+      body.product-open .modal-backdrop{top:var(--fg-head-h,64px)}
+      body.product-open .modal{
+        height:calc(100dvh - var(--fg-head-h,64px));
+        max-height:calc(100dvh - var(--fg-head-h,64px));
+      }
 
       .brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;white-space:nowrap}
       .brand .mark{
@@ -2966,6 +2978,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       menuPanel.querySelectorAll("[data-menu-board]").forEach(function(el){
         el.addEventListener("click", function(){
           closeMenu();
+          if (document.body.classList.contains("product-open") && typeof closeModal === "function") closeModal();
           setBoard(el.dataset.menuBoard);
           document.getElementById("feed").scrollIntoView({ behavior:"smooth", block:"start" });
         });
@@ -2975,6 +2988,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       });
       document.getElementById("searchGo").addEventListener("click", function(){
         document.getElementById("searchInput").focus();
+      });
+      /* FG logo: product khula ho to band karke shop par wapas */
+      document.querySelector(".brand").addEventListener("click", function(e){
+        if (document.body.classList.contains("product-open") && typeof closeModal === "function"){
+          e.preventDefault(); closeModal(); window.scrollTo(0,0);
+        }
       });
 
       function setBoard(id){
@@ -3430,6 +3449,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       document.getElementById("searchInput").addEventListener("input", function(e){
         state.query = e.target.value.trim();
         render();
+        /* product khula ho aur header se search kare to product band
+           karke results dikhao, warna search peeche chalta rahega */
+        if (document.body.classList.contains("product-open") && typeof closeModal === "function") closeModal();
       });
       document.getElementById("resetBtn").addEventListener("click", function(){
         state.query = "";
@@ -4474,6 +4496,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            catches its clicks no matter how often the viewer's
            contents are re-rendered */
         backdrop.classList.add("open");
+        /* header product ke upar dikhta rahe (Shiva 2026-12-25) */
+        var fgHead = document.querySelector(".topbar");
+        if (fgHead) document.documentElement.style.setProperty("--fg-head-h", fgHead.offsetHeight + "px");
+        document.body.classList.add("product-open");
         /* the shop page's own video pauses while the viewer covers
            it, and resumes when the viewer closes — unless the
            visitor paused it themselves; the one helper decides,
@@ -4567,6 +4593,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            video helper or the state reset does can ever throw
            part-way and leave the viewer stuck open */
         backdrop.classList.remove("open");
+        document.body.classList.remove("product-open");
         backdrop.setAttribute("aria-hidden","true");
         document.body.style.overflow = "";
         try { if (typeof updateShopPePlayback === "function") updateShopPePlayback(); } catch(e){}
