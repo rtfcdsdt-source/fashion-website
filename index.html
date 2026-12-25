@@ -789,13 +789,20 @@
 
       /* My Address (Shiva, 2026-12-25): baki platform jaisa —
          menu me saved address, cart me khud bhar jaye */
-      .fg-addr-card{border:1px solid var(--line,#e5e0d5);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface,#fff)}
-      .fg-addr-card.sel{border-color:#137333;box-shadow:0 0 0 1px #137333}
+      .fg-addr-heading{font-size:21px;font-weight:800;margin:6px 0 2px}
+      .fg-addr-sub{margin:0 0 4px;font-size:13.5px;color:var(--ink-soft,#555)}
+      .fg-addr-card{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line,#e5e0d5);border-radius:14px;padding:14px;margin:12px 0;background:var(--surface,#fff);cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .fg-addr-card.sel{border-color:#137333;box-shadow:0 0 0 1px #137333;background:#f4fbf6}
+      .fg-addr-radio{flex:none;width:24px;height:24px;margin-top:2px;border:2.5px solid var(--ink-soft,#888);border-radius:50%;position:relative}
+      .fg-addr-card.sel .fg-addr-radio{border-color:#137333}
+      .fg-addr-card.sel .fg-addr-radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#137333}
+      .fg-addr-body{flex:1;min-width:0}
+      .fg-addr-confirm{position:sticky;bottom:0;width:100%;margin-top:14px;padding:15px;border-radius:999px;border:0;background:#ffa41c;color:#111;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 -6px 14px rgba(255,255,255,.85)}
       .fg-addr-card b{font-size:15.5px}
       .fg-addr-card p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-soft,#555)}
       .fg-addr-def{display:inline-block;background:#e7f6ec;color:#137333;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:2px}
       .fg-addr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-      .fg-addr-actions button{min-height:38px;padding:7px 15px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:13.5px;font-weight:700}
+      .fg-addr-actions button{min-height:34px;padding:5px 13px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:13.5px;font-weight:700}
       .fg-addr-actions button.main{background:#ffa41c;border-color:#ffa41c;color:#111}
       .fg-addr-add{width:100%;margin-top:12px;padding:13px;border-radius:999px;border:2px dashed var(--ink-soft,#888);background:transparent;font-size:15px;font-weight:800;cursor:pointer;color:var(--ink,#111)}
       .fg-addr-save{width:100%;margin-top:16px;padding:14px;border-radius:999px;border:0;background:#ffa41c;color:#111;font-size:16px;font-weight:800;cursor:pointer}
@@ -3645,7 +3652,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         } catch(e){}
       }
-      var fgAddrBackdrop = null, fgAddrEditId = null, fgAddrPickMode = false;
+      var fgAddrBackdrop = null, fgAddrEditId = null, fgAddrPickMode = false, fgAddrSelectedId = null;
       function fgAddrFormHTML(a){
         a = a || {};
         return '<div id="fgAddrForm">' +
@@ -3674,40 +3681,57 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           box.innerHTML = '<p style="padding:14px 0 2px">Abhi koi address save nahi hai.</p>' +
             '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
         } else {
-          box.innerHTML = fgAddresses.map(function(a){
-            return '<div class="fg-addr-card' + (a.def ? ' sel' : '') + '">' +
-              '<b>' + escHTML(a.name) + '</b>' + (a.def ? '<span class="fg-addr-def">Default</span>' : '') +
+          if (!fgAddresses.some(function(a){ return a.id === fgAddrSelectedId; })){
+            var fgSelDef = fgAddrDefault();
+            fgAddrSelectedId = fgSelDef ? fgSelDef.id : fgAddresses[0].id;
+          }
+          box.innerHTML = '<h3 class="fg-addr-heading">Select your address</h3>' +
+            '<p class="fg-addr-sub">Jo address chahiye, usi dabbe ko dabao, phir neeche Confirm dabao.</p>' +
+            fgAddresses.map(function(a){
+            var sel = (a.id === fgAddrSelectedId);
+            return '<div class="fg-addr-card' + (sel ? ' sel' : '') + '" data-addr-card="' + a.id + '" role="radio" aria-checked="' + sel + '" tabindex="0">' +
+              '<span class="fg-addr-radio" aria-hidden="true"></span>' +
+              '<div class="fg-addr-body"><b>' + escHTML(a.name) + '</b>' + (sel ? '<span class="fg-addr-def">Chuna hua ✓</span>' : '') +
               '<p>' + escHTML(fgAddrLine(a)) + '<br>Mobile: ' + escHTML(a.mobile) + '</p>' +
               '<div class="fg-addr-actions">' +
-              (fgAddrPickMode ? '<button type="button" class="main" data-addr-use="' + a.id + '">Isi address par mangwao</button>' : '') +
-              (!a.def ? '<button type="button" data-addr-default="' + a.id + '">Default banao</button>' : '') +
-              '<button type="button" data-addr-edit="' + a.id + '">Change / Edit</button>' +
+              '<button type="button" data-addr-edit="' + a.id + '">Edit</button>' +
               '<button type="button" data-addr-del="' + a.id + '">Delete</button>' +
-              '</div></div>';
+              '</div></div></div>';
           }).join("") +
-          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
+          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>' +
+          '<button type="button" class="fg-addr-confirm" id="fgAddrConfirm">Confirm — isi address par mangwao</button>';
         }
         var add = document.getElementById("fgAddrAdd");
         if (add) add.addEventListener("click", function(){ fgAddrEditId = ""; fgAddrRender(); });
-        box.querySelectorAll("[data-addr-use]").forEach(function(b){
-          b.addEventListener("click", function(){
-            var a = null;
-            fgAddresses.forEach(function(x){ if (x.id === b.getAttribute("data-addr-use")) a = x; });
-            if (!a) return;
-            fgAddresses.forEach(function(x){ x.def = (x.id === a.id); });
-            fgAddressesSave();
-            fgAddrClose();
-            fgCartFillAddress(a);
-            fgCartOpen();
-            toast("Address badal gaya ✓");
+        box.querySelectorAll("[data-addr-card]").forEach(function(card){
+          var pick = function(){
+            fgAddrSelectedId = card.getAttribute("data-addr-card");
+            fgAddrRender();
+          };
+          card.addEventListener("click", function(e){
+            if (e.target.closest && e.target.closest("button")) return;
+            pick();
+          });
+          card.addEventListener("keydown", function(e){
+            if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); }
           });
         });
-        box.querySelectorAll("[data-addr-default]").forEach(function(b){
-          b.addEventListener("click", function(){
-            fgAddresses.forEach(function(x){ x.def = (x.id === b.getAttribute("data-addr-default")); });
-            fgAddressesSave(); fgAddrRender();
-            toast("Default address ho gaya ✓");
-          });
+        var confirmBtn = document.getElementById("fgAddrConfirm");
+        if (confirmBtn) confirmBtn.addEventListener("click", function(){
+          var a = null;
+          fgAddresses.forEach(function(x){ if (x.id === fgAddrSelectedId) a = x; });
+          if (!a) a = fgAddrDefault();
+          if (!a) return;
+          fgAddresses.forEach(function(x){ x.def = (x.id === a.id); });
+          fgAddressesSave();
+          fgAddrClose();
+          if (fgAddrPickMode){
+            fgCartOpen();
+            fgCartFillAddress(a);
+            toast("Address pakka ho gaya ✓");
+          } else {
+            toast("Address pakka ho gaya ✓");
+          }
         });
         box.querySelectorAll("[data-addr-edit]").forEach(function(b){
           b.addEventListener("click", function(){ fgAddrEditId = b.getAttribute("data-addr-edit"); fgAddrRender(); });
@@ -3719,6 +3743,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             fgAddresses.forEach(function(x){ if (x.id === id && x.def) wasDef = true; });
             fgAddresses = fgAddresses.filter(function(x){ return x.id !== id; });
             if (wasDef && fgAddresses.length) fgAddresses[0].def = true;
+            if (fgAddrSelectedId === id) fgAddrSelectedId = fgAddresses.length ? fgAddresses[0].id : null;
             fgAddressesSave(); fgAddrRender();
             toast("Address hat gaya");
           });
@@ -3750,6 +3775,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgAddresses.push(v);
         }
         fgAddressesSave();
+        fgAddrSelectedId = fgAddrEditId || v.id;
         fgAddrEditId = null;
         fgAddrRender();
         toast("Address save ho gaya ✓");
@@ -3757,6 +3783,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function fgAddrOpen(pickMode){
         fgAddrPickMode = !!pickMode;
         fgAddrEditId = null;
+        var fgOpenDef = fgAddrDefault();
+        fgAddrSelectedId = fgOpenDef ? fgOpenDef.id : null;
         if (!fgAddrBackdrop){
           fgAddrBackdrop = document.createElement("div");
           fgAddrBackdrop.className = "fg-cart-backdrop";
@@ -3778,7 +3806,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       /* cart ke box me address bharo + upar wali patti dikhao */
       function fgCartFillAddress(a){
         if (!a) return;
-        var set = function(id, val){ var el = document.getElementById(id); if (el) el.value = val || ""; };
+        var set = function(id, val){ var el = document.getElementById(id); if (el){ el.value = val || ""; el.setAttribute("value", val || ""); } };
         set("fgCartName", a.name); set("fgCartMobile", a.mobile); set("fgCartPin", a.pin);
         set("fgCartHouse", a.house); set("fgCartStreet", a.street);
         set("fgCartVillage", a.village); set("fgCartCity", a.city);
@@ -3896,7 +3924,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } catch(e){}
         /* My Address: default saved address khud bhar jaye */
         var fgDefAddr = fgAddrDefault();
-        if (fgDefAddr) fgCartFillAddress(fgDefAddr); else fgCartAddrBar();
+        if (fgDefAddr){
+          fgCartFillAddress(fgDefAddr);
+          /* kuch phone par sheet khulte hi browser box khaali kar deta
+             hai (Shiva ke screenshot me patti par address tha, box
+             khaali the) — khulne ke turant baad ek baar phir bhar do,
+             sirf tab jab box sach me khaali ho */
+          setTimeout(function(){
+            var n = document.getElementById("fgCartName");
+            if (n && !n.value && fgCartBackdrop.classList.contains("open")) fgCartFillAddress(fgAddrDefault());
+          }, 350);
+        } else fgCartAddrBar();
         document.getElementById("fgCartDone").innerHTML = "";
         fgCartRender();
         fgCartBackdrop.classList.add("open");
