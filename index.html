@@ -4103,8 +4103,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           } catch(e){}
           var addrValues = function(){
             return {
-              name: nameIn ? nameIn.value.trim() : "",
-              mobile: mobIn ? mobIn.value.replace(/\D/g, "") : "",
+              name: nameIn ? nameIn.value.trim() : (localStorage.getItem("fg-addr-name") || ""),
+              mobile: mobIn ? mobIn.value.replace(/\D/g, "") : (localStorage.getItem("fg-addr-mobile") || ""),
               pin: pinIn ? pinIn.value.replace(/\D/g, "") : "",
               addr: addrIn ? addrIn.value.replace(/\s+/g, " ").trim() : ""
             };
@@ -4282,10 +4282,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (rzpBtn){
             rzpBtn.addEventListener("click", function(){
               var v = addrValues();
-              if (!addrValid(v)){
-                if (addrHint) addrHint.hidden = false;
-                return;
-              }
+              /* Shiva 2026-12-25: product page ka form hata diya — Razorpay apna form kholta hai, yahan rok nahi */
               if (addrHint) addrHint.hidden = true;
               try {
                 localStorage.setItem("fg-addr-name", v.name);
@@ -4533,17 +4530,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<div class="m-cartbtns"><button type="button" class="m-addcart">Add to cart</button><button type="button" class="m-buynow">Buy Now</button></div>' +
               '<div class="m-pay" role="group" aria-label="Choose payment method"><span class="m-pay-label">Payment:</span>' +
               '<button type="button" class="m-rzp">Pay with Razorpay (UPI / Card)</button>' +
-              '<button type="button" class="pay-chip" data-pay="cod" aria-pressed="false">Cash on Delivery</button></div><p class="m-rzp-err" hidden></p>' +
-              '<div class="m-addr">' +
-                '<label>Your name<input type="text" class="addr-name" autocomplete="name" placeholder="Your full name" /></label>' +
-                '<div class="m-addr-row">' +
-                  '<label>Mobile number<input type="tel" class="addr-mobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
-                  '<label>Pincode<input type="text" class="addr-pin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" /></label>' +
-                '</div>' +
-                '<label>Full address<textarea class="addr-full" autocomplete="street-address" rows="2" placeholder="House no, street, area, city"></textarea></label>' +
-                '<p class="m-addr-hint" hidden>First fill your name, mobile and address.</p>' +
-              '</div>' +
-              '<p class="m-buy-note">Order will be confirmed on advance payment.</p><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>') + reviewHTML +
+              '</div><p class="m-rzp-err" hidden></p>' +
+              '<div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
           /* EVERY section: below the review form, fitted right
