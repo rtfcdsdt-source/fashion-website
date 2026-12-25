@@ -132,6 +132,26 @@ module.exports = async (req, res) => {
       []
     );
 
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ", []);
+
+    // ---- Customer tracking (public): sirf diye gaye order id ka
+    // status milta hai, naam/mobile/address kabhi nahi. Order id
+    // graahak ke apne phone (Mere Orders) se aata hai. ----
+    if (req.method === "POST" && action === "track") {
+      const body = await readBody(req);
+      const ids = Array.isArray(body.ids)
+        ? body.ids.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 80)).slice(0, 50)
+        : [];
+      if (!ids.length) { send(res, 200, { ok: true, orders: [] }); return; }
+      const rows = await neonQuery(
+        connString,
+        "SELECT order_id, status, status_updated_at, created_at FROM orders WHERE order_id = ANY($1)",
+        [ids]
+      );
+      send(res, 200, { ok: true, orders: rows });
+      return;
+    }
+
     // ---- Admin login: code (POST body) -> session token ----
     // Galat code par rok lib/admin-auth.js lagata hai.
     if (req.method === "POST" && action === "admin-login") {
@@ -240,7 +260,7 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "SELECT id, order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment, status, created_at FROM orders ORDER BY id DESC",
+        "SELECT id, order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment, status, status_updated_at, created_at FROM orders ORDER BY id DESC",
         []
       );
       send(res, 200, { ok: true, orders: rows });
@@ -262,7 +282,7 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_status" });
         return;
       }
-      await neonQuery(connString, "UPDATE orders SET status = $1 WHERE id = $2", [status, id]);
+      await neonQuery(connString, "UPDATE orders SET status = $1, status_updated_at = now() WHERE id = $2", [status, id]);
       send(res, 200, { ok: true });
       return;
     }

@@ -140,7 +140,7 @@ module.exports = async function (req, res) {
   }
   // Receipt hi Order ID hai — UPI flow jaisa "FG" + timestamp format,
   // taaki payment aur WhatsApp order ek hi ID se match ho sakein.
-  var receipt = "FG" + Date.now();
+  var receipt = "FG" + Date.now() + Math.random().toString(36).slice(2, 8).toUpperCase();
   var ctrl = new AbortController();
   var timer = setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT_MS);
   try {

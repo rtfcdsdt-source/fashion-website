@@ -784,7 +784,18 @@
       .fg-order-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-soft,#555)}
       .fg-order-status{display:inline-block;background:#e7f6ec;color:#137333;font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:999px}
       .fg-order-total{display:flex;justify-content:space-between;padding-top:10px;font-size:15.5px}
-      .fg-orders-btn{display:inline-block;margin-top:12px;background:#ffa41c;color:#111;font-weight:800;font-size:15.5px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer}
+            /* Order tracking (Shiva, 2026-12-26): baki platform jaisi line */
+      .fg-track{display:flex;margin:14px 2px 4px}
+      .fg-track-step{flex:1;text-align:center;position:relative;font-size:11.5px;font-weight:700;color:var(--ink-soft,#888);line-height:1.25;padding:0 2px}
+      .fg-track-step::before{content:"";display:block;width:16px;height:16px;margin:0 auto 5px;border-radius:50%;background:#fff;border:2.5px solid #c9c9c9;position:relative;z-index:1;box-sizing:border-box}
+      .fg-track-step::after{content:"";position:absolute;top:8px;left:-50%;width:100%;height:3px;background:#e0e0e0}
+      .fg-track-step:first-child::after{display:none}
+      .fg-track-step.done{color:#137333}
+      .fg-track-step.done::before{background:#137333;border-color:#137333;box-shadow:inset 0 0 0 3px #fff}
+      .fg-track-step.done::after{background:#137333}
+      .fg-track-cancel{background:#fdecec;color:#b3261e;font-weight:800;font-size:14px;border-radius:10px;padding:10px 12px;margin:12px 0 4px;text-align:center}
+      .fg-track-when{font-size:12.5px;color:var(--ink-soft,#555);margin-top:6px}
+.fg-orders-btn{display:inline-block;margin-top:12px;background:#ffa41c;color:#111;font-weight:800;font-size:15.5px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer}
       .modal .m-congrats .fg-orders-btn{align-self:center}
 
       /* My Address (Shiva, 2026-12-25): baki platform jaisa —
@@ -3547,7 +3558,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           items: items,
           total: total,
           payment: paymentLabel === "COD" ? "Cash on Delivery" : "Razorpay (UPI / Card)",
-          status: "Order ho gaya ✓",
+          status: "Order placed",
+          trackStatus: "new",
           time: Date.now()
         };
         var found = -1;
@@ -3557,6 +3569,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgMyOrdersSave();
       }
       var fgOrdersBackdrop = null;
+            /* Tracking line (English): Order placed -> Packed -> Shipped -> Delivered */
+      function fgTrackHTML(o){
+        var st = o.trackStatus || "new";
+        if (st === "cancelled") return '<div class="fg-track-cancel">Order cancelled</div>' + fgTrackWhen(o);
+        var steps = [["new","Order placed"],["packed","Packed"],["shipped","Shipped"],["delivered","Delivered"]];
+        var idx = 0;
+        steps.forEach(function(p,i){ if (p[0] === st) idx = i; });
+        return '<div class="fg-track">' + steps.map(function(p,i){
+          return '<div class="fg-track-step' + (i <= idx ? ' done' : '') + '">' + p[1] + '</div>';
+        }).join("") + '</div>' + fgTrackWhen(o);
+      }
+      function fgTrackWhen(o){
+        if (!o.statusUpdatedAt) return "";
+        var w = "";
+        try { w = new Date(o.statusUpdatedAt).toLocaleString("en-IN", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } catch(e){}
+        return w ? '<div class="fg-track-when">Updated: ' + escHTML(w) + '</div>' : "";
+      }
+      function fgTrackLabel(o){
+        var m = { "new":"Order placed", "packed":"Packed", "shipped":"Shipped", "delivered":"Delivered", "cancelled":"Order cancelled" };
+        return m[o.trackStatus || "new"] || "Order placed";
+      }
       function fgOrdersRender(){
         var box = document.getElementById("fgOrdersList");
         if (!box) return;
@@ -3575,7 +3608,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               ' · ' + (c.qty || 1) + ' piece<br>₹' + Number(c.price || 0).toLocaleString("en-IN") + '</span></div></div>';
           }).join("");
           return '<div class="fg-order-card">' +
-            '<div class="fg-order-head"><span>' + when + '</span><span class="fg-order-status">' + escHTML(o.status || "Order ho gaya ✓") + '</span></div>' +
+            '<div class="fg-order-head"><span>' + when + '</span><span class="fg-order-status">' + escHTML(fgTrackLabel(o)) + '</span></div>' +
+            fgTrackHTML(o) +
             rows +
             '<div class="fg-order-total"><span>Kul paisa · ' + escHTML(o.payment || "") + '</span><b>₹' + Number(o.total || 0).toLocaleString("en-IN") + '</b></div>' +
             '<div style="font-size:12.5px;color:var(--ink-soft,#555);margin-top:4px">Order ID: ' + escHTML(o.oid || "") + '</div>' +
@@ -3599,6 +3633,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         fgOrdersRender();
         fgOrdersBackdrop.classList.add("open");
+        /* Server se asal status lao (Shiva dashboard se badalta hai) */
+        var ids = fgMyOrders.map(function(o){ return o.oid; }).filter(Boolean).slice(0, 50);
+        if (ids.length){
+          fetch("/api/orders?action=track", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ ids:ids }) })
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+              if (!d || !d.ok || !Array.isArray(d.orders)) return;
+              var changed = false;
+              d.orders.forEach(function(sv){
+                fgMyOrders.forEach(function(o){
+                  if (o.oid === sv.order_id && (o.trackStatus !== sv.status || o.statusUpdatedAt !== sv.status_updated_at)){
+                    o.trackStatus = sv.status; o.statusUpdatedAt = sv.status_updated_at || null; changed = true;
+                  }
+                });
+              });
+              if (changed){ fgMyOrdersSave(); fgOrdersRender(); }
+            }).catch(function(){});
+        }
       }
       /* Congratulations ke "Mere Orders me dekho" button: product
          band karke seedha orders sheet kholo */
@@ -3994,7 +4046,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.<br><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>';
         };
         if (fgCartPay === "cod"){
-          var codId = "FG" + Date.now();
+          var codId = "FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase();
           saveCartOrder(codId, "COD");
           done(codId, "COD");
           return;
@@ -4537,7 +4589,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                    the UPI link (tr) and the panel's WhatsApp message
                    so the seller can match payment to order. */
                 e.preventDefault();
-                var orderId = "FG" + Date.now();
+                var orderId = "FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase();
                 lastOrderId = orderId;
                 if (upiPanel) upiPanel.hidden = false;
                 saveOrder(orderId, "Advance");
@@ -4562,7 +4614,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               }
               /* COD: order site par hi save hota hai, Congratulations panel dikhta hai */
               e.preventDefault();
-              var codOrderId = "FG" + Date.now();
+              var codOrderId = "FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase();
               lastOrderId = codOrderId;
               saveOrder(codOrderId, "COD");
               showCongrats(codOrderId, "COD");
@@ -4580,7 +4632,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 localStorage.setItem("fg-addr-addr", addrIn ? addrIn.value.trim() : v.addr);
               } catch(err){}
               if (selPay === "cod"){
-                var codOrderId = "FG" + Date.now();
+                var codOrderId = "FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase();
                 lastOrderId = codOrderId;
                 saveOrder(codOrderId, "COD");
                 showCongrats(codOrderId, "COD");
