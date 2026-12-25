@@ -776,6 +776,14 @@
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
       .fg-cart-hint{font-size:13px;font-weight:600;color:#E7000C;margin:10px 0 0}
       .fg-cart-done{text-align:center;padding:18px 0 6px;font-size:16px;line-height:1.55}
+      /* Mere Orders (Shiva, 2026-12-25): baki platform jaisa —
+         order ke baad graahak ka order usi phone par dikhe */
+      .fg-order-card{border:1px solid var(--line,#e5e0d5);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface,#fff)}
+      .fg-order-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-soft,#555)}
+      .fg-order-status{display:inline-block;background:#e7f6ec;color:#137333;font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:999px}
+      .fg-order-total{display:flex;justify-content:space-between;padding-top:10px;font-size:15.5px}
+      .fg-orders-btn{display:inline-block;margin-top:12px;background:#ffa41c;color:#111;font-weight:800;font-size:15.5px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer}
+      .modal .m-congrats .fg-orders-btn{align-self:center}
 
       .modal .m-pay .m-pay-label{font-size:14px;font-weight:700;margin-right:2px}
       .modal .m-pay .pay-chip{
@@ -2964,7 +2972,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         '<div class="sep"></div>' +
         /* Shiva 2026-12-25: header wale cart + dil ab menu ke andar */
         '<button type="button" id="cartBtn" aria-label="Open cart">🛒 Cart <span id="cartCount">0</span></button>' +
-        '<button type="button" id="wishBtn" aria-label="Open wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> Wishlist <span id="wishCount">0</span></button>';
+        '<button type="button" id="wishBtn" aria-label="Open wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> Wishlist <span id="wishCount">0</span></button>' +
+        '<button type="button" id="myOrdersBtn" aria-label="Mere Orders">📦 Mere Orders <span id="myOrdersCount">0</span></button>';
       menuPanel.innerHTML = menuHTML;
       function closeMenu(){
         menuPanel.classList.remove("open");
@@ -3493,6 +3502,89 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgCart.forEach(function(c){ t += c.price * c.qty; });
         return t;
       }
+      /* ----- Mere Orders (Shiva, 2026-12-25) -----
+         Baki platform (Amazon/Meesho) jaisa: order pura hone par
+         order is phone par localStorage me yaad rehta hai aur menu
+         ke "Mere Orders" me dikhta hai. Shiva ka admin orders
+         dashboard (/api/orders) jaisa tha waisa hi hai — ye sirf
+         graahak ke apne phone ke liye hai. */
+      var fgMyOrders = [];
+      try { fgMyOrders = JSON.parse(localStorage.getItem("fg-my-orders") || "[]") || []; } catch(e){ fgMyOrders = []; }
+      if (!Array.isArray(fgMyOrders)) fgMyOrders = [];
+      function fgMyOrdersSave(){
+        try { localStorage.setItem("fg-my-orders", JSON.stringify(fgMyOrders.slice(0, 50))); } catch(e){}
+        var el = document.getElementById("myOrdersCount");
+        if (el) el.textContent = fgMyOrders.length;
+      }
+      function fgMyOrderAdd(oid, items, total, paymentLabel){
+        if (!oid || !items || !items.length) return;
+        var order = {
+          oid: oid,
+          items: items,
+          total: total,
+          payment: paymentLabel === "COD" ? "Cash on Delivery" : "Razorpay (UPI / Card)",
+          status: "Order ho gaya ✓",
+          time: Date.now()
+        };
+        var found = -1;
+        fgMyOrders.forEach(function(o, i){ if (o.oid === oid) found = i; });
+        if (found >= 0) fgMyOrders[found] = order;
+        else fgMyOrders.unshift(order);
+        fgMyOrdersSave();
+      }
+      var fgOrdersBackdrop = null;
+      function fgOrdersRender(){
+        var box = document.getElementById("fgOrdersList");
+        if (!box) return;
+        if (!fgMyOrders.length){
+          box.innerHTML = '<p style="padding:14px 0">Abhi koi order nahi hai.</p>';
+          return;
+        }
+        box.innerHTML = fgMyOrders.map(function(o){
+          var when = "";
+          try { when = new Date(o.time).toLocaleString("en-IN", { day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit" }); } catch(e){}
+          var rows = (o.items || []).map(function(c){
+            return '<div class="fg-cart-row">' +
+              (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+              '<div class="fg-cart-info"><b>' + escHTML(c.name || "") + '</b>' +
+              '<span>Size: ' + escHTML(c.size || "") + (c.colour ? ' · Colour: ' + escHTML(c.colour) : '') +
+              ' · ' + (c.qty || 1) + ' piece<br>₹' + Number(c.price || 0).toLocaleString("en-IN") + '</span></div></div>';
+          }).join("");
+          return '<div class="fg-order-card">' +
+            '<div class="fg-order-head"><span>' + when + '</span><span class="fg-order-status">' + escHTML(o.status || "Order ho gaya ✓") + '</span></div>' +
+            rows +
+            '<div class="fg-order-total"><span>Kul paisa · ' + escHTML(o.payment || "") + '</span><b>₹' + Number(o.total || 0).toLocaleString("en-IN") + '</b></div>' +
+            '<div style="font-size:12.5px;color:var(--ink-soft,#555);margin-top:4px">Order ID: ' + escHTML(o.oid || "") + '</div>' +
+            '</div>';
+        }).join("");
+      }
+      function fgOrdersOpen(){
+        if (!fgOrdersBackdrop){
+          fgOrdersBackdrop = document.createElement("div");
+          fgOrdersBackdrop.className = "fg-cart-backdrop";
+          fgOrdersBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="Mere Orders">' +
+            '<button type="button" class="fg-cart-close" id="fgOrdersClose" aria-label="Close">✕</button>' +
+            '<h2>📦 Mere Orders</h2><div id="fgOrdersList"></div></div>';
+          document.body.appendChild(fgOrdersBackdrop);
+          fgOrdersBackdrop.addEventListener("click", function(e){
+            if (e.target === fgOrdersBackdrop) fgOrdersBackdrop.classList.remove("open");
+          });
+          document.getElementById("fgOrdersClose").addEventListener("click", function(){
+            fgOrdersBackdrop.classList.remove("open");
+          });
+        }
+        fgOrdersRender();
+        fgOrdersBackdrop.classList.add("open");
+      }
+      /* Congratulations ke "Mere Orders me dekho" button: product
+         band karke seedha orders sheet kholo */
+      document.addEventListener("click", function(e){
+        var b = e.target.closest ? e.target.closest(".fg-orders-btn") : null;
+        if (!b) return;
+        if (typeof closeModal === "function") closeModal();
+        fgCartClose();
+        fgOrdersOpen();
+      });
       function fgCartAdd(id, size, colour){
         var it = itemById(id);
         if (!it) return;
@@ -3609,16 +3701,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (rp){ body.razorpay_order_id = rp.razorpay_order_id; body.razorpay_payment_id = rp.razorpay_payment_id; body.razorpay_signature = rp.razorpay_signature; }
           fetch("/api/orders", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), keepalive:true }).catch(function(){});
         };
-        var done = function(oid){
+        var cartSnapshot = fgCart.map(function(c){
+          return { name:c.name, price:c.price, size:c.size, colour:c.colour, qty:c.qty, img:c.img || "" };
+        });
+        var done = function(oid, paymentLabel){
+          fgMyOrderAdd(oid, cartSnapshot, total, paymentLabel);
           fgCart = [];
           fgCartSave();
           fgCartRender();
-          document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.</div>';
+          document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.<br><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>';
         };
         if (fgCartPay === "cod"){
           var codId = "FG" + Date.now();
           saveCartOrder(codId, "COD");
-          done(codId);
+          done(codId, "COD");
           return;
         }
         var rzpBtn = document.getElementById("fgCartRzp");
@@ -3653,7 +3749,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                       resetBtn();
                       if (!vout || !vout.ok){ hint.textContent = "Payment not verified — try again."; hint.hidden = false; return; }
                       saveCartOrder(d.receipt, "Advance", resp);
-                      done(d.receipt);
+                      done(d.receipt, "Advance");
                     }).catch(function(){ resetBtn(); hint.textContent = "Payment not verified — try again."; hint.hidden = false; });
                 }
               });
@@ -3682,7 +3778,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       });
       var fgCartBtn = document.getElementById("cartBtn");
       if (fgCartBtn) fgCartBtn.addEventListener("click", function(){ closeMenu(); fgCartOpen(); });
+      var fgOrdersBtn = document.getElementById("myOrdersBtn");
+      if (fgOrdersBtn) fgOrdersBtn.addEventListener("click", function(){ closeMenu(); fgOrdersOpen(); });
       fgCartSave();
+      fgMyOrdersSave();
 
       function wireModalSection(sec){
         var mPhoto = sec.querySelector(".m-photo");
@@ -3950,7 +4049,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             document.removeEventListener("visibilitychange", onCgVisibility);
             window.removeEventListener("focus", onCgFocus);
           };
-          var showCongrats = function(oid){
+          var showCongrats = function(oid, paymentLabel){
+            /* Mere Orders: ye order is phone par bhi yaad rahe */
+            try {
+              var pIt = itemById(secId);
+              fgMyOrderAdd(oid, [{
+                name: secName || (titleEl ? titleEl.textContent : ""),
+                price: secPrice, size: selSize, colour: selColour || "",
+                qty: 1, img: (pIt && pIt.img) || ""
+              }], secPrice, paymentLabel || "COD");
+            } catch(e){}
             if (!congrats) return;
             var cName = congrats.querySelector(".cg-name");
             var cSize = congrats.querySelector(".cg-size");
@@ -3979,7 +4087,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              opens WhatsApp exactly as before; the same tap also
              shows the Congratulations panel with that order's ID */
           if (upiConfirm){
-            upiConfirm.addEventListener("click", function(){ saveOrder(lastOrderId, "Advance", true); showCongrats(lastOrderId); });
+            upiConfirm.addEventListener("click", function(){ saveOrder(lastOrderId, "Advance", true); showCongrats(lastOrderId, "Advance"); });
           }
           var addrBox = sec.querySelector(".m-addr");
           var nameIn = addrBox ? addrBox.querySelector(".addr-name") : null;
@@ -4168,7 +4276,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               var codOrderId = "FG" + Date.now();
               lastOrderId = codOrderId;
               saveOrder(codOrderId, "COD");
-              showCongrats(codOrderId);
+              showCongrats(codOrderId, "COD");
             });
           }
           if (rzpBtn){
@@ -4189,7 +4297,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 var codOrderId = "FG" + Date.now();
                 lastOrderId = codOrderId;
                 saveOrder(codOrderId, "COD");
-                showCongrats(codOrderId);
+                showCongrats(codOrderId, "COD");
                 return;
               }
               var title = titleEl ? titleEl.textContent : "";
@@ -4251,8 +4359,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                           return;
                         }
                         lastOrderId = receipt;
-                        if (upiPanel) upiPanel.hidden = false;
                         saveOrder(receipt, "Advance");
+                        showCongrats(receipt, "Advance");
                       }).catch(function(){
                         resetBtn();
                         showErr("Payment not verified — try with the UPI button.");
@@ -4435,7 +4543,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 '<label>Full address<textarea class="addr-full" autocomplete="street-address" rows="2" placeholder="House no, street, area, city"></textarea></label>' +
                 '<p class="m-addr-hint" hidden>First fill your name, mobile and address.</p>' +
               '</div>' +
-              '<p class="m-buy-note">Order will be confirmed on advance payment.</p><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p></div>') + reviewHTML +
+              '<p class="m-buy-note">Order will be confirmed on advance payment.</p><div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
           /* EVERY section: below the review form, fitted right
