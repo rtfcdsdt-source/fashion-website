@@ -58,7 +58,7 @@
   <p class="sub muted">Only you can see this — opens with admin code. Customer orders will appear here.</p>
 
   <div class="card" id="loginCard">
-    <h2>Admin code daalo</h2>
+    <h2>Enter admin code</h2>
     <p class="muted">Same code used for shared reels.</p>
     <div class="row">
       <input type="password" id="codeInput" placeholder="Admin code" autocomplete="off">
@@ -75,7 +75,7 @@
     </div>
     <div class="row" style="margin-bottom:12px">
       <button class="ghost small" id="refreshBtn">↻ Refresh</button>
-      <button class="ghost small" id="logoutBtn">Code badlo</button>
+      <button class="ghost small" id="logoutBtn">Change code</button>
       <a href="/" style="margin-left:auto;font-size:14px">← Back to Shop</a>
     </div>
     <div id="list"></div>
@@ -164,7 +164,7 @@
           return '<option value="' + s + '"' + (o.status === s ? " selected" : "") + '>' + s + '</option>';
         }).join("") +
         '</select>' +
-        '<button class="small saveBtn">Status badlo</button>' +
+        '<button class="small saveBtn">Change status</button>' +
         '<button class="small ghost delBtn">Delete</button>' +
         '</div></div>';
     }).join("");

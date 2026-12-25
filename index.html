@@ -778,7 +778,7 @@
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
       .fg-cart-hint{font-size:13px;font-weight:600;color:#E7000C;margin:10px 0 0}
       .fg-cart-done{text-align:center;padding:18px 0 6px;font-size:16px;line-height:1.55}
-      /* Mere Orders (Shiva, 2026-12-25): baki platform jaisa —
+      /* My Orders (Shiva, 2026-12-25): baki platform jaisa —
          order ke baad graahak ka order usi phone par dikhe */
       .fg-order-card{border:1px solid var(--line,#e5e0d5);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface,#fff)}
       .fg-order-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-soft,#555)}
@@ -3007,7 +3007,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* Shiva 2026-12-25: header wale cart + dil ab menu ke andar */
         '<button type="button" id="cartBtn" aria-label="Open cart">🛒 Cart <span id="cartCount">0</span></button>' +
         '<button type="button" id="wishBtn" aria-label="Open wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> Wishlist <span id="wishCount">0</span></button>' +
-        '<button type="button" id="myOrdersBtn" aria-label="Mere Orders">📦 Mere Orders <span id="myOrdersCount">0</span></button>' +
+        '<button type="button" id="myOrdersBtn" aria-label="My Orders">📦 My Orders <span id="myOrdersCount">0</span></button>' +
         '<button type="button" id="myAddressBtn" aria-label="My Address">📍 My Address</button>';
       menuPanel.innerHTML = menuHTML;
       function closeMenu(){
@@ -3537,10 +3537,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgCart.forEach(function(c){ t += c.price * c.qty; });
         return t;
       }
-      /* ----- Mere Orders (Shiva, 2026-12-25) -----
+      /* ----- My Orders (Shiva, 2026-12-25) -----
          Baki platform (Amazon/Meesho) jaisa: order pura hone par
          order is phone par localStorage me yaad rehta hai aur menu
-         ke "Mere Orders" me dikhta hai. Shiva ka admin orders
+         ke "My Orders" me dikhta hai. Shiva ka admin orders
          dashboard (/api/orders) jaisa tha waisa hi hai — ye sirf
          graahak ke apne phone ke liye hai. */
       var fgMyOrders = [];
@@ -3594,7 +3594,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var box = document.getElementById("fgOrdersList");
         if (!box) return;
         if (!fgMyOrders.length){
-          box.innerHTML = '<p style="padding:14px 0">Abhi koi order nahi hai.</p>';
+          box.innerHTML = '<p style="padding:14px 0">No orders yet.</p>';
           return;
         }
         box.innerHTML = fgMyOrders.map(function(o){
@@ -3611,7 +3611,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<div class="fg-order-head"><span>' + when + '</span><span class="fg-order-status">' + escHTML(fgTrackLabel(o)) + '</span></div>' +
             fgTrackHTML(o) +
             rows +
-            '<div class="fg-order-total"><span>Kul paisa · ' + escHTML(o.payment || "") + '</span><b>₹' + Number(o.total || 0).toLocaleString("en-IN") + '</b></div>' +
+            '<div class="fg-order-total"><span>Total · ' + escHTML(o.payment || "") + '</span><b>₹' + Number(o.total || 0).toLocaleString("en-IN") + '</b></div>' +
             '<div style="font-size:12.5px;color:var(--ink-soft,#555);margin-top:4px">Order ID: ' + escHTML(o.oid || "") + '</div>' +
             '</div>';
         }).join("");
@@ -3620,9 +3620,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!fgOrdersBackdrop){
           fgOrdersBackdrop = document.createElement("div");
           fgOrdersBackdrop.className = "fg-cart-backdrop";
-          fgOrdersBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="Mere Orders">' +
+          fgOrdersBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="My Orders">' +
             '<button type="button" class="fg-cart-close" id="fgOrdersClose" aria-label="Close">✕</button>' +
-            '<h2>📦 Mere Orders</h2><div id="fgOrdersList"></div></div>';
+            '<h2>📦 My Orders</h2><div id="fgOrdersList"></div></div>';
           document.body.appendChild(fgOrdersBackdrop);
           fgOrdersBackdrop.addEventListener("click", function(e){
             if (e.target === fgOrdersBackdrop) fgOrdersBackdrop.classList.remove("open");
@@ -3652,7 +3652,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             }).catch(function(){});
         }
       }
-      /* Congratulations ke "Mere Orders me dekho" button: product
+      /* Congratulations ke "View in My Orders" button: product
          band karke seedha orders sheet kholo */
       document.addEventListener("click", function(e){
         var b = e.target.closest ? e.target.closest(".fg-orders-btn") : null;
@@ -3711,9 +3711,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           '<div class="fg-cart-two"><label>Mobile number<input type="tel" id="fgAddrMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" value="' + escHTML(a.mobile || "") + '" /></label>' +
           '<label>Pincode<input type="text" id="fgAddrPin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" value="' + escHTML(a.pin || "") + '" /></label></div>' +
           '<label>House number<input type="text" id="fgAddrHouse" placeholder="House / flat number" value="' + escHTML(a.house || "") + '" /></label>' +
-          '<label>Street<input type="text" id="fgAddrStreet" placeholder="Street / gali / road" value="' + escHTML(a.street || "") + '" /></label>' +
-          '<label>Village<input type="text" id="fgAddrVillage" placeholder="Village / gaon / area" value="' + escHTML(a.village || "") + '" /></label>' +
-          '<label>City<input type="text" id="fgAddrCity" placeholder="City / shahar" value="' + escHTML(a.city || "") + '" /></label>' +
+          '<label>Street<input type="text" id="fgAddrStreet" placeholder="Street / road" value="' + escHTML(a.street || "") + '" /></label>' +
+          '<label>Village<input type="text" id="fgAddrVillage" placeholder="Village / area" value="' + escHTML(a.village || "") + '" /></label>' +
+          '<label>City<input type="text" id="fgAddrCity" placeholder="City" value="' + escHTML(a.city || "") + '" /></label>' +
           '<p class="fg-cart-hint" id="fgAddrHint" hidden></p>' +
           '<button type="button" class="fg-addr-save" id="fgAddrSave">Save address</button>' +
           '</div>';
@@ -3729,27 +3729,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           return;
         }
         if (!fgAddresses.length){
-          box.innerHTML = '<p style="padding:14px 0 2px">Abhi koi address save nahi hai.</p>' +
-            '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
+          box.innerHTML = '<p style="padding:14px 0 2px">No saved address yet.</p>' +
+            '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Add new address</button>';
         } else {
           if (!fgAddresses.some(function(a){ return a.id === fgAddrSelectedId; })){
             var fgSelDef = fgAddrDefault();
             fgAddrSelectedId = fgSelDef ? fgSelDef.id : fgAddresses[0].id;
           }
           box.innerHTML = '<h3 class="fg-addr-heading">Select your address</h3>' +
-            '<p class="fg-addr-sub">Jo address chahiye, usi dabbe ko dabao — wahi pakka ho jayega.</p>' +
+            '<p class="fg-addr-sub">Tap the address you want — it will be selected.</p>' +
             fgAddresses.map(function(a){
             var sel = (a.id === fgAddrSelectedId);
             return '<div class="fg-addr-card' + (sel ? ' sel' : '') + '" data-addr-card="' + a.id + '" role="radio" aria-checked="' + sel + '" tabindex="0">' +
               '<span class="fg-addr-radio" aria-hidden="true"></span>' +
-              '<div class="fg-addr-body"><b>' + escHTML(a.name) + '</b>' + (sel ? '<span class="fg-addr-def">Chuna hua ✓</span>' : '') +
+              '<div class="fg-addr-body"><b>' + escHTML(a.name) + '</b>' + (sel ? '<span class="fg-addr-def">Selected ✓</span>' : '') +
               '<p>' + escHTML(fgAddrLine(a)) + '<br>Mobile: ' + escHTML(a.mobile) + '</p>' +
               '<div class="fg-addr-actions">' +
               '<button type="button" data-addr-edit="' + a.id + '">Edit</button>' +
               '<button type="button" data-addr-del="' + a.id + '">Delete</button>' +
               '</div></div></div>';
           }).join("") +
-          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Naya address jodo</button>';
+          '<button type="button" class="fg-addr-add" id="fgAddrAdd">+ Add new address</button>';
         }
         var add = document.getElementById("fgAddrAdd");
         if (add) add.addEventListener("click", function(){ fgAddrEditId = ""; fgAddrRender(); });
@@ -3763,7 +3763,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               fgAddrClose();
               fgCartOpen();
               fgCartFillAddress(a);
-              toast("Address pakka ho gaya ✓");
+              toast("Address selected ✓");
             } else {
               fgAddrRender();
             }
@@ -3788,7 +3788,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (wasDef && fgAddresses.length) fgAddresses[0].def = true;
             if (fgAddrSelectedId === id) fgAddrSelectedId = fgAddresses.length ? fgAddresses[0].id : null;
             fgAddressesSave(); fgAddrRender();
-            toast("Address hat gaya");
+            toast("Address deleted");
           });
         });
       }
@@ -3804,7 +3804,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         };
         var hint = document.getElementById("fgAddrHint");
         if (!v.name || !/^\d{10}$/.test(v.mobile) || !/^\d{6}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
-          hint.textContent = "Pehle naam, 10 digit mobile, 6 digit pincode aur poora address bharo.";
+          hint.textContent = "Please fill your name, 10-digit mobile, 6-digit pincode and full address.";
           hint.hidden = false;
           return;
         }
@@ -3821,7 +3821,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgAddrSelectedId = fgAddrEditId || v.id;
         fgAddrEditId = null;
         fgAddrRender();
-        toast("Address save ho gaya ✓");
+        toast("Address saved ✓");
       }
       function fgAddrOpen(pickMode){
         fgAddrPickMode = !!pickMode;
@@ -3864,11 +3864,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var pin = (document.getElementById("fgCartPin") || {}).value || "";
         if (name && house){
           bar.style.display = "";
-          bar.querySelector("span").innerHTML = "📍 <b>" + escHTML(name) + "</b> ke address par jayega<br>" +
+          bar.querySelector("span").innerHTML = "📍 Deliver to <b>" + escHTML(name) + "</b>'s address<br>" +
             escHTML(house + (city ? ", " + city : "") + (pin ? " — " + pin : ""));
         } else if (fgAddresses.length){
           bar.style.display = "";
-          bar.querySelector("span").textContent = "📍 Saved address chuno";
+          bar.querySelector("span").textContent = "📍 Select a saved address";
         } else {
           bar.style.display = "none";
         }
@@ -3882,21 +3882,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (found) found.qty = Math.min(found.qty + 1, 10);
         else fgCart.push({ key:key, id:id, name:it.title, price:Number(it.price) || 700, size:size, colour:colour, qty:1, img:it.img || "" });
         fgCartSave();
-        toast("Cart me dal gaya ✓");
+        toast("Added to cart ✓");
       }
       var fgCartBackdrop = null, fgCartPay = "advance";
       function fgCartRender(){
         var box = document.getElementById("fgCartItems");
         if (!box) return;
         if (!fgCart.length){
-          box.innerHTML = '<p style="padding:14px 0">Cart khaali hai. Kisi product par peela Add to cart dabao.</p>';
+          box.innerHTML = '<p style="padding:14px 0">Your cart is empty. Tap Add to cart on a product.</p>';
         } else {
           box.innerHTML = fgCart.map(function(c, i){
             return '<div class="fg-cart-row">' +
               (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
               '<div class="fg-cart-info"><b>' + escHTML(c.name) + '</b>' +
               '<span>Size: ' + escHTML(c.size) + (c.colour ? ' · Colour: ' + escHTML(c.colour) : '') + '<br>₹' + Number(c.price).toLocaleString("en-IN") + '</span></div>' +
-              '<div class="fg-cart-qty"><button type="button" data-cart-minus="' + i + '" aria-label="Kam karo">−</button><b>' + c.qty + '</b><button type="button" data-cart-plus="' + i + '" aria-label="Zyada karo">+</button></div>' +
+              '<div class="fg-cart-qty"><button type="button" data-cart-minus="' + i + '" aria-label="Decrease quantity">−</button><b>' + c.qty + '</b><button type="button" data-cart-plus="' + i + '" aria-label="Increase quantity">+</button></div>' +
               '</div>';
           }).join("");
         }
@@ -3911,9 +3911,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!fgCartBackdrop){
           fgCartBackdrop = document.createElement("div");
           fgCartBackdrop.className = "fg-cart-backdrop";
-          fgCartBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="Tumhara Cart">' +
+          fgCartBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="Your Cart">' +
             '<button type="button" class="fg-cart-close" id="fgCartClose" aria-label="Close">✕</button>' +
-            '<h2>Tumhara Cart</h2><div id="fgCartItems"></div>' +
+            '<h2>Your Cart</h2><div id="fgCartItems"></div>' +
             '<div class="fg-cart-total"><b>Total</b><b id="fgCartTotal">₹0</b></div>' +
             '<div class="fg-cart-changeaddr" id="fgCartAddrBar" style="display:none"><span></span><button type="button" id="fgCartChangeAddr">Change address</button></div>' +
             '<div id="fgCartAddr">' +
@@ -3921,9 +3921,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<div class="fg-cart-two"><label>Mobile number<input type="tel" id="fgCartMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
               '<label>Pincode<input type="text" id="fgCartPin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" /></label></div>' +
               '<label>House number<input type="text" id="fgCartHouse" autocomplete="address-line1" placeholder="House / flat number" /></label>' +
-              '<label>Street<input type="text" id="fgCartStreet" autocomplete="address-line2" placeholder="Street / gali / road" /></label>' +
-              '<label>Village<input type="text" id="fgCartVillage" autocomplete="address-level3" placeholder="Village / gaon / area" /></label>' +
-              '<label>City<input type="text" id="fgCartCity" autocomplete="address-level2" placeholder="City / shahar" /></label>' +
+              '<label>Street<input type="text" id="fgCartStreet" autocomplete="address-line2" placeholder="Street / road" /></label>' +
+              '<label>Village<input type="text" id="fgCartVillage" autocomplete="address-level3" placeholder="Village / area" /></label>' +
+              '<label>City<input type="text" id="fgCartCity" autocomplete="address-level2" placeholder="City" /></label>' +
             '</div>' +
             '<p class="fg-cart-hint" id="fgCartHint" hidden>First fill your name, mobile and address.</p>' +
             '<div class="fg-cart-payrow" id="fgCartPayRow"><span style="font-size:14px;font-weight:700">Payment:</span>' +
@@ -4043,7 +4043,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgCart = [];
           fgCartSave();
           fgCartRender();
-          document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.<br><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>';
+          document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.<br><button type="button" class="fg-orders-btn">📦 View in My Orders</button></div>';
         };
         if (fgCartPay === "cod"){
           var codId = "FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase();
@@ -4188,7 +4188,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           wishBtnSec.addEventListener("click", function(){
             var added = wishToggle(secId);
             syncHeart();
-            toast(added ? "Added to wishlist" : "Wishlist se hata diya");
+            toast(added ? "Added to wishlist" : "Removed from wishlist");
           });
         }
         /* gallery: tapping a thumbnail swaps the main photo, and
@@ -4391,7 +4391,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             window.removeEventListener("focus", onCgFocus);
           };
           var showCongrats = function(oid, paymentLabel){
-            /* Mere Orders: ye order is phone par bhi yaad rahe */
+            /* My Orders: ye order is phone par bhi yaad rahe */
             try {
               var pIt = itemById(secId);
               fgMyOrderAdd(oid, [{
@@ -4835,10 +4835,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         {
           var pick = '';
           for (var pi = 1; pi <= 5; pi++) pick += '<button type="button" data-star="' + pi + '" aria-label="' + pi + ' star">★</button>';
-          reviewHTML = '<div class="m-rform"><h4>Review likhein</h4>' +
+          reviewHTML = '<div class="m-rform"><h4>Write a review</h4>' +
             '<div class="m-pickstars" role="group" aria-label="Stars chunein"><span class="pick-label">Stars:</span>' + pick + '</div>' +
             '<label>Your name<input type="text" class="r-name" maxlength="60" placeholder="Your name" autocomplete="name" /></label>' +
-            '<label>Comment<textarea class="r-text" rows="2" maxlength="500" placeholder="Product kaisa laga?"></textarea></label>' +
+            '<label>Comment<textarea class="r-text" rows="2" maxlength="500" placeholder="How was the product?"></textarea></label>' +
             '<p class="m-rhint" hidden>Fill name, stars and comment — all three.</p>' +
             '<button type="button" class="m-rsubmit">Review bhejein</button></div>' +
             '<div class="m-rlist"></div>';
@@ -4869,7 +4869,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                   return '<button type="button" class="colour-chip' + (ci === 0 ? ' sel' : '') + '" data-colour="' + escHTML(cn) + '" aria-pressed="' + (ci === 0 ? 'true' : 'false') + '">' + escHTML(cn) + '</button>';
                 }).join("") + '</div>' : '') +
               '<div class="m-cartbtns"><button type="button" class="m-addcart">Add to cart</button><button type="button" class="m-buynow">Buy Now</button></div>' +
-              '<div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>') + reviewHTML +
+              '<div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 View in My Orders</button></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
           /* EVERY section: below the review form, fitted right
@@ -14375,7 +14375,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         form.className = "rv-visitors-form";
         var input = document.createElement("input");
         input.type = "password";
-        input.placeholder = "Admin code daalo";
+        input.placeholder = "Enter admin code";
         input.setAttribute("aria-label", "Admin code");
         form.appendChild(input);
         var btn = document.createElement("button");
