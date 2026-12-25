@@ -3631,7 +3631,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<label>Your name<input type="text" id="fgCartName" autocomplete="name" placeholder="Your full name" /></label>' +
               '<label>Mobile number<input type="tel" id="fgCartMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
               '<label>Pincode<input type="text" id="fgCartPin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" /></label>' +
-              '<label>Full address<textarea id="fgCartAddress" autocomplete="street-address" rows="2" placeholder="House no, street, area, city"></textarea></label>' +
+              '<label>House number<input type="text" id="fgCartHouse" autocomplete="address-line1" placeholder="House / flat number" /></label>' +
+              '<label>Street<input type="text" id="fgCartStreet" autocomplete="address-line2" placeholder="Street / gali / road" /></label>' +
+              '<label>Village<input type="text" id="fgCartVillage" autocomplete="address-level3" placeholder="Village / gaon / area" /></label>' +
+              '<label>City<input type="text" id="fgCartCity" autocomplete="address-level2" placeholder="City / shahar" /></label>' +
             '</div>' +
             '<p class="fg-cart-hint" id="fgCartHint" hidden>First fill your name, mobile and address.</p>' +
             '<div class="fg-cart-payrow" id="fgCartPayRow"><span style="font-size:14px;font-weight:700">Payment:</span>' +
@@ -3664,7 +3667,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           document.getElementById("fgCartName").value = localStorage.getItem("fg-addr-name") || "";
           document.getElementById("fgCartMobile").value = localStorage.getItem("fg-addr-mobile") || "";
           document.getElementById("fgCartPin").value = localStorage.getItem("fg-addr-pin") || "";
-          document.getElementById("fgCartAddress").value = localStorage.getItem("fg-addr-addr") || "";
+          document.getElementById("fgCartHouse").value = localStorage.getItem("fg-addr-house") || localStorage.getItem("fg-addr-addr") || "";
+          document.getElementById("fgCartStreet").value = localStorage.getItem("fg-addr-street") || "";
+          document.getElementById("fgCartVillage").value = localStorage.getItem("fg-addr-village") || "";
+          document.getElementById("fgCartCity").value = localStorage.getItem("fg-addr-city") || "";
         } catch(e){}
         document.getElementById("fgCartDone").innerHTML = "";
         fgCartRender();
@@ -3679,10 +3685,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           name: document.getElementById("fgCartName").value.trim(),
           mobile: document.getElementById("fgCartMobile").value.replace(/\D/g, ""),
           pin: document.getElementById("fgCartPin").value.replace(/\D/g, ""),
-          addr: document.getElementById("fgCartAddress").value.replace(/\s+/g, " ").trim()
+          house: document.getElementById("fgCartHouse").value.replace(/\s+/g, " ").trim(),
+          street: document.getElementById("fgCartStreet").value.replace(/\s+/g, " ").trim(),
+          village: document.getElementById("fgCartVillage").value.replace(/\s+/g, " ").trim(),
+          city: document.getElementById("fgCartCity").value.replace(/\s+/g, " ").trim()
         };
         var hint = document.getElementById("fgCartHint");
-        if (!v.name || !/^\d{10}$/.test(v.mobile) || !/^\d{6}$/.test(v.pin) || !v.addr){
+        v.addr = "House No. " + v.house + ", Street: " + v.street + ", Village: " + v.village + ", City: " + v.city;
+        if (!v.name || !/^\d{10}$/.test(v.mobile) || !/^\d{6}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
           hint.textContent = "First fill your name, mobile and address.";
           hint.hidden = false;
           return;
@@ -3693,6 +3703,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           localStorage.setItem("fg-addr-mobile", v.mobile);
           localStorage.setItem("fg-addr-pin", v.pin);
           localStorage.setItem("fg-addr-addr", v.addr);
+          localStorage.setItem("fg-addr-house", v.house);
+          localStorage.setItem("fg-addr-street", v.street);
+          localStorage.setItem("fg-addr-village", v.village);
+          localStorage.setItem("fg-addr-city", v.city);
         } catch(e){}
         var items = fgCart.map(function(c){ return { productId:c.id, qty:c.qty, size:c.size, colour:c.colour }; });
         var total = fgCartTotal();
