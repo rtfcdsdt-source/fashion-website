@@ -768,6 +768,8 @@
       .fg-cart-qty button{width:32px;height:32px;border-radius:50%;border:1px solid #ccc;background:#fff;color:#111;font-size:18px;cursor:pointer}
       .fg-cart-total{display:flex;justify-content:space-between;padding:14px 0;font-size:17px}
       .fg-cart-sheet label{display:block;font-size:13.5px;font-weight:700;margin-top:10px}
+      .fg-cart-two{display:flex;gap:10px}
+      .fg-cart-two label{flex:1;min-width:0}
       .fg-cart-sheet input,.fg-cart-sheet textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:11px 12px;border:1px solid #ccc;border-radius:10px;font:inherit;font-size:15px;background:#fff;color:#111}
       .fg-cart-payrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
       .fg-cart-rzp{display:inline-flex;align-items:center;background:#3395FF;color:#fff;font-weight:700;font-size:16px;line-height:1.15;padding:13px 24px;border-radius:999px;border:0;cursor:pointer}
@@ -3629,8 +3631,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<div class="fg-cart-total"><b>Total</b><b id="fgCartTotal">₹0</b></div>' +
             '<div id="fgCartAddr">' +
               '<label>Your name<input type="text" id="fgCartName" autocomplete="name" placeholder="Your full name" /></label>' +
-              '<label>Mobile number<input type="tel" id="fgCartMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
-              '<label>Pincode<input type="text" id="fgCartPin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" /></label>' +
+              '<div class="fg-cart-two"><label>Mobile number<input type="tel" id="fgCartMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number" /></label>' +
+              '<label>Pincode<input type="text" id="fgCartPin" autocomplete="postal-code" inputmode="numeric" maxlength="6" placeholder="6 digit pincode" /></label></div>' +
               '<label>House number<input type="text" id="fgCartHouse" autocomplete="address-line1" placeholder="House / flat number" /></label>' +
               '<label>Street<input type="text" id="fgCartStreet" autocomplete="address-line2" placeholder="Street / gali / road" /></label>' +
               '<label>Village<input type="text" id="fgCartVillage" autocomplete="address-level3" placeholder="Village / gaon / area" /></label>' +
