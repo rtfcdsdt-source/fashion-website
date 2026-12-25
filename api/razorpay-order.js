@@ -62,12 +62,45 @@ module.exports = async function (req, res) {
     try { body = JSON.parse(body); } catch (e) { body = {}; }
   }
   body = body || {};
+  // Cart order (2026-12-25): items[] aaye to har item ka daam server
+  // list se jod kar ek Razorpay order banta hai.
+  if (Array.isArray(body.items) && body.items.length) {
+    if (body.items.length > 20) {
+      return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+    }
+    var cartAmount = 0;
+    var cartNames = [];
+    for (var ci = 0; ci < body.items.length; ci++) {
+      var cit = body.items[ci] || {};
+      var cqty = Math.max(1, Math.min(10, parseInt(cit.qty, 10) || 1));
+      var cpid = typeof cit.productId === "string" ? cit.productId.trim() : "";
+      if (FEATURED[cpid]) { cartAmount += AMOUNT_PAISE * cqty; cartNames.push(FEATURED[cpid] + " x" + cqty); }
+      else if (HOODIES[cpid]) { cartAmount += HOODIES[cpid][1] * cqty; cartNames.push(HOODIES[cpid][0] + " x" + cqty); }
+      else if (cpid.indexOf("u-") === 0) {
+        var cuid = parseInt(cpid.slice(2), 10);
+        var cconn = getConnString();
+        if (!cuid || !cconn) return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+        var crows;
+        try { crows = await neonQuery(cconn, "SELECT name, price FROM user_products WHERE id = $1", [cuid]); }
+        catch (e) { return send(res, 502, { ok: false, error: "Razorpay se order nahi bana — dobara try karo." }); }
+        if (!crows.length || !(Number(crows[0].price) > 0)) return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+        cartAmount += Math.round(Number(crows[0].price) * 100) * cqty;
+        cartNames.push(crows[0].name + " x" + cqty);
+      } else {
+        return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+      }
+    }
+    body = { productId: "cart", _cartAmount: cartAmount, _cartName: cartNames.join("; ").slice(0, 400) };
+  }
   var productId = body.productId;
   var isFeatured = !!(productId && FEATURED[productId]);
   var hoodie = productId ? HOODIES[productId] : null;
   var amountPaise = 0;
   var productName = "";
-  if (isFeatured) {
+  if (body._cartAmount) {
+    amountPaise = body._cartAmount;
+    productName = body._cartName;
+  } else if (isFeatured) {
     amountPaise = AMOUNT_PAISE;
     productName = FEATURED[productId];
   } else if (hoodie) {

@@ -159,15 +159,43 @@ module.exports = async (req, res) => {
       const orderId = typeof body.orderId === "string" ? body.orderId.trim() : "";
       // Naam aur daam server ki list se; browser ka bheja daam
       // order me nahi likhta (sync 369).
-      const sp = await serverPrice(connString, typeof body.productId === "string" ? body.productId.trim() : "");
-      if (!sp || !Number.isFinite(sp.price) || sp.price <= 0) {
-        send(res, 400, { ok: false, error: "bad_product" });
-        return;
+      // Cart order (2026-12-25): items[] aaye to har item ka naam/daam
+      // server list se, kul daam jod kar ek hi order row banti hai.
+      let product = "";
+      let price = 0;
+      let size = typeof body.size === "string" ? body.size.trim() : "";
+      let colour = typeof body.colour === "string" ? body.colour.trim() : "";
+      if (Array.isArray(body.items) && body.items.length) {
+        if (body.items.length > 20) { send(res, 400, { ok: false, error: "bad_product" }); return; }
+        const parts = [];
+        const sizes = [];
+        const colours = [];
+        for (const it of body.items) {
+          const isp = await serverPrice(connString, it && typeof it.productId === "string" ? it.productId.trim() : "");
+          const qty = Math.max(1, Math.min(10, parseInt(it && it.qty, 10) || 1));
+          if (!isp || !Number.isFinite(isp.price) || isp.price <= 0) {
+            send(res, 400, { ok: false, error: "bad_product" });
+            return;
+          }
+          const isz = typeof it.size === "string" ? it.size.trim().slice(0, 10) : "";
+          const icl = typeof it.colour === "string" ? it.colour.trim().slice(0, 40) : "";
+          parts.push(isp.name + " x" + qty + (isz ? " (Size " + isz + (icl ? ", " + icl : "") + ")" : (icl ? " (" + icl + ")" : "")));
+          if (isz) sizes.push(isz);
+          if (icl) colours.push(icl);
+          price += isp.price * qty;
+        }
+        product = parts.join("; ").slice(0, 1000);
+        size = sizes.join(", ").slice(0, 100);
+        colour = colours.join(", ").slice(0, 200);
+      } else {
+        const sp = await serverPrice(connString, typeof body.productId === "string" ? body.productId.trim() : "");
+        if (!sp || !Number.isFinite(sp.price) || sp.price <= 0) {
+          send(res, 400, { ok: false, error: "bad_product" });
+          return;
+        }
+        product = sp.name;
+        price = sp.price;
       }
-      const product = sp.name;
-      const price = sp.price;
-      const size = typeof body.size === "string" ? body.size.trim() : "";
-      const colour = typeof body.colour === "string" ? body.colour.trim() : "";
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
       const pincode = typeof body.pincode === "string" ? body.pincode.trim() : "";
