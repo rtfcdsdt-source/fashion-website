@@ -799,6 +799,21 @@
       .fg-cancel-btn[disabled]{opacity:.55;cursor:wait}
       .fg-cancel-note{font-size:13px;color:var(--ink-soft,#555);margin-top:10px;text-align:center}
       .fg-refund-note{font-size:13.5px;font-weight:700;color:#7a4a00;background:#fff4d6;border-radius:10px;padding:10px 12px;margin-top:8px;text-align:center}
+      /* Cancel confirm sheet (Shiva, 2026-12-26): browser wala sada
+         dabba nahi, website jaisa neeche se khulne wala sheet */
+      .fg-cancel-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:95;display:none}
+      .fg-cancel-backdrop.open{display:block}
+      .fg-cancel-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface,#fff);color:var(--ink,#111);border-radius:24px 24px 0 0;padding:10px 20px 28px;max-height:88vh;overflow:auto;max-width:560px;margin:0 auto;box-shadow:0 -8px 32px rgba(0,0,0,.25);animation:fgCancelUp .28s ease-out}
+      @keyframes fgCancelUp{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
+      .fg-cancel-handle{width:44px;height:5px;border-radius:999px;background:#d8d8d8;margin:4px auto 14px}
+      .fg-cancel-sheet h2{margin:0 0 4px;font-size:22px;line-height:1.25}
+      .fg-cancel-sub{margin:0 0 6px;font-size:14px;color:var(--ink-soft,#555);line-height:1.5}
+      .fg-cancel-total{display:flex;justify-content:space-between;padding:12px 0 2px;font-size:16px}
+      .fg-cancel-err{display:none;background:#fdecec;color:#b3261e;font-weight:700;font-size:13.5px;border-radius:10px;padding:10px 12px;margin-top:12px;text-align:center}
+      .fg-cancel-yes{display:block;width:100%;margin-top:18px;padding:16px;border:0;border-radius:999px;background:#d32f2f;color:#fff;font-weight:800;font-size:16.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .fg-cancel-yes:active{background:#b3261e}
+      .fg-cancel-keep{display:block;width:100%;margin-top:12px;padding:15px;border:2px solid var(--ink-soft,#888);border-radius:999px;background:#fff;color:var(--ink,#111);font-weight:800;font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .fg-cancel-yes[disabled],.fg-cancel-keep[disabled]{opacity:.55;cursor:wait}
 .fg-orders-btn{display:inline-block;margin-top:12px;background:#ffa41c;color:#111;font-weight:800;font-size:15.5px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer}
       .modal .m-congrats .fg-orders-btn{align-self:center}
 
@@ -3680,34 +3695,97 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       });
 
       /* Cancel order (Shiva, 2026-12-26): packed hone tak hi.
-         Server bhi jaanchta hai — status new na ho to rok deta hai. */
-      document.addEventListener("click", function(e){
-        var b = e.target.closest ? e.target.closest("[data-cancel-oid]") : null;
-        if (!b || b.disabled) return;
-        var oid = b.getAttribute("data-cancel-oid") || "";
+         Server bhi jaanchta hai — status new na ho to rok deta hai.
+         Confirm browser wale sade dabbe se nahi, website jaisi
+         neeche se khulne wali sheet se hota hai. */
+      var fgCancelBackdrop = null;
+      var fgCancelOid = "";
+      function fgCancelClose(){
+        if (fgCancelBackdrop) fgCancelBackdrop.classList.remove("open");
+        fgCancelOid = "";
+      }
+      function fgCancelOpen(oid){
+        var order = null;
+        fgMyOrders.forEach(function(o){ if (o.oid === oid) order = o; });
+        if (!fgCancelBackdrop){
+          fgCancelBackdrop = document.createElement("div");
+          fgCancelBackdrop.className = "fg-cancel-backdrop";
+          fgCancelBackdrop.innerHTML = '<div class="fg-cancel-sheet" role="dialog" aria-label="Cancel this order">' +
+            '<div class="fg-cancel-handle"></div>' +
+            '<h2>Cancel this order?</h2>' +
+            '<p class="fg-cancel-sub">You can cancel before the order is packed.</p>' +
+            '<div id="fgCancelItems"></div>' +
+            '<div class="fg-cancel-err" id="fgCancelErr"></div>' +
+            '<button type="button" class="fg-cancel-yes" id="fgCancelYes">Yes, cancel order</button>' +
+            '<button type="button" class="fg-cancel-keep" id="fgCancelKeep">Keep my order</button></div>';
+          document.body.appendChild(fgCancelBackdrop);
+          fgCancelBackdrop.addEventListener("click", function(e){
+            if (e.target === fgCancelBackdrop) fgCancelClose();
+          });
+          document.getElementById("fgCancelKeep").addEventListener("click", fgCancelClose);
+          document.getElementById("fgCancelYes").addEventListener("click", fgCancelDo);
+        }
+        fgCancelOid = oid;
+        var err = document.getElementById("fgCancelErr");
+        err.style.display = "none"; err.textContent = "";
+        var yes = document.getElementById("fgCancelYes");
+        yes.disabled = false; yes.textContent = "Yes, cancel order";
+        document.getElementById("fgCancelKeep").disabled = false;
+        var rows = "";
+        if (order){
+          rows = (order.items || []).map(function(c){
+            return '<div class="fg-cart-row">' +
+              (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+              '<div class="fg-cart-info"><b>' + escHTML(c.name || "") + '</b>' +
+              '<span>Size: ' + escHTML(c.size || "") + (c.colour ? ' \u00b7 Colour: ' + escHTML(c.colour) : '') +
+              ' \u00b7 ' + (c.qty || 1) + ' piece<br>\u20b9' + Number(c.price || 0).toLocaleString("en-IN") + '</span></div></div>';
+          }).join("");
+          rows += '<div class="fg-cancel-total"><span>Total \u00b7 ' + escHTML(order.payment || "") + '</span><b>\u20b9' +
+            Number(order.total || 0).toLocaleString("en-IN") + '</b></div>';
+        }
+        document.getElementById("fgCancelItems").innerHTML = rows;
+        fgCancelBackdrop.classList.add("open");
+      }
+      function fgCancelShowErr(msg){
+        var err = document.getElementById("fgCancelErr");
+        if (err){ err.textContent = msg; err.style.display = "block"; }
+        var yes = document.getElementById("fgCancelYes");
+        if (yes){ yes.disabled = false; yes.textContent = "Yes, cancel order"; }
+        var keep = document.getElementById("fgCancelKeep");
+        if (keep) keep.disabled = false;
+      }
+      function fgCancelDo(){
+        var oid = fgCancelOid;
         if (!oid) return;
-        if (!window.confirm("Are you sure you want to cancel this order?")) return;
-        b.disabled = true;
-        b.textContent = "Cancelling...";
+        var yes = document.getElementById("fgCancelYes");
+        yes.disabled = true;
+        yes.textContent = "Cancelling...";
+        document.getElementById("fgCancelKeep").disabled = true;
         fetch("/api/orders?action=cancel", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ id:oid }) })
           .then(function(r){ return r.json().then(function(d){ return { status:r.status, d:d }; }); })
           .then(function(x){
             var d = x.d || {};
             if (d.ok){
               fgMyOrders.forEach(function(o){ if (o.oid === oid){ o.trackStatus = "cancelled"; o.statusUpdatedAt = d.status_updated_at || new Date().toISOString(); } });
-              fgMyOrdersSave(); fgOrdersRender();
+              fgMyOrdersSave(); fgOrdersRender(); fgCancelClose();
               return;
             }
             if (d.status){
               fgMyOrders.forEach(function(o){ if (o.oid === oid){ o.trackStatus = d.status; } });
               fgMyOrdersSave(); fgOrdersRender();
-            } else { b.disabled = false; b.textContent = "Cancel order"; }
-            window.alert(d.error === "not_found" ? "This order was not found." : "This order cannot be cancelled now.");
+            }
+            fgCancelShowErr(d.error === "not_found" ? "This order was not found." : "This order cannot be cancelled now.");
           })
           .catch(function(){
-            b.disabled = false; b.textContent = "Cancel order";
-            window.alert("Could not cancel. Please check your internet and try again.");
+            fgCancelShowErr("Could not cancel. Please check your internet and try again.");
           });
+      }
+      document.addEventListener("click", function(e){
+        var b = e.target.closest ? e.target.closest("[data-cancel-oid]") : null;
+        if (!b || b.disabled) return;
+        var oid = b.getAttribute("data-cancel-oid") || "";
+        if (!oid) return;
+        fgCancelOpen(oid);
       });
 
       /* ----- My Address (Shiva, 2026-12-25) -----
