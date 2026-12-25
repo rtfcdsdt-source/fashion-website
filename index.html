@@ -3770,10 +3770,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgCartAdd(sec.getAttribute("data-item"), sizeChip ? sizeChip.getAttribute("data-size") : "M", colourChip ? colourChip.getAttribute("data-colour") : "");
         }
         if (buyBtn){
+          /* Shiva 2026-12-25: product page ka Payment/form hissa hata diya —
+             Buy Now product ko cart me dal kar cart sheet kholta hai,
+             order/payment wahi se hota hai */
           var bsec = buyBtn.closest(".m-item");
           if (!bsec) return;
-          var payRow = bsec.querySelector(".m-pay");
-          if (payRow && payRow.scrollIntoView) payRow.scrollIntoView({ behavior:"smooth", block:"center" });
+          var bSize = bsec.querySelector(".size-chip.sel");
+          var bColour = bsec.querySelector(".colour-chip.sel");
+          fgCartAdd(bsec.getAttribute("data-item"), bSize ? bSize.getAttribute("data-size") : "M", bColour ? bColour.getAttribute("data-colour") : "");
+          fgCartOpen();
         }
       });
       var fgCartBtn = document.getElementById("cartBtn");
@@ -4528,9 +4533,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                   return '<button type="button" class="colour-chip' + (ci === 0 ? ' sel' : '') + '" data-colour="' + escHTML(cn) + '" aria-pressed="' + (ci === 0 ? 'true' : 'false') + '">' + escHTML(cn) + '</button>';
                 }).join("") + '</div>' : '') +
               '<div class="m-cartbtns"><button type="button" class="m-addcart">Add to cart</button><button type="button" class="m-buynow">Buy Now</button></div>' +
-              '<div class="m-pay" role="group" aria-label="Choose payment method"><span class="m-pay-label">Payment:</span>' +
-              '<button type="button" class="m-rzp">Pay with Razorpay (UPI / Card)</button>' +
-              '</div><p class="m-rzp-err" hidden></p>' +
               '<div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 Mere Orders me dekho</button></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
