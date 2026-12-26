@@ -2973,7 +2973,7 @@
       </div>
     </div>
 
-    <!-- wishlist panel: the featured products this visitor has
+    <!-- wishlist panel: the products this visitor has
          hearted on this phone (localStorage "fg-wishlist").
          Tapping an item opens that product's viewer. -->
     <div class="wish-backdrop" id="wishBackdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Wishlist">
@@ -3431,6 +3431,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             prodGrid.innerHTML = "";
             prodBoardSeen = null;
             render();
+            if (typeof syncWishUI === "function") syncWishUI();
           }).catch(function(){});
         } catch(e){}
       })();
@@ -3463,6 +3464,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             prodGrid.innerHTML = "";
             prodBoardSeen = null;
             render();
+            if (typeof syncWishUI === "function") syncWishUI();
           }).catch(function(){});
         } catch(e){}
       })();
@@ -3490,6 +3492,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             prodGrid.innerHTML = "";
             prodBoardSeen = null;
             render();
+            if (typeof syncWishUI === "function") syncWishUI();
           }).catch(function(){});
         } catch(e){}
       })();
@@ -3508,8 +3511,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       });
 
       /* ----- share / wishlist / reviews / gallery helpers -----
-         Share and the reviews stand in EVERY viewer section.
-         The wishlist and the photo gallery stand in the 6
+         Share, the wishlist and the reviews stand in EVERY
+         viewer section. The photo gallery stands in the 6
          featured sections only. Reviews are written by real visitors
          through the review form and kept on THIS device only
          (localStorage "fg-reviews-<id>") — nothing is pre-filled,
@@ -3554,11 +3557,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } else legacyCopyLink();
       }
 
-      /* ----- wishlist (featured 6 only), kept on this device ----- */
+      /* ----- wishlist (EVERY product — the 6 featured and all
+         catalogue products), kept on this device ----- */
       function wishLoad(){
         var list = lsJSON("fg-wishlist", []);
         if (!Array.isArray(list)) return [];
-        return list.filter(function(id){ return ITEMS.some(function(it){ return it.id === id; }); });
+        return list.filter(function(id){
+          if (typeof id !== "string") return false;
+          if (ITEMS.some(function(it){ return it.id === id; })) return true;
+          var code = id.indexOf("u-") === 0 ? id : (id.indexOf("h-") === 0 ? id.slice(2) : null);
+          if (code === null) return false;
+          return SHOP_PRODUCTS.some(function(row){ return row[0] === code; });
+        });
       }
       function wishSave(list){ lsSet("fg-wishlist", JSON.stringify(list)); }
       function renderWishPanel(){
@@ -3569,7 +3579,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         box.innerHTML = list.map(function(id){
           var it = itemById(id);
           if (!it) return "";
-          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + it.img + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹700</span></button>';
+          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + it.img + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹' + Number(it.price || 700).toLocaleString("en-IN") + '</span></button>';
         }).join("");
         if (empty) empty.style.display = list.length ? "none" : "block";
         box.querySelectorAll("[data-wish-open]").forEach(function(el){
@@ -4715,9 +4725,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           mImg.addEventListener("load", markLoaded);
           mImg.addEventListener("error", markLoaded);
         }
-        /* share and the reviews stand in every section; the
-           heart and the gallery stand in the featured sections
-           only (their markup is only rendered there) */
+        /* share, the heart and the reviews stand in every
+           section; the gallery stands in the featured sections
+           only (its markup is only rendered there) */
         var secId = sec.getAttribute("data-item");
         /* the full catalogue feed under the review section: one
            delegated tap handler covers the featured photos, their
@@ -5435,7 +5445,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           photoHTML = '<div class="m-photocol">' + photoHTML + thumbs + '</div>';
         }
         var actHTML = '<div class="m-actrow"><button type="button" class="m-share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5.5 20 12l-7 6.5v-4.2C7.5 14.3 4.6 16 3 19c-.3-5.4 2.6-10.3 10-11.3z"/></svg>Share</button>' +
-          (isFeat ? '<button type="button" class="m-wish" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span>Wishlist</span></button>' : '') + '</div>';
+          '<button type="button" class="m-wish" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span>Wishlist</span></button></div>';
         /* the rating row and the review form stand in EVERY
            section — the 6 featured products and all 215 hoodies
            alike — so every product's viewer works exactly the
