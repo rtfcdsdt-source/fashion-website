@@ -26,6 +26,14 @@
   .toolBtn { background: #fff; color: #17202b; border: 1px solid #d5dbe4; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
   .liveNote { margin-left: auto; color: #687386; font-size: 12px; }
   .liveDot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; margin-right: 5px; }
+  .searchRow { position: relative; margin-bottom: 10px; }
+  .searchRow input { width: 100%; padding: 13px 42px 13px 42px; border-radius: 999px; border: 1.5px solid #d5dbe4; background: #fff; font-size: 15.5px; color: #17202b; box-shadow: 0 1px 4px rgba(20,30,45,.06); }
+  .searchRow input:focus { outline: 2px solid #ffb84d; border-color: #ffb84d; }
+  .searchIc { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; }
+  .searchClear { display: none; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 50%; background: #eef2f7; color: #475467; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .foundNote { display: none; color: #687386; font-size: 13px; font-weight: 700; margin: -2px 2px 10px; }
+  .testBar { display: none; background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; font-size: 13.5px; font-weight: 700; text-align: center; }
+  .b-test { background: #ede9fe; color: #5b21b6; }
   .filters { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 12px; scrollbar-width: none; }
   .filters::-webkit-scrollbar { display: none; }
   .chip { flex: 0 0 auto; background: #fff; color: #344054; border: 1px solid #d5dbe4; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -119,10 +127,10 @@
 
   <div id="dash" style="display:none">
     <div class="stats">
-      <div class="stat"><div class="ic">📦</div><b id="stTotal">0</b><span>Total Orders</span></div>
+      <div class="stat"><div class="ic">📦</div><b id="stTotal">0</b><span>Real Orders</span></div>
       <div class="stat"><div class="ic">🆕</div><b id="stNew">0</b><span>New Orders</span></div>
       <div class="stat"><div class="ic">✅</div><b id="stDelivered">0</b><span>Delivered</span></div>
-      <div class="stat"><div class="ic">💰</div><b id="stAmt">₹0</b><span>Total Amount</span></div>
+      <div class="stat"><div class="ic">💰</div><b id="stAmt">₹0</b><span>Real Sales</span></div>
     </div>
 
     <div class="toolbar">
@@ -132,6 +140,13 @@
     </div>
 
     <div id="newBanner"></div>
+    <div class="testBar" id="testBar"></div>
+    <div class="searchRow">
+      <span class="searchIc">🔍</span>
+      <input type="search" id="searchInput" placeholder="Search name, mobile or Order ID" autocomplete="off">
+      <button class="searchClear" id="searchClear" aria-label="Clear search">✕</button>
+    </div>
+    <div class="foundNote" id="foundNote"></div>
     <div class="filters" id="filters"></div>
     <div id="list"></div>
   </div>
@@ -140,7 +155,7 @@
 <div class="sheetBack" id="deleteSheet">
   <div class="sheet">
     <h3>Delete this order?</h3>
-    <p id="deleteText">This order will be removed forever. The customer will no longer see its status.</p>
+    <p id="deleteText">This order will be removed forever and cannot be brought back. The customer will no longer see its status.</p>
     <button class="danger" id="deleteYes">Yes, delete order</button>
     <button class="keep" id="deleteNo">Keep order</button>
   </div>
@@ -171,6 +186,11 @@
   var activeFilter = "all";
   var photoByName = {};
   var pendingDeleteId = null;
+  var searchInput = document.getElementById("searchInput");
+  var searchClear = document.getElementById("searchClear");
+  var foundNote = document.getElementById("foundNote");
+  var testBar = document.getElementById("testBar");
+  var searchText = "";
   var msgTimer = null;
 
   var STATUSES = ["new", "packed", "shipped", "delivered", "cancelled"];
@@ -196,6 +216,19 @@
   }
   function money(n) {
     try { return "₹" + Number(n || 0).toLocaleString("en-IN"); } catch (e) { return "₹" + (Number(n) || 0); }
+  }
+  function isTest(o) {
+    return /\b(test|testing)\b/i.test([o.customer_name, o.product, o.order_id].join(" "));
+  }
+  function matchesSearch(o) {
+    if (!searchText) return true;
+    var q = searchText.toLowerCase();
+    var qDigits = q.replace(/\D/g, "");
+    if (qDigits.length > 10 && qDigits.indexOf("91") === 0) qDigits = qDigits.slice(2);
+    if (String(o.customer_name || "").toLowerCase().indexOf(q) !== -1) return true;
+    if (String(o.order_id || "").toLowerCase().indexOf(q) !== -1) return true;
+    if (qDigits && !/[a-z]/i.test(q) && String(o.mobile || "").replace(/\D/g, "").indexOf(qDigits) !== -1) return true;
+    return false;
   }
   function cleanName(product) {
     var first = String(product || "").split(";")[0].trim();
@@ -242,6 +275,7 @@
     if (busy) return true;
     if (deleteSheet.style.display === "block") return true;
     var a = document.activeElement;
+    if (a === searchInput) return true;
     return !!(a && listEl.contains(a) && a.tagName === "BUTTON");
   }
 
@@ -304,22 +338,46 @@
 
   function render() {
     var counts = { all: allOrders.length };
-    var amt = 0;
+    var amt = 0, realTotal = 0, realNew = 0, realDelivered = 0;
+    var testCount = 0, testAmt = 0;
     STATUSES.forEach(function (s) { counts[s] = 0; });
     allOrders.forEach(function (o) {
       if (counts[o.status] != null) counts[o.status]++;
-      if (o.status !== "cancelled") amt += Number(o.price) || 0;
+      if (isTest(o)) {
+        testCount++;
+        if (o.status !== "cancelled") testAmt += Number(o.price) || 0;
+      } else {
+        realTotal++;
+        if (o.status === "new") realNew++;
+        if (o.status === "delivered") realDelivered++;
+        if (o.status !== "cancelled") amt += Number(o.price) || 0;
+      }
     });
-    document.getElementById("stTotal").textContent = allOrders.length;
-    document.getElementById("stNew").textContent = counts["new"];
-    document.getElementById("stDelivered").textContent = counts["delivered"];
+    document.getElementById("stTotal").textContent = realTotal;
+    document.getElementById("stNew").textContent = realNew;
+    document.getElementById("stDelivered").textContent = realDelivered;
     document.getElementById("stAmt").textContent = money(amt);
+    if (testCount) {
+      testBar.style.display = "block";
+      testBar.textContent = "🧪 Test orders: " + testCount + " · " + money(testAmt) + " — not counted in Real Orders or Real Sales.";
+    } else {
+      testBar.style.display = "none";
+    }
     renderFilters(counts);
 
-    var orders = activeFilter === "all" ? allOrders : allOrders.filter(function (o) { return o.status === activeFilter; });
+    var orders = allOrders.filter(function (o) {
+      return (activeFilter === "all" || o.status === activeFilter) && matchesSearch(o);
+    });
+    if (searchText) {
+      foundNote.style.display = "block";
+      foundNote.textContent = orders.length === 1 ? "1 order found" : orders.length + " orders found";
+    } else {
+      foundNote.style.display = "none";
+    }
     if (!orders.length) {
       listEl.innerHTML = '<div class="empty"><span class="big">📦</span>' +
-        (allOrders.length ? "No " + esc(LABEL[activeFilter] || "") + " orders." : "No orders yet. Customer orders will appear here.") + "</div>";
+        (searchText ? 'No order matches "' + esc(searchText) + '". Check the name, mobile or Order ID.'
+          : (allOrders.length ? "No " + esc(LABEL[activeFilter] || "") + " orders." : "No orders yet. Customer orders will appear here.")) + "</div>";
       return;
     }
     listEl.innerHTML = orders.map(function (o) {
@@ -333,7 +391,8 @@
         '<div class="oTop">' + thumb +
           '<div class="oMain">' +
             '<div class="prod">' + esc(o.product) + "</div>" +
-            '<div class="priceRow"><span class="price">' + money(o.price) + "</span>" + badge(o.status) + "</div>" +
+            '<div class="priceRow"><span class="price">' + money(o.price) + "</span>" + badge(o.status) +
+              (isTest(o) ? '<span class="badge b-test">TEST</span>' : "") + "</div>" +
             '<div class="meta">Order ID: ' + esc(o.order_id) + "<br>" + fmtDate(o.created_at) + "</div>" +
           "</div>" +
         "</div>" +
@@ -367,8 +426,8 @@
         pendingDeleteId = id;
         var order = allOrders.filter(function (o) { return String(o.id) === String(id); })[0];
         document.getElementById("deleteText").textContent =
-          (order ? order.product + " · " + money(order.price) + ". " : "") +
-          "This order will be removed forever. The customer will no longer see its status.";
+          (order ? order.customer_name + " · Order ID: " + order.order_id + " · " + order.product + " · " + money(order.price) + ". " : "") +
+          "This order will be removed forever and cannot be brought back. The customer will no longer see its status.";
         deleteSheet.style.display = "block";
       });
     });
@@ -412,7 +471,11 @@
   }
 
   async function deleteOrder(id) {
+    if (busy) return;
     busy = true;
+    var yesBtn = document.getElementById("deleteYes");
+    yesBtn.disabled = true;
+    yesBtn.textContent = "Deleting…";
     try {
       var r = await fetch(API + "?action=delete", {
         method: "POST",
@@ -428,6 +491,8 @@
         loadOrders(true);
       } else showMsg("Not deleted. Try again.", true);
     } catch (e) { showMsg("No connection. Try again.", true); }
+    yesBtn.disabled = false;
+    yesBtn.textContent = "Yes, delete order";
     busy = false;
   }
 
@@ -504,6 +569,18 @@
     loginBtn.textContent = "View Orders";
   });
   codeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") loginBtn.click(); });
+  searchInput.addEventListener("input", function () {
+    searchText = searchInput.value.trim();
+    searchClear.style.display = searchText ? "block" : "none";
+    render();
+  });
+  searchClear.addEventListener("click", function () {
+    searchInput.value = "";
+    searchText = "";
+    searchClear.style.display = "none";
+    render();
+    searchInput.focus();
+  });
   document.getElementById("refreshBtn").addEventListener("click", function () { loadOrders(); });
   document.getElementById("logoutBtn").addEventListener("click", function () {
     try { localStorage.removeItem("fg-admin-token"); } catch (e) {}
@@ -511,6 +588,7 @@
     codeInput.value = "";
     stopPoll();
     knownIds = null; lastSig = ""; allOrders = [];
+    searchInput.value = ""; searchText = ""; searchClear.style.display = "none"; activeFilter = "all";
     showLogin();
   });
 
