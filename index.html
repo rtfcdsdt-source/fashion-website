@@ -933,7 +933,7 @@
       .m-thumb.sel{border-color:var(--accent)}
       .modal .m-rating{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
       .modal .m-stars{font-size:19px;letter-spacing:2px;line-height:1;color:#d8d2c4}
-      .modal .m-stars .on{color:#e9a13b}
+      .modal .m-stars .on{color:#f5a623;text-shadow:0 1px 2px rgba(245,166,35,.45)}
       .modal .m-rcount{font-size:14px;font-weight:700}
       .modal .m-ravg{font-size:14px;font-weight:600;color:var(--ink-soft)}
       .modal .m-rnone{font-size:14px;color:var(--ink-soft);margin:0;line-height:1.5}
@@ -3633,7 +3633,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var sum = 0;
         list.forEach(function(r){ sum += Number(r.stars) || 0; });
         var avg = list.length ? sum / list.length : 0;
-        if (starsEl) starsEl.innerHTML = starsRowHTML(Math.round(avg));
+        if (starsEl) starsEl.innerHTML = starsRowHTML(list.length ? Math.round(avg) : 5);
         if (countEl) countEl.textContent = list.length === 0 ? "reviews" : (list.length === 1 ? "1 review" : list.length + " reviews");
         if (avgEl) avgEl.textContent = list.length ? (Math.round(avg * 10) / 10) + " average" : "";
         if (noneEl) noneEl.hidden = list.length > 0;
@@ -5317,7 +5317,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            section). Reviews are kept per product on this device,
            hoodies under their own "h-…" ids, exactly like the
            featured products under theirs. */
-        var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></span><button type="button" class="m-rtop" aria-expanded="false" aria-label="Show reviews"><span class="m-rcount">reviews</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button><span class="m-ravg"></span></div>' +
+        var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span class="on">★</span><span class="on">★</span><span class="on">★</span><span class="on">★</span><span class="on">★</span></span><button type="button" class="m-rtop" aria-expanded="false" aria-label="Show reviews"><span class="m-rcount">reviews</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button><span class="m-ravg"></span></div>' +
           '<p class="m-rnone">No reviews yet — write the first review.</p>';
         var reviewHTML = '';
         {
