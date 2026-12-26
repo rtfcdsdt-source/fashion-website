@@ -768,11 +768,20 @@
       .fg-cart-payrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
       /* Pay with Razorpay (Shiva, 2026-12-26): demo wala laal rang
          + PhonePe/GPay/Paytm logo safed gole me */
-      .fg-cart-rzp{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:1 1 270px;background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;font-weight:700;font-size:15px;line-height:1.15;padding:9px 12px;border-radius:999px;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(196,0,0,.25);font-family:inherit}
+      .fg-cart-rzp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;flex:1 1 270px;background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;font-weight:700;font-size:15px;line-height:1.15;padding:10px 12px;border-radius:24px;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(196,0,0,.25);font-family:inherit}
       .fg-cart-rzp .fg-rzp-text{white-space:nowrap}
-      .fg-cart-rzp .fg-rzp-icons{display:inline-flex;flex:none}
-      .fg-cart-rzp .fg-rzp-icons span{width:34px;height:34px;border-radius:50%;background:#fff;color:#333;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;margin-left:-5px;border:2px solid #eee;box-sizing:border-box}
-      .fg-cart-rzp .fg-rzp-icons span:first-child{margin-left:0}
+      .fg-cart-rzp .fg-rzp-icons{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}
+      .fg-cart-rzp .fg-rzp-icons>span{height:26px;padding:0 6px;border-radius:999px;background:#fff;color:#333;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:1px solid #eee;box-sizing:border-box;white-space:nowrap}
+      .fg-cart-rzp .fg-logo-pe{color:#5f259f}
+      .fg-cart-rzp .fg-logo-gpay{color:#3c4043}
+      .fg-cart-rzp .fg-logo-gpay b{color:#4285f4}
+      .fg-cart-rzp .fg-logo-paytm{color:#00a9e0}
+      .fg-cart-rzp .fg-logo-paytm b{color:#002e6e}
+      .fg-cart-rzp .fg-logo-visa{color:#1a1f71;font-style:italic;font-size:11px;letter-spacing:.5px}
+      .fg-cart-rzp .fg-logo-mc i{width:15px;height:15px;border-radius:50%;background:#eb001b;display:block}
+      .fg-cart-rzp .fg-logo-mc i+i{background:#f79e1b;margin-left:-6px;opacity:.92}
+      .fg-cart-rzp .fg-logo-rupay{color:#164194}
+      .fg-cart-rzp .fg-logo-rupay b{color:#097939}
       .fg-cart-rzp[disabled]{opacity:.6;cursor:wait}
       .fg-cart-cod{min-height:42px;padding:9px 16px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:14.5px;font-weight:700}
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
@@ -4097,7 +4106,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
             function fgRzpSetLabel(btn, text, showIcons){
         if (!btn) return;
-        btn.innerHTML = '<span class="fg-rzp-text"></span>' + (showIcons ? '<span class="fg-rzp-icons" aria-hidden="true"><span>Pe</span><span>GPay</span><span>Paytm</span></span>' : '');
+        btn.innerHTML = '<span class="fg-rzp-text"></span>' + (showIcons ? '<span class="fg-rzp-icons" aria-hidden="true"><span class="fg-logo-pe">Pe</span><span class="fg-logo-gpay"><b>G</b>Pay</span><span class="fg-logo-paytm">Pay<b>tm</b></span><span class="fg-logo-visa">VISA</span><span class="fg-logo-mc" title="Mastercard"><i></i><i></i></span><span class="fg-logo-rupay">Ru<b>Pay</b></span></span>' : '');
         btn.querySelector(".fg-rzp-text").textContent = text;
       }
       function fgCartOpen(){
@@ -4120,7 +4129,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '</div>' +
             '<p class="fg-cart-hint" id="fgCartHint" hidden>First fill your name, mobile and address.</p>' +
             '<div class="fg-cart-payrow" id="fgCartPayRow"><span style="font-size:14px;font-weight:700">Payment:</span>' +
-              '<button type="button" class="fg-cart-rzp" id="fgCartRzp"><span class="fg-rzp-text">Pay with Razorpay (UPI / Card)</span><span class="fg-rzp-icons" aria-hidden="true"><span>Pe</span><span>GPay</span><span>Paytm</span></span></button>' +
+              '<button type="button" class="fg-cart-rzp" id="fgCartRzp"><span class="fg-rzp-text">Pay with Razorpay</span><span class="fg-rzp-icons" aria-hidden="true"><span class="fg-logo-pe">Pe</span><span class="fg-logo-gpay"><b>G</b>Pay</span><span class="fg-logo-paytm">Pay<b>tm</b></span><span class="fg-logo-visa">VISA</span><span class="fg-logo-mc" title="Mastercard"><i></i><i></i></span><span class="fg-logo-rupay">Ru<b>Pay</b></span></span></button>' +
               '<button type="button" class="fg-cart-cod" id="fgCartCod" aria-pressed="false">Cash on Delivery</button>' +
             '</div><div id="fgCartDone"></div></div>';
           document.body.appendChild(fgCartBackdrop);
@@ -4137,7 +4146,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             var rzp = document.getElementById("fgCartRzp");
             if (fgCartPay === "cod"){
               fgCartPay = "advance"; cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false");
-              fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
+              fgRzpSetLabel(rzp, "Pay with Razorpay", true);
             } else {
               fgCartPay = "cod"; cod.classList.add("sel"); cod.setAttribute("aria-pressed", "true");
               fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
@@ -4366,7 +4375,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var rzpBtn = document.getElementById("fgCartRzp");
         rzpBtn.disabled = true;
         fgRzpSetLabel(rzpBtn, "Opening Razorpay…", false);
-        var resetBtn = function(){ rzpBtn.disabled = false; fgRzpSetLabel(rzpBtn, "Pay with Razorpay (UPI / Card)", true); };
+        var resetBtn = function(){ rzpBtn.disabled = false; fgRzpSetLabel(rzpBtn, "Pay with Razorpay", true); };
         fetch("/api/razorpay-order", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ items:items }) })
           .then(function(r){ return r.json(); })
           .then(function(d){
@@ -4878,7 +4887,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                    switching method also hides any UPI panel left
                    over from an earlier pay tap */
                 if (upiPanel) upiPanel.hidden = true;
-                if (rzpBtn){ rzpBtn.hidden = false; rzpBtn.textContent = selPay === "cod" ? "Place Order (Cash on Delivery)" : "Pay with Razorpay (UPI / Card)"; }
+                if (rzpBtn){ rzpBtn.hidden = false; rzpBtn.textContent = selPay === "cod" ? "Place Order (Cash on Delivery)" : "Pay with Razorpay"; }
                 if (rzpErr) rzpErr.hidden = true;
               });
             });
@@ -4977,7 +4986,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               };
               var resetBtn = function(){
                 rzpBtn.disabled = false;
-                rzpBtn.textContent = "Pay with Razorpay (UPI / Card)";
+                rzpBtn.textContent = "Pay with Razorpay";
               };
               rzpBtn.disabled = true;
               rzpBtn.textContent = "Opening Razorpay…";
@@ -5329,7 +5338,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var note = sec.querySelector(".m-buy-note");
           if (note) note.textContent = "Order will be confirmed on advance payment.";
           var rzp = sec.querySelector(".m-rzp");
-          if (rzp){ rzp.hidden = false; rzp.disabled = false; rzp.textContent = "Pay with Razorpay (UPI / Card)"; }
+          if (rzp){ rzp.hidden = false; rzp.disabled = false; rzp.textContent = "Pay with Razorpay"; }
           var rzpE = sec.querySelector(".m-rzp-err");
           if (rzpE) rzpE.hidden = true;
           var addrBox = sec.querySelector(".m-addr");
