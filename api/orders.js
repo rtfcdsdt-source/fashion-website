@@ -107,6 +107,108 @@ function verifyRazorpayPayment(orderId, paymentId, signature) {
   }
 }
 
+
+// ---- Badi chook theek (2026-12-26, Shiva ke order par) ----
+// 1) Razorpay proof dobara nahi chalega: payment ID save hoti hai,
+//    ek payment ID ek hi order par, aur Razorpay se rakam bhi
+//    jaanchi jati hai ki kata paisa order ke kul ke barabar hai.
+// 2) Galat naam/mobile/pincode/address server par hi rukta hai.
+// 3) Ek order ID ek hi baar: dobara wahi ID aaye to pehle wala
+//    jawab milta hai, naya order nahi banta.
+// 4) Ek hi mobile/IP se bahut tez bahut order aaye to halki rok
+//    (sirf order banane par, aam website dekhne par nahi).
+// 5) Review server par save hota hai, sabko dikhta hai.
+// 6) action=alert: naye order ki ginti (naam/mobile kabhi nahi),
+//    taaki Muse ki jaanch Shiva ko khabar de sake.
+
+function clientIp(req) {
+  const h = (req && req.headers) || {};
+  const fwd = h["x-forwarded-for"] || h["X-Forwarded-For"] || "";
+  const ip = String(fwd).split(",")[0].trim() || (req && req.socket && req.socket.remoteAddress) || "";
+  if (!ip) return "";
+  return crypto.createHash("sha256").update("fg-ip:" + ip).digest("hex").slice(0, 32);
+}
+
+function cleanMobile(raw) {
+  let m = String(raw || "").replace(/\D/g, "");
+  if (m.length === 12 && m.indexOf("91") === 0) m = m.slice(2);
+  if (m.length === 11 && m.indexOf("0") === 0) m = m.slice(1);
+  return m;
+}
+
+// Address ke hisse: cart house/street/village/city bhejta hai;
+// purana rasta ek judi hui line bhejta hai, use bhi jaancho.
+function addressParts(body, address) {
+  const part = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+  let parts = {
+    house: part(body.house), street: part(body.street),
+    village: part(body.village), city: part(body.city),
+  };
+  if (!parts.house && !parts.street && !parts.village && !parts.city && address) {
+    const m = address.match(/House No\.\s*(.*?),\s*Street:\s*(.*?),\s*Village:\s*(.*?),\s*City:\s*(.*)$/i);
+    if (m) parts = { house: m[1].trim(), street: m[2].trim(), village: m[3].trim(), city: m[4].trim() };
+  }
+  return parts;
+}
+
+function validateCustomer(body) {
+  const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : "";
+  const mobile = cleanMobile(body.mobile);
+  const pincode = String(body.pincode || "").replace(/\D/g, "");
+  const address = typeof body.address === "string" ? body.address.replace(/\s+/g, " ").trim() : "";
+  const parts = addressParts(body, address);
+  if (name.length < 2 || name.length > 60) {
+    return { error: "bad_name", message: "Please enter your full name." };
+  }
+  if (!/^[6-9]\d{9}$/.test(mobile)) {
+    return { error: "bad_mobile", message: "Please enter a correct 10-digit mobile number." };
+  }
+  if (!/^[1-9]\d{5}$/.test(pincode)) {
+    return { error: "bad_pincode", message: "Please enter a correct 6-digit pincode." };
+  }
+  if (!parts.house || !parts.street || !parts.village || !parts.city) {
+    return { error: "bad_address", message: "Please fill your house number, street, village and city." };
+  }
+  const fullAddress = address || ("House No. " + parts.house + ", Street: " + parts.street + ", Village: " + parts.village + ", City: " + parts.city);
+  return { name, mobile, pincode, address: fullAddress.slice(0, 500) };
+}
+
+// Razorpay se asal payment jaancho: paisa kata hai (captured),
+// rakam order ke kul ke barabar hai, aur yahi Razorpay order hai.
+async function fetchRazorpayPayment(paymentId) {
+  const keyId = process.env.RAZORPAY_KEY_ID || "";
+  const secret = process.env.RAZORPAY_KEY_SECRET || "";
+  if (!keyId || !secret) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(paymentId), {
+      headers: { Authorization: "Basic " + Buffer.from(keyId + ":" + secret).toString("base64") },
+      signal: ctrl.signal,
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const BAD_WORDS = ["fuck", "bitch", "bastard", "chutiya", "madarchod", "bhenchod", "behenchod", "gandu", "randi", "harami", "kutta", "saala", "sala kutta"];
+function reviewProblem(name, stars, text) {
+  if (!name || name.length < 2 || name.length > 40) return "Please enter your name.";
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) return "Please pick stars for your review.";
+  if (!text || text.length < 3) return "Please write a few words about the product.";
+  if (text.length > 500) return "Please keep your review under 500 letters.";
+  if (/https?:\/\/|www\./i.test(text) || /https?:\/\/|www\./i.test(name)) return "Links are not allowed in reviews.";
+  const low = (" " + name + " " + text + " ").toLowerCase();
+  for (const w of BAD_WORDS) {
+    if (low.indexOf(w) >= 0) return "Please write your review in clean words.";
+  }
+  return "";
+}
+
 module.exports = async (req, res) => {
   // CORS: Free AI Chat ka alag app (dusra origin) admin-login yahin
   // se karta hai. Token header/body me jata hai, cookie nahi.
@@ -135,6 +237,91 @@ module.exports = async (req, res) => {
     );
 
     await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS ip_hash TEXT", []);
+    // Ek payment ID ek hi order par. Purane duplicate order_id
+    // hone par order_id wala index nahi banega — tab bhi neeche
+    // code pehle jaanch karke dobara order rokta hai.
+    try {
+      await neonQuery(connString, "CREATE UNIQUE INDEX IF NOT EXISTS orders_payment_uidx ON orders (razorpay_payment_id) WHERE razorpay_payment_id IS NOT NULL AND razorpay_payment_id <> ''", []);
+    } catch (e) { /* index na bane to bhi code wali jaanch hai */ }
+    try {
+      await neonQuery(connString, "CREATE UNIQUE INDEX IF NOT EXISTS orders_order_id_uidx ON orders (order_id)", []);
+    } catch (e) { /* purane duplicate hain; code wali jaanch hai */ }
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS product_reviews (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', stars INT NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+      []
+    );
+
+    // ---- Naye order ki khabar (public, sirf ginti) ----
+    // Naam/mobile/address/order id kabhi nahi jata. Muse ki
+    // half-hourly jaanch is ginti ko dekh kar Shiva ko chat me
+    // khabar deti hai, dashboard band ho tab bhi.
+    if (req.method === "GET" && action === "alert") {
+      const rows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS new_count, MAX(created_at) AS latest_at FROM orders WHERE status = 'new'",
+        []
+      );
+      send(res, 200, { ok: true, newCount: rows[0] ? rows[0].new_count : 0, latestAt: rows[0] ? rows[0].latest_at : null });
+      return;
+    }
+
+    // ---- Reviews: server par, sabko dikhe ----
+    if (req.method === "GET" && action === "reviews") {
+      const pid = productIdParam.trim().slice(0, 80);
+      if (!pid) { send(res, 400, { ok: false, error: "bad_product" }); return; }
+      const rows = await neonQuery(
+        connString,
+        "SELECT name, stars, text, created_at FROM product_reviews WHERE product_id = $1 ORDER BY id DESC LIMIT 50",
+        [pid]
+      );
+      const agg = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS cnt, COALESCE(AVG(stars),0)::float AS avg FROM product_reviews WHERE product_id = $1",
+        [pid]
+      );
+      send(res, 200, {
+        ok: true,
+        count: agg[0] ? agg[0].cnt : 0,
+        average: agg[0] ? Math.round(agg[0].avg * 10) / 10 : 0,
+        reviews: rows.map((r) => ({ name: r.name, stars: r.stars, text: r.text, date: r.created_at })),
+      });
+      return;
+    }
+    if (req.method === "POST" && action === "review") {
+      const body = await readBody(req);
+      const pid = typeof body.productId === "string" ? body.productId.trim().slice(0, 80) : "";
+      const rName = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : "";
+      const rStars = parseInt(body.stars, 10);
+      const rText = typeof body.text === "string" ? body.text.replace(/\s+/g, " ").trim() : "";
+      const sp = pid ? await serverPrice(connString, pid) : null;
+      if (!sp) { send(res, 400, { ok: false, error: "bad_product", message: "This product was not found." }); return; }
+      const problem = reviewProblem(rName, rStars, rText);
+      if (problem) { send(res, 400, { ok: false, error: "bad_review", message: problem }); return; }
+      const ipHash = clientIp(req);
+      if (ipHash) {
+        const recent = await neonQuery(
+          connString,
+          "SELECT COUNT(*)::int AS cnt FROM product_reviews WHERE ip_hash = $1 AND created_at > now() - interval '1 hour'",
+          [ipHash]
+        );
+        if (recent[0] && recent[0].cnt >= 5) {
+          send(res, 429, { ok: false, error: "too_many_reviews", message: "Too many reviews. Please try again after some time." });
+          return;
+        }
+      }
+      const rows = await neonQuery(
+        connString,
+        "INSERT INTO product_reviews (product_id, name, stars, text, ip_hash) VALUES ($1,$2,$3,$4,$5) RETURNING name, stars, text, created_at",
+        [pid, rName, rStars, rText, ipHash]
+      );
+      const r = rows[0] || {};
+      send(res, 200, { ok: true, review: { name: r.name, stars: r.stars, text: r.text, date: r.created_at } });
+      return;
+    }
 
     // ---- Customer tracking (public): sirf diye gaye order id ka
     // status milta hai, naam/mobile/address kabhi nahi. Order id
@@ -250,10 +437,32 @@ module.exports = async (req, res) => {
         product = sp.name;
         price = sp.price;
       }
-      const name = typeof body.name === "string" ? body.name.trim() : "";
-      const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
-      const pincode = typeof body.pincode === "string" ? body.pincode.trim() : "";
-      const address = typeof body.address === "string" ? body.address.trim() : "";
+      // Galat jaankari server par hi rukti hai (2026-12-26).
+      const valid = validateCustomer(body);
+      if (valid.error) {
+        send(res, 400, { ok: false, error: valid.error, message: valid.message });
+        return;
+      }
+      const name = valid.name;
+      const mobile = valid.mobile;
+      const pincode = valid.pincode;
+      const address = valid.address;
+      if (!orderId || orderId.length > 80 || !product) {
+        send(res, 400, { ok: false, error: "bad_order", message: "Your order could not be placed. Please try again." });
+        return;
+      }
+      // Ek order ID ek hi baar: dobara wahi ID aaye to naya
+      // order nahi banta, pehle wala jawab milta hai. Jawab me
+      // naam/mobile/address nahi jata.
+      const existing = await neonQuery(
+        connString,
+        "SELECT order_id, status, price FROM orders WHERE order_id = $1 ORDER BY id ASC LIMIT 1",
+        [orderId]
+      );
+      if (existing[0]) {
+        send(res, 200, { ok: true, duplicate: true, order_id: existing[0].order_id, status: existing[0].status, price: existing[0].price });
+        return;
+      }
       // Payment state is decided here, never by the client label alone.
       const label = typeof body.payment === "string" ? body.payment.trim() : "";
       const rpOrderId = typeof body.razorpay_order_id === "string" ? body.razorpay_order_id.trim() : "";
@@ -263,7 +472,29 @@ module.exports = async (req, res) => {
       if (rpOrderId || rpPaymentId || rpSignature) {
         // Client claims a Razorpay payment: proof must verify, else no row.
         if (!verifyRazorpayPayment(rpOrderId, rpPaymentId, rpSignature)) {
-          send(res, 400, { ok: false, error: "bad_payment_proof" });
+          send(res, 400, { ok: false, error: "bad_payment_proof", message: "Payment could not be verified. Please try again." });
+          return;
+        }
+        // Wahi payment proof dobara kisi aur order par nahi chalega.
+        const usedPayment = await neonQuery(
+          connString,
+          "SELECT order_id FROM orders WHERE razorpay_payment_id = $1 LIMIT 1",
+          [rpPaymentId]
+        );
+        if (usedPayment[0]) {
+          send(res, 409, { ok: false, error: "payment_already_used", message: "This payment is already used for another order." });
+          return;
+        }
+        // Razorpay se asal rakam jaancho: kata paisa order ke
+        // kul ke barabar ho tabhi Paid likhega.
+        const rpPayment = await fetchRazorpayPayment(rpPaymentId);
+        if (!rpPayment) {
+          send(res, 502, { ok: false, error: "payment_check_failed", message: "Payment could not be checked. Please try again in a moment." });
+          return;
+        }
+        if (rpPayment.status !== "captured" || rpPayment.order_id !== rpOrderId ||
+            Number(rpPayment.amount) !== price * 100 || rpPayment.currency !== "INR") {
+          send(res, 400, { ok: false, error: "payment_amount_mismatch", message: "Payment amount does not match this order." });
           return;
         }
         payment = "Razorpay (verified)";
@@ -272,16 +503,40 @@ module.exports = async (req, res) => {
       } else {
         payment = "unverified";
       }
-      if (!orderId || !product || !name || !mobile) {
-        send(res, 400, { ok: false, error: "bad_order" });
+      // Fake order ki bheed par halki rok: ek hi mobile se
+      // ghante me 15 se zyada, ya ek hi IP se 30 se zyada order
+      // aaye to thodi der rok. Asal customer itne order nahi
+      // karta, isliye wo nahi atkega.
+      const ipHash = clientIp(req);
+      const recent = await neonQuery(
+        connString,
+        "SELECT (SELECT COUNT(*)::int FROM orders WHERE mobile = $1 AND created_at > now() - interval '1 hour') AS by_mobile, (SELECT COUNT(*)::int FROM orders WHERE ip_hash = $2 AND $2 <> '' AND created_at > now() - interval '1 hour') AS by_ip",
+        [mobile, ipHash]
+      );
+      if (recent[0] && (recent[0].by_mobile >= 15 || recent[0].by_ip >= 30)) {
+        send(res, 429, { ok: false, error: "too_many_orders", message: "Too many orders from this number. Please try again after some time." });
         return;
       }
       const rows = await neonQuery(
         connString,
-        "INSERT INTO orders (order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment, status, created_at",
-        [orderId, product, price, size, colour, name, mobile, pincode, address, payment]
+        "INSERT INTO orders (order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment, razorpay_payment_id, razorpay_order_id, ip_hash) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13 WHERE NOT EXISTS (SELECT 1 FROM orders WHERE order_id = $1) AND ($11 = '' OR NOT EXISTS (SELECT 1 FROM orders WHERE razorpay_payment_id = $11)) RETURNING order_id, price, payment, status, created_at",
+        [orderId, product, price, size, colour, name, mobile, pincode, address, payment, rpPaymentId || "", rpOrderId || "", ipHash]
       );
-      send(res, 200, { ok: true, order: rows[0] || null });
+      if (!rows[0]) {
+        // Beech me wahi order ID ya payment ID aa gaya.
+        const again = await neonQuery(
+          connString,
+          "SELECT order_id, status, price FROM orders WHERE order_id = $1 ORDER BY id ASC LIMIT 1",
+          [orderId]
+        );
+        if (again[0]) {
+          send(res, 200, { ok: true, duplicate: true, order_id: again[0].order_id, status: again[0].status, price: again[0].price });
+          return;
+        }
+        send(res, 409, { ok: false, error: "payment_already_used", message: "This payment is already used for another order." });
+        return;
+      }
+      send(res, 200, { ok: true, order_id: rows[0].order_id, price: rows[0].price, payment: rows[0].payment, status: rows[0].status });
       return;
     }
 

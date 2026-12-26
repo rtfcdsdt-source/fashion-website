@@ -3623,24 +3623,53 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } catch(e){}
         return "";
       }
-      function renderReviews(sec, id){
-        var list = revLoad(id);
+      function paintReviews(sec, list, count, avg){
         var starsEl = sec.querySelector(".m-stars");
         var countEl = sec.querySelector(".m-rcount");
         var avgEl = sec.querySelector(".m-ravg");
         var noneEl = sec.querySelector(".m-rnone");
         var listEl = sec.querySelector(".m-rlist");
-        var sum = 0;
-        list.forEach(function(r){ sum += Number(r.stars) || 0; });
-        var avg = list.length ? sum / list.length : 0;
-        if (starsEl) starsEl.innerHTML = starsRowHTML(list.length ? Math.round(avg) : 5);
-        if (countEl) countEl.textContent = list.length === 0 ? "reviews" : (list.length === 1 ? "1 review" : list.length + " reviews");
-        if (avgEl) avgEl.textContent = list.length ? (Math.round(avg * 10) / 10) + " average" : "";
-        if (noneEl) noneEl.hidden = list.length > 0;
+        /* Bina review ke stars sunehre bhare (Shiva, 2026-12-26);
+           review aaye to average ke hisaab se bharte hain. */
+        if (starsEl) starsEl.innerHTML = starsRowHTML(count ? Math.round(avg) : 5);
+        if (countEl) countEl.textContent = count === 0 ? "reviews" : (count === 1 ? "1 review" : count + " reviews");
+        if (avgEl) avgEl.textContent = count ? (Math.round(avg * 10) / 10) + " average" : "";
+        if (noneEl) noneEl.hidden = count > 0;
         if (listEl){
-          listEl.innerHTML = list.slice().reverse().map(function(r){
+          listEl.innerHTML = list.map(function(r){
             return '<div class="m-review"><div class="r-head"><span class="r-name">' + escHTML(r.name || "") + '</span><span class="r-stars">' + starsRowHTML(Number(r.stars) || 0) + '</span><span class="r-date">' + escHTML(revDateText(r.date)) + '</span></div><p class="r-text">' + escHTML(r.text || "") + '</p></div>';
           }).join("");
+        }
+      }
+      /* Review server par rehta hai (2026-12-26), sabko dikhta
+         hai. Is phone par purane local review hon to ek baar
+         server par bhej do, phir server wala hi dikhao. */
+      function renderReviews(sec, id){
+        paintReviews(sec, [], 0, 0);
+        var load = function(){
+          return fetch("/api/orders?action=reviews&productId=" + encodeURIComponent(id), { cache:"no-store" })
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+              if (d && d.ok) paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0);
+            }).catch(function(){});
+        };
+        var local = revLoad(id);
+        var migrated = false;
+        try { migrated = localStorage.getItem("fg-reviews-migrated-" + id) === "1"; } catch(e){}
+        if (local.length && !migrated){
+          var sends = local.slice(0, 10).map(function(r){
+            return fetch("/api/orders?action=review", { method:"POST", headers:{ "Content-Type":"application/json" },
+              body:JSON.stringify({ productId:id, name:r.name || "", stars:Number(r.stars) || 0, text:r.text || "" }) })
+              .then(function(resp){ return resp.ok; }).catch(function(){ return false; });
+          });
+          Promise.all(sends).then(function(results){
+            if (results.every(function(x){ return x; })){
+              try { localStorage.setItem("fg-reviews-migrated-" + id, "1"); } catch(e){}
+            }
+            load();
+          });
+        } else {
+          load();
         }
       }
 
@@ -4110,7 +4139,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           city: document.getElementById("fgAddrCity").value.replace(/\s+/g, " ").trim()
         };
         var hint = document.getElementById("fgAddrHint");
-        if (!v.name || !/^\d{10}$/.test(v.mobile) || !/^\d{6}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
+        if (!v.name || !/^[6-9]\d{9}$/.test(v.mobile) || !/^[1-9]\d{5}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
           hint.textContent = "Please fill your name, 10-digit mobile, 6-digit pincode and full address.";
           hint.hidden = false;
           return;
@@ -4423,7 +4452,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         };
         var hint = document.getElementById("fgCartHint");
         v.addr = "House No. " + v.house + ", Street: " + v.street + ", Village: " + v.village + ", City: " + v.city;
-        if (!v.name || !/^\d{10}$/.test(v.mobile) || !/^\d{6}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
+        if (!v.name || !/^[6-9]\d{9}$/.test(v.mobile) || !/^[1-9]\d{5}$/.test(v.pin) || !v.house || !v.street || !v.village || !v.city){
           hint.textContent = "First fill your name, mobile and address.";
           hint.hidden = false;
           return;
@@ -4456,11 +4485,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var items = fgCart.map(function(c){ return { productId:c.id, qty:c.qty, size:c.size, colour:c.colour }; });
         var total = fgCartTotal();
         var saveCartOrder = function(oid, paymentLabel, rp){
-          var body = { orderId:oid, items:items, name:v.name, mobile:v.mobile, pincode:v.pin, address:v.addr, payment:paymentLabel };
+          var body = { orderId:oid, items:items, name:v.name, mobile:v.mobile, pincode:v.pin, address:v.addr, house:v.house, street:v.street, village:v.village, city:v.city, payment:paymentLabel };
           if (rp){ body.razorpay_order_id = rp.razorpay_order_id; body.razorpay_payment_id = rp.razorpay_payment_id; body.razorpay_signature = rp.razorpay_signature; }
           return fetch("/api/orders", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), keepalive:true })
-            .then(function(r){ return r.json().then(function(d){ return !!(r.ok && d && d.ok); }).catch(function(){ return false; }); })
-            .catch(function(){ return false; });
+            .then(function(r){ return r.json().then(function(d){ return { ok:!!(r.ok && d && d.ok), message:(d && d.message) || "" }; }).catch(function(){ return { ok:false, message:"" }; }); })
+            .catch(function(){ return { ok:false, message:"" }; });
         };
         /* Ghumta chakkar: kam se kam 2 second dikhe, order server par
            save bhi ho jaye, tab Congratulations (Shiva, 2026-12-26) */
@@ -4491,13 +4520,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgPlacingShow();
           var codId = fgCartPendingId || ("FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase());
           fgCartPendingId = codId;
-          placingWait(saveCartOrder(codId, "COD")).then(function(ok){
+          placingWait(saveCartOrder(codId, "COD")).then(function(res){
+            var ok = !!(res && res.ok);
             fgCartPlacing = false;
             fgPlacingHide();
             codBtn.disabled = false;
             if (codToggle) codToggle.disabled = false;
             if (!ok){
-              hint.textContent = "Your order could not be placed. Please check your internet and try again.";
+              hint.textContent = (res && res.message) || "Your order could not be placed. Please check your internet and try again.";
               hint.hidden = false;
               return;
             }
@@ -4538,7 +4568,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                       if (!vout || !vout.ok){ resetBtn(); hint.textContent = "Payment not verified — try again."; hint.hidden = false; return; }
                       fgCartPlacing = true;
                       fgPlacingShow();
-                      placingWait(saveCartOrder(d.receipt, "Advance", resp)).then(function(ok){
+                      placingWait(saveCartOrder(d.receipt, "Advance", resp)).then(function(res){
+                        var ok = !!(res && res.ok);
                         fgCartPlacing = false;
                         fgPlacingHide();
                         resetBtn();
@@ -4737,14 +4768,27 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             var tx = rTextIn ? rTextIn.value.trim() : "";
             if (!nm || !picked || !tx){ if (rHint) rHint.hidden = false; return; }
             if (rHint) rHint.hidden = true;
-            var list = revLoad(secId);
-            list.push({ name:nm, stars:picked, text:tx, date:new Date().toISOString() });
-            revSave(secId, list);
-            renderReviews(sec, secId);
-            if (rNameIn) rNameIn.value = "";
-            if (rTextIn) rTextIn.value = "";
-            picked = 0; paintPick();
-            toast("Review saved — thank you!");
+            var submitBtn = rForm.querySelector(".m-rsubmit");
+            if (submitBtn) submitBtn.disabled = true;
+            fetch("/api/orders?action=review", { method:"POST", headers:{ "Content-Type":"application/json" },
+              body:JSON.stringify({ productId:secId, name:nm, stars:picked, text:tx }) })
+              .then(function(r){ return r.json().then(function(d){ return { ok:!!(r.ok && d && d.ok), message:(d && d.message) || "" }; }).catch(function(){ return { ok:false, message:"" }; }); })
+              .then(function(res){
+                if (submitBtn) submitBtn.disabled = false;
+                if (!res.ok){
+                  if (rHint){ rHint.textContent = res.message || "Review could not be saved. Please check your internet and try again."; rHint.hidden = false; }
+                  return;
+                }
+                renderReviews(sec, secId);
+                if (rNameIn) rNameIn.value = "";
+                if (rTextIn) rTextIn.value = "";
+                picked = 0; paintPick();
+                toast("Review saved — thank you!");
+              })
+              .catch(function(){
+                if (submitBtn) submitBtn.disabled = false;
+                if (rHint){ rHint.textContent = "Review could not be saved. Please check your internet and try again."; rHint.hidden = false; }
+              });
           });
         }
         /* featured items only: size chips pick the size; the buy
@@ -4939,7 +4983,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             };
           };
           var addrValid = function(v){
-            return !!v.name && /^\d{10}$/.test(v.mobile) && /^\d{6}$/.test(v.pin) && !!v.addr;
+            return !!v.name && /^[6-9]\d{9}$/.test(v.mobile) && /^[1-9]\d{5}$/.test(v.pin) && !!v.addr;
           };
           /* Dashboard save: the same order that goes out on
              WhatsApp is also POSTed to /api/orders so it lists in
