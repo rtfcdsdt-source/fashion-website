@@ -778,6 +778,24 @@
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
       .fg-cart-hint{font-size:13px;font-weight:600;color:#E7000C;margin:10px 0 0}
       .fg-cart-done{text-align:center;padding:18px 0 6px;font-size:16px;line-height:1.55}
+      /* Order success page (Shiva, 2026-12-26): poori screen wala,
+         baki platform jaisa — cart sheet ke andar chipka
+         Congratulations nakli lagta tha */
+      .fg-success{position:fixed;inset:0;background:#eef1ee;z-index:96;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#111}
+      .fg-success-in{max-width:560px;margin:0 auto;padding:34px 16px 30px}
+      .fg-success-check{width:84px;height:84px;margin:6px auto 14px;border-radius:50%;background:#137333;color:#fff;display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:800;box-shadow:0 10px 26px rgba(19,115,51,.35);animation:cgPop .4s ease}
+      .fg-success h2{margin:0;text-align:center;font-size:25px;line-height:1.25}
+      .fg-success-sub{margin:8px 0 20px;text-align:center;font-size:14.5px;color:#555;line-height:1.5}
+      .fg-success-card{background:#fff;border:1px solid #e2e6e2;border-radius:16px;padding:16px;margin:0 0 14px}
+      .fg-success-card h3{margin:0 0 8px;font-size:15px}
+      .fg-success-oid{font-size:13.5px;color:#555;word-break:break-all}
+      .fg-success-eta{font-size:17px;font-weight:800;color:#137333}
+      .fg-success-addr{font-size:14.5px;line-height:1.55;color:#333}
+      .fg-success-pay{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0}
+      .fg-success-btns{position:sticky;bottom:0;background:#eef1ee;padding:10px 0 4px}
+      .fg-success-orders{display:block;width:100%;padding:16px;border:0;border-radius:999px;background:#ffa41c;color:#111;font-weight:800;font-size:16.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .fg-success-orders:active{background:#fa8900}
+      .fg-success-shop{display:block;width:100%;margin-top:12px;padding:15px;border:2px solid #888;border-radius:999px;background:#fff;color:#111;font-weight:800;font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
       /* Order placing chakkar (Shiva, 2026-12-26): Place Order dabate hi
          turant Congratulations nakli lagta tha — beech me ghumta chakkar */
       .fg-placing{position:fixed;inset:0;background:rgba(255,255,255,.94);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
@@ -4169,6 +4187,81 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var ov = fgCartBackdrop ? fgCartBackdrop.querySelector(".fg-placing") : null;
         if (ov) ov.remove();
       }
+      /* Order success page (Shiva, 2026-12-26): order pakka hone
+         par cart sheet band, poori screen par baki platform jaisa
+         page — hara tikka, order ki poori jaankari, tracking line */
+      var fgSuccessEl = null;
+      function fgSuccessClose(){
+        if (fgSuccessEl){ fgSuccessEl.remove(); fgSuccessEl = null; }
+        document.body.style.overflow = "";
+      }
+      function fgSuccessShow(oid, items, total, paymentLabel, v){
+        fgSuccessClose();
+        var fmtDay = function(d){
+          try { return d.toLocaleDateString("en-IN", { weekday:"short", day:"numeric", month:"short" }); } catch(e){ return ""; }
+        };
+        var etaFrom = new Date(Date.now() + 6 * 86400000);
+        var etaTo = new Date(Date.now() + 8 * 86400000);
+        var etaYear = "";
+        try { etaYear = etaTo.toLocaleDateString("en-IN", { year:"numeric" }); } catch(e){}
+        var isCod = paymentLabel === "COD";
+        var payLine = isCod ? "Cash on Delivery" : "Paid online (Razorpay)";
+        var rows = (items || []).map(function(c){
+          return '<div class="fg-cart-row">' +
+            (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+            '<div class="fg-cart-info"><b>' + escHTML(c.name || "") + '</b>' +
+            '<span>Size: ' + escHTML(c.size || "") + (c.colour ? ' · Colour: ' + escHTML(c.colour) : '') +
+            ' · ' + (c.qty || 1) + ' piece</span></div>' +
+            '<b>₹' + (Number(c.price || 0) * (c.qty || 1)).toLocaleString("en-IN") + '</b></div>';
+        }).join("");
+        var addrLine = "";
+        if (v && (v.addr || v.name)){
+          addrLine = '<div class="fg-success-card"><h3>Delivery address</h3>' +
+            '<div class="fg-success-addr">' +
+            (v.name ? '<b>' + escHTML(v.name) + '</b><br>' : '') +
+            escHTML(v.addr || "") + (v.pin ? ' — ' + escHTML(v.pin) : '') +
+            (v.mobile ? '<br>Mobile: ' + escHTML(v.mobile) : '') +
+            '</div></div>';
+        }
+        fgSuccessEl = document.createElement("div");
+        fgSuccessEl.className = "fg-success";
+        fgSuccessEl.setAttribute("role", "dialog");
+        fgSuccessEl.setAttribute("aria-label", "Order placed successfully");
+        fgSuccessEl.innerHTML = '<div class="fg-success-in">' +
+          '<div class="fg-success-check" aria-hidden="true">✓</div>' +
+          '<h2>Order placed successfully!</h2>' +
+          '<p class="fg-success-sub">Thank you for shopping with Fashion Goals.<br>Shiva will confirm your order soon.</p>' +
+          '<div class="fg-success-card">' +
+            '<div class="fg-success-oid">Order ID: <b>' + escHTML(oid) + '</b></div>' +
+            fgTrackHTML({ trackStatus: "new" }) +
+            '<div style="margin-top:12px"><span style="font-size:13.5px;color:#555">Expected delivery</span><br>' +
+            '<span class="fg-success-eta">' + escHTML(fmtDay(etaFrom)) + ' – ' + escHTML(fmtDay(etaTo)) + (etaYear ? ', ' + escHTML(etaYear) : '') + '</span></div>' +
+          '</div>' +
+          '<div class="fg-success-card"><h3>Your order</h3>' + rows +
+            '<div class="fg-success-pay" style="padding-top:12px"><span>Total amount</span><b>₹' + Number(total || 0).toLocaleString("en-IN") + '</b></div>' +
+            '<div class="fg-success-pay"><span>Payment method</span><b>' + escHTML(payLine) + '</b></div>' +
+            (isCod ? '<div class="fg-success-pay"><span>Pay when your order is delivered</span><b>₹' + Number(total || 0).toLocaleString("en-IN") + '</b></div>' : '') +
+          '</div>' +
+          addrLine +
+          '<div class="fg-success-btns">' +
+            '<button type="button" class="fg-success-orders">📦 View My Orders</button>' +
+            '<button type="button" class="fg-success-shop">Continue Shopping</button>' +
+          '</div></div>';
+        document.body.appendChild(fgSuccessEl);
+        document.body.style.overflow = "hidden";
+        fgSuccessEl.scrollTop = 0;
+        fgSuccessEl.querySelector(".fg-success-orders").addEventListener("click", function(){
+          fgSuccessClose();
+          if (typeof closeModal === "function") closeModal();
+          fgCartClose();
+          fgOrdersOpen();
+        });
+        fgSuccessEl.querySelector(".fg-success-shop").addEventListener("click", function(){
+          fgSuccessClose();
+          if (typeof closeModal === "function") closeModal();
+          fgCartClose();
+        });
+      }
       function fgCartOrder(){
         if (fgCartPlacing) return;
         if (!fgCart.length) return;
@@ -4236,7 +4329,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgCart = [];
           fgCartSave();
           fgCartRender();
-          document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.<br><button type="button" class="fg-orders-btn">📦 View in My Orders</button></div>';
+          document.getElementById("fgCartDone").innerHTML = "";
+          fgCartClose();
+          fgSuccessShow(oid, cartSnapshot, total, paymentLabel, v);
         };
         if (fgCartPay === "cod"){
           if (fgCartPlacing) return;
@@ -4622,6 +4717,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 qty: 1, img: (pIt && pIt.img) || ""
               }], secPrice, paymentLabel || "COD");
             } catch(e){}
+            try {
+              var pIt2 = itemById(secId);
+              var av = (typeof addrValues === "function") ? addrValues() : {};
+              fgSuccessShow(oid, [{
+                name: secName || (titleEl ? titleEl.textContent : ""),
+                price: secPrice, size: selSize, colour: selColour || "",
+                qty: 1, img: (pIt2 && pIt2.img) || ""
+              }], secPrice, paymentLabel || "COD", av);
+            } catch(e){}
+            return;
             if (!congrats) return;
             var cName = congrats.querySelector(".cg-name");
             var cSize = congrats.querySelector(".cg-size");
