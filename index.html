@@ -14875,14 +14875,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         box.appendChild(sub);
         function lab(v){ return v ? v : "Pata nahi (purane log)"; }
         /* sync 380: teeno jagah ki ginti ek hi jagah */
-        var siteNaam = { ktv: "K TV", mera: "Mera AI", freeai: "Free AI Chat" };
-        var siteRows = ["ktv", "mera", "freeai"].map(function(k){
+        var siteNaam = { ktv: "K TV", mera: "Mera AI" }; /* Shiva 2026-12-26: Free AI Chat website se hataya, file/code dormant hai */
+        var siteRows = ["ktv", "mera"].map(function(k){
           var v = (d.sites && d.sites[k]) || {};
           return { label: siteNaam[k] + " — kal " + (v.yesterday || 0) +
               ", 7 din " + (v.last7 || 0) + ", 30 din " + (v.last30 || 0),
             count: v.today || 0, unit: "aaj" };
         });
-        ["ktv", "mera", "freeai"].forEach(function(k){
+        ["ktv", "mera"].forEach(function(k){
           var v = (d.sites && d.sites[k]) || {};
           (v.places || []).slice(0, 5).forEach(function(p){
             var jagah = p.city ? (p.city + (p.region ? ", " + p.region : "") +
@@ -14891,7 +14891,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               count: p.count || 0, unit: "log (30 din)" });
           });
         });
-        rvAdminRows(box, "Teeno jagah ki ginti — K TV, Mera AI, Free AI Chat", siteRows,
+        rvAdminRows(box, "Do jagah ki ginti — K TV, Mera AI", siteRows,
           "Ab se gina jayega — aaj se shuru hua hai.");
         rvAdminRows(box, "1. Kaun sa phone", (d.devices || []).map(function(x){
           return { label: lab(x.label), count: x.count, unit: "log" };

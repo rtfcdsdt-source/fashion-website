@@ -282,8 +282,8 @@
           <section class="card">
             <div class="card-head">
               <div>
-                <h2>Teeno jagah ki ginti</h2>
-                <p class="hint">K TV, Mera AI aur Free AI Chat par kitne log aaye.</p>
+                <h2>Do jagah ki ginti</h2>
+                <p class="hint">K TV aur Mera AI par kitne log aaye.</p>
               </div>
             </div>
             <div class="rows" id="siteList"></div>
@@ -533,7 +533,7 @@
 
       function drawSites(){
         var s = DATA.sites || {};
-        var rows = [["K TV", s.ktv], ["Mera AI", s.mera], ["Free AI Chat", s.freeai]];
+        var rows = [["K TV", s.ktv], ["Mera AI", s.mera]];
         document.getElementById("siteList").innerHTML = rows.map(function(r, i){
           var v = r[1] || { today:0, last7:0, last30:0 };
           return '<div class="row"><div class="rank">' + (i + 1) + '</div>' +

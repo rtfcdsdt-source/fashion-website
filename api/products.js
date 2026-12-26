@@ -662,7 +662,7 @@ function seoPage(res, status, title, desc, canonical, img, bodyHtml, jsonLd) {
     "footer{margin-top:28px;color:#8a8a8a;font-size:14px}footer a{color:#cfcfcf}</style></head><body>" +
     "<div class=\"wrap\"><a class=\"brand\" href=\"/\">Fashion <b>Goals</b></a>" + bodyHtml +
     "<footer><a href=\"/\">Fashion Goals home</a> · <a href=\"/sawaal-jawab\">Sawaal-Jawab (FAQ)</a> · " +
-    "<a href=\"/mera-ai.html\">Mera AI</a> · <a href=\"/free-ai.html\">Free AI Chat</a></footer>" +
+    "<a href=\"/mera-ai.html\">Mera AI</a></footer>" +
     "</div></body></html>";
   res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
   res.setHeader("Content-Type", "text/html; charset=utf-8");
