@@ -68,6 +68,20 @@ function send(res, status, obj) {
   res.status(status).json(obj);
 }
 
+// India-only delivery (Shiva, 2026-12-26): desh Vercel ke header
+// se. Header na mile to khaali — tab order rokna mat, India wala
+// galti se kabhi na ruke. Dukaan sabko dikhti hai, sirf order
+// bahar wale ka rukta hai.
+function countryFromReq(req) {
+  const h = (req && req.headers) || {};
+  const c = String(h["x-vercel-ip-country"] || h["cf-ipcountry"] || "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(c) ? c : "";
+}
+function outsideIndia(req) {
+  const c = countryFromReq(req);
+  return !!c && c !== "IN";
+}
+
 
 // ---- Server par fix daam (sync 369) ----
 // Order ka daam browser se nahi liya jata. Client sirf productId
@@ -216,11 +230,6 @@ module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
-  const connString = getConnString();
-  if (!connString) {
-    send(res, 503, { ok: false, error: "not_configured" });
-    return;
-  }
   let action = "";
   let productIdParam = "";
   try {
@@ -228,6 +237,25 @@ module.exports = async (req, res) => {
     action = u.searchParams.get("action") || "";
     productIdParam = u.searchParams.get("productId") || "";
   } catch (e) { /* keep defaults */ }
+  // Desh jaanch (public, halki): cart me COD/Pay dabane par page
+  // yahi poochhta hai. Database ko haath nahi lagta. Desh pata
+  // na chale to country khaali — page order aage badhne deta hai.
+  if (req.method === "GET" && action === "geo") {
+    send(res, 200, { ok: true, country: countryFromReq(req) || null });
+    return;
+  }
+  // Bahar ke desh se order server par bhi ruke, database se
+  // pehle (page wala dabba pehle hi rok deta hai, ye peeche ki
+  // suraksha hai). Desh pata na chale to order aage badhega.
+  if (req.method === "POST" && action === "" && outsideIndia(req)) {
+    send(res, 403, { ok: false, error: "india_only", message: "Delivery is available in India only." });
+    return;
+  }
+  const connString = getConnString();
+  if (!connString) {
+    send(res, 503, { ok: false, error: "not_configured" });
+    return;
+  }
 
   try {
     await neonQuery(

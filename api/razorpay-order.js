@@ -57,6 +57,13 @@ module.exports = async function (req, res) {
   if (req.method !== "POST") {
     return send(res, 405, { ok: false, error: "Sirf POST allowed hai." });
   }
+  // India-only delivery (Shiva, 2026-12-26): bahar ke desh wale
+  // ka Razorpay order bane hi na, paisa katne se pehle ruk jaye.
+  // Desh pata na chale to rokna mat — India wala kabhi na ruke.
+  var fgCountry = String((req.headers && (req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"])) || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(fgCountry) && fgCountry !== "IN") {
+    return send(res, 403, { ok: false, error: "india_only", message: "Delivery is available in India only." });
+  }
   var body = req.body;
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch (e) { body = {}; }

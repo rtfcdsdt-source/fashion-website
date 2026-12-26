@@ -784,6 +784,16 @@
       .fg-cart-cod{min-height:42px;padding:9px 16px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:14.5px;font-weight:700}
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
       .fg-cart-hint{font-size:13px;font-weight:600;color:#E7000C;margin:10px 0 0}
+      /* India-only delivery dabba (Shiva, 2026-12-26): demo jaisa
+         neeche se khulne wala sundar dabba — bahar ke desh wala
+         COD/Pay dabaye to ye dikhe, order aage na badhe */
+      .fg-india-backdrop{position:fixed;inset:0;background:rgba(10,11,14,.55);z-index:97;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+      .fg-india-box{width:100%;max-width:400px;background:#fff;color:#17181c;border-radius:26px;padding:30px 24px 24px;text-align:center;box-shadow:0 18px 45px rgba(15,18,25,.25);animation:fgCancelUp .24s ease-out}
+      .fg-india-badge{width:76px;height:76px;border-radius:50%;margin:0 auto 18px;background:#fff4e0;display:flex;align-items:center;justify-content:center}
+      .fg-india-badge svg{width:40px;height:40px}
+      .fg-india-box h2{margin:0 0 10px;font-size:23px;line-height:1.3}
+      .fg-india-box p{margin:0 0 24px;color:#6b7280;font-size:16px;line-height:1.5}
+      .fg-india-ok{display:block;width:100%;min-height:56px;border:0;border-radius:15px;cursor:pointer;font:inherit;font-size:17px;font-weight:800;color:#fff;background:#17181c;padding:14px 16px;-webkit-tap-highlight-color:transparent}
       .fg-cart-done{text-align:center;padding:18px 0 6px;font-size:16px;line-height:1.55}
       /* Order success page (Shiva, 2026-12-26): poori screen wala,
          baki platform jaisa — cart sheet ke andar chipka
@@ -4264,6 +4274,59 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var rzp = document.getElementById("fgCartRzp");
         if (rzp){ rzp.disabled = false; fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true); }
       }
+      /* India-only delivery (Shiva, 2026-12-26): dukaan sabko
+         dikhti hai, sirf order bahar wale ka rukta hai. Desh
+         server se pata chalta hai (Vercel header). Desh pata na
+         chale ya jawab na aaye to order rokna mat — India wala
+         galti se kabhi na ruke. */
+      var fgIndiaCountry = null, fgIndiaChecking = false, fgIndiaEl = null;
+      function fgIndiaClose(){
+        var wasOpen = !!fgIndiaEl;
+        if (fgIndiaEl){ fgIndiaEl.remove(); fgIndiaEl = null; }
+        if (wasOpen) fgBackClosed("indiaonly");
+      }
+      function fgIndiaShow(){
+        if (fgIndiaEl) return;
+        fgIndiaEl = document.createElement("div");
+        fgIndiaEl.className = "fg-india-backdrop";
+        fgIndiaEl.innerHTML = '<div class="fg-india-box" role="alertdialog" aria-modal="true" aria-label="Delivery is available in India only">' +
+          '<div class="fg-india-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z" stroke="#d97706" stroke-width="2"/>' +
+          '<circle cx="12" cy="10" r="2.6" fill="#d97706"/></svg></div>' +
+          '<h2>Delivery is available in India only.</h2>' +
+          '<p>We do not deliver outside India yet.</p>' +
+          '<button type="button" class="fg-india-ok">OK</button></div>';
+        document.body.appendChild(fgIndiaEl);
+        fgIndiaEl.addEventListener("click", function(e){ if (e.target === fgIndiaEl) fgIndiaClose(); });
+        fgIndiaEl.querySelector(".fg-india-ok").addEventListener("click", fgIndiaClose);
+        fgBackOpen("indiaonly", fgIndiaClose);
+        try { fgIndiaEl.querySelector(".fg-india-ok").focus(); } catch(e){}
+      }
+      function fgIndiaGate(next){
+        if (fgIndiaCountry){
+          if (fgIndiaCountry !== "IN"){ fgIndiaShow(); return; }
+          next(); return;
+        }
+        if (fgIndiaChecking) return;
+        fgIndiaChecking = true;
+        var done = function(country){
+          fgIndiaChecking = false;
+          if (country && /^[A-Z]{2}$/.test(country)) fgIndiaCountry = country;
+          if (fgIndiaCountry && fgIndiaCountry !== "IN"){ fgIndiaShow(); return; }
+          next();
+        };
+        var ctrl = null, timer = null;
+        try {
+          if (window.AbortController){
+            ctrl = new AbortController();
+            timer = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 3500);
+          }
+        } catch(e){}
+        fetch("/api/orders?action=geo", ctrl ? { signal: ctrl.signal } : undefined)
+          .then(function(r){ return r.json(); })
+          .then(function(d){ if (timer) clearTimeout(timer); done(d && d.country ? String(d.country).toUpperCase() : ""); })
+          .catch(function(){ if (timer) clearTimeout(timer); done(""); });
+      }
       function fgCartOpen(){
         if (!fgCartBackdrop){
           fgCartBackdrop = document.createElement("div");
@@ -4303,8 +4366,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               fgCartPay = "advance"; cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false");
               fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
             } else {
-              fgCartPay = "cod"; cod.classList.add("sel"); cod.setAttribute("aria-pressed", "true");
-              fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
+              /* COD chunne se pehle desh jaancho: bahar wala ho to
+                 India-only dabba, COD chuna hi na jaye */
+              fgIndiaGate(function(){
+                fgCartPay = "cod"; cod.classList.add("sel"); cod.setAttribute("aria-pressed", "true");
+                fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
+              });
             }
           });
           document.getElementById("fgCartRzp").addEventListener("click", fgCartOrder);
@@ -4441,6 +4508,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function fgCartOrder(){
         if (fgCartPlacing) return;
         if (!fgCart.length) return;
+        /* Pay / Place Order dabate hi desh jaancho: bahar wala ho
+           to India-only dabba, order aage na badhe */
+        fgIndiaGate(fgCartOrderGo);
+      }
+      function fgCartOrderGo(){
+        if (fgCartPlacing) return;
+        if (!fgCart.length) return;
         var v = {
           name: document.getElementById("fgCartName").value.trim(),
           mobile: document.getElementById("fgCartMobile").value.replace(/\D/g, ""),
@@ -4488,7 +4562,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var body = { orderId:oid, items:items, name:v.name, mobile:v.mobile, pincode:v.pin, address:v.addr, house:v.house, street:v.street, village:v.village, city:v.city, payment:paymentLabel };
           if (rp){ body.razorpay_order_id = rp.razorpay_order_id; body.razorpay_payment_id = rp.razorpay_payment_id; body.razorpay_signature = rp.razorpay_signature; }
           return fetch("/api/orders", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), keepalive:true })
-            .then(function(r){ return r.json().then(function(d){ return { ok:!!(r.ok && d && d.ok), message:(d && d.message) || "" }; }).catch(function(){ return { ok:false, message:"" }; }); })
+            .then(function(r){ return r.json().then(function(d){ return { ok:!!(r.ok && d && d.ok), message:(d && d.message) || "", error:(d && d.error) || "" }; }).catch(function(){ return { ok:false, message:"", error:"" }; }); })
             .catch(function(){ return { ok:false, message:"" }; });
         };
         /* Ghumta chakkar: kam se kam 2 second dikhe, order server par
@@ -4527,6 +4601,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             codBtn.disabled = false;
             if (codToggle) codToggle.disabled = false;
             if (!ok){
+              if (res && res.error === "india_only"){ fgIndiaShow(); return; }
               hint.textContent = (res && res.message) || "Your order could not be placed. Please check your internet and try again.";
               hint.hidden = false;
               return;
@@ -4543,7 +4618,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fetch("/api/razorpay-order", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ items:items }) })
           .then(function(r){ return r.json(); })
           .then(function(d){
-            if (!d || !d.ok){ resetBtn(); hint.textContent = (d && d.error) || "Order could not be created via Razorpay — try again."; hint.hidden = false; return; }
+            if (!d || !d.ok){ resetBtn(); if (d && d.error === "india_only"){ fgIndiaShow(); return; } hint.textContent = (d && d.message) || (d && d.error) || "Order could not be created via Razorpay — try again."; hint.hidden = false; return; }
             var loadCheckout = window.Razorpay ? Promise.resolve() : new Promise(function(resolve, reject){
               var s = document.createElement("script");
               s.src = "https://checkout.razorpay.com/v1/checkout.js";
