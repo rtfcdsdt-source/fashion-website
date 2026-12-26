@@ -46,6 +46,7 @@
   .ok { color: #15803d; font-size: 14px; margin-top: 8px; }
   .empty { text-align: center; color: #666; padding: 30px 10px; }
   a { color: #111; }
+  #newBanner { display: none; background: #dcfce7; color: #166534; border: 1px solid #86efac; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-weight: 700; text-align: center; }
 </style>
 </head>
 <body>
@@ -78,6 +79,7 @@
       <button class="ghost small" id="logoutBtn">Change code</button>
       <a href="/" style="margin-left:auto;font-size:14px">← Back to Shop</a>
     </div>
+    <div id="newBanner"></div>
     <div id="list"></div>
     <div class="ok" id="msg" style="display:none"></div>
   </div>
@@ -95,6 +97,11 @@
   var loginErr = document.getElementById("loginErr");
   var listEl = document.getElementById("list");
   var msgEl = document.getElementById("msg");
+  var bannerEl = document.getElementById("newBanner");
+  var knownIds = null; /* pehli list ke baad naye order pehchanne ke liye */
+  var lastSig = "";
+  var busy = false; /* status save / delete chalte waqt auto-refresh ruke */
+  var pollTimer = null;
 
   function showMsg(t, isErr) {
     msgEl.style.display = "block";
@@ -116,28 +123,52 @@
     try { return new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
   }
 
-  async function loadOrders() {
-    listEl.innerHTML = '<div class="empty">Loading…</div>';
+  function userBusy() {
+    if (busy) return true;
+    var a = document.activeElement;
+    /* Shiva status chun raha ho to list hilakar kaam na bigado */
+    return !!(a && listEl.contains(a) && (a.tagName === "SELECT" || a.tagName === "INPUT"));
+  }
+  async function loadOrders(silent) {
+    if (silent && userBusy()) return;
+    if (!silent) listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
       r = await fetch(API, { headers: { "Authorization": "Bearer " + code } });
     } catch (e) {
-      listEl.innerHTML = '<div class="empty">No connection. Try again.</div>';
+      if (!silent) listEl.innerHTML = '<div class="empty">No connection. Try again.</div>';
       return;
     }
     var d = null;
     try { d = await r.json(); } catch (e) { d = null; }
     if (!r.ok || !d || !d.ok) {
       if (r.status === 401) {
+        stopPoll();
         loginErr.style.display = "block";
         loginErr.textContent = "Wrong code. Enter again.";
         showLogin();
-      } else {
+      } else if (!silent) {
         listEl.innerHTML = '<div class="empty">Orders not found. Try again.</div>';
       }
       return;
     }
-    render(d.orders || []);
+    var orders = d.orders || [];
+    var sig = JSON.stringify(orders.map(function (o) { return [o.id, o.status, o.price]; }));
+    if (silent && sig === lastSig) return; /* kuch nahi badla, list mat hilao */
+    if (knownIds) {
+      var fresh = orders.filter(function (o) { return !knownIds[o.id]; });
+      if (fresh.length) {
+        bannerEl.textContent = fresh.length === 1 ? "🔔 New order received" : "🔔 " + fresh.length + " new orders received";
+        bannerEl.style.display = "block";
+        setTimeout(function () { bannerEl.style.display = "none"; }, 10000);
+      }
+    }
+    knownIds = {};
+    orders.forEach(function (o) { knownIds[o.id] = 1; });
+    lastSig = sig;
+    var y = window.scrollY;
+    render(orders);
+    if (silent) window.scrollTo(0, y);
   }
 
   function render(orders) {
@@ -189,6 +220,7 @@
   }
 
   async function updateStatus(id, st, card) {
+    busy = true;
     var btn = card.querySelector(".saveBtn");
     btn.disabled = true; btn.textContent = "Saving...";
     try {
@@ -202,9 +234,11 @@
       else showMsg("Status not changed. Try again.", true);
     } catch (e) { showMsg("No connection.", true); }
     btn.disabled = false; btn.textContent = "Change status";
+    busy = false;
   }
 
   async function deleteOrder(id) {
+    busy = true;
     try {
       var r = await fetch(API + "?action=delete", {
         method: "POST",
@@ -215,7 +249,19 @@
       if (r.ok && d && d.ok) { showMsg("Order deleted."); loadOrders(); }
       else showMsg("Not deleted. Try again.", true);
     } catch (e) { showMsg("No connection.", true); }
+    busy = false;
   }
+
+  function startPoll() {
+    stopPoll();
+    pollTimer = setInterval(function () {
+      if (!document.hidden && dash.style.display !== "none" && code) loadOrders(true);
+    }, 7000);
+  }
+  function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && dash.style.display !== "none" && code) loadOrders(true);
+  });
 
   function showLogin() {
     loginCard.style.display = "block";
@@ -225,6 +271,7 @@
     loginCard.style.display = "none";
     dash.style.display = "block";
     loadOrders();
+    startPoll();
   }
 
   loginBtn.addEventListener("click", async function () {
@@ -258,11 +305,13 @@
     loginBtn.disabled = false;
   });
   codeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") loginBtn.click(); });
-  document.getElementById("refreshBtn").addEventListener("click", loadOrders);
+  document.getElementById("refreshBtn").addEventListener("click", function () { loadOrders(); });
   document.getElementById("logoutBtn").addEventListener("click", function () {
     try { localStorage.removeItem("fg-admin-token"); } catch (e) {}
     code = "";
     codeInput.value = "";
+    stopPoll();
+    knownIds = null; lastSig = "";
     showLogin();
   });
 
