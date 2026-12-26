@@ -217,18 +217,10 @@
       body.ui-hidden .topbar{
         transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none;
       }
-      /* Shiva 2026-12-25: product khulne par bhi upar wahi header
-         dikhe jaisa shop page par hai (menu, FG, search, D profile).
-         Header modal (z60) ke upar rehta hai, modal header ke neeche
-         se shuru hota hai taaki photo/✕ header se na takraye. */
-      body.product-open .topbar{
-        z-index:65;transform:none;opacity:1;visibility:visible;pointer-events:auto;
-      }
-      body.product-open .modal-backdrop{top:var(--fg-head-h,64px)}
-      body.product-open .modal{
-        height:calc(100dvh - var(--fg-head-h,64px));
-        max-height:calc(100dvh - var(--fg-head-h,64px));
-      }
+      /* Shiva 2026-12-26: product page par upar wala header nahi
+         dikhega (2026-12-25 ko lagaya tha, ab hataya). Product
+         modal poori screen leta hai, laal X se band hota hai.
+         Shop ke baki page ka header waisa hi rehta hai. */
 
       .brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;white-space:nowrap}
       .brand .mark{
