@@ -10159,7 +10159,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (dead){
           gSnakeStop();
           var m = document.getElementById("gSnakeMsg");
-          if (m) m.textContent = "Game Over! Score: " + gSn.score + " — ↻ Restart dabao";
+          if (m) m.textContent = "Game Over! Score: " + gSn.score + " — tap ↻ Restart";
           return;
         }
         gSn.body.unshift(h);
@@ -10304,7 +10304,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             gCarStop();
             rvGameScore("Score: " + gCr.score);
             var m = document.getElementById("gCarMsg");
-            if (m) m.textContent = "Crash! 💥 Score: " + gCr.score + " — ↻ Restart dabao";
+            if (m) m.textContent = "Crash! 💥 Score: " + gCr.score + " — tap ↻ Restart";
             return;
           }
         }
@@ -10407,7 +10407,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             gShootStop();
             if (gSh.field) gSh.field.innerHTML = "";
             var mm = document.getElementById("gShootMsg");
-            if (mm) mm.textContent = "Time Up! Score: " + sc + " 🎯 — ↻ Restart dabao";
+            if (mm) mm.textContent = "Time Up! Score: " + sc + " 🎯 — tap ↻ Restart";
           }
         }, 1000);
       }
@@ -10460,7 +10460,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvGameScore("Moves: " + gPz.moves + " · Pairs: " + gPz.done + "/8");
           if (gPz.done === 8){
             var m = document.getElementById("gPuzMsg");
-            if (m) m.textContent = "You Win! 🎉 Sirf " + gPz.moves + " moves — all pairs matched!";
+            if (m) m.textContent = "You Win! 🎉 Only " + gPz.moves + " moves — all pairs matched!";
           }
         } else {
           gPz.lock = true;
