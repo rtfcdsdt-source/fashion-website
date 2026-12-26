@@ -737,17 +737,16 @@
       .modal .m-colour .colour-chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
       /* payment method pills (featured items only): one of Advance / COD */
       .modal .m-pay{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-      /* Add to Cart / Buy Now (Shiva, 2026-12-26 — apni pehchan):
-         peele/narangi gole button Amazon ki nakal jaise nakli lage.
-         Ab dono ek line me aadhe-aadhe, neeche chipke hue (sticky),
-         Fashion Goals ke laal rang me — Add to Cart safed laal kinare
-         ke saath, Buy Now bhara laal. Halke kone, saaf-saade. */
+      /* Add to Cart / Buy Now (Shiva, 2026-12-26):
+         peela Add to Cart, narangi Buy Now — purana rang wapas,
+         lekin dono ek line me aadhe-aadhe, neeche chipke hue
+         (sticky), halke kone wale. */
       .modal .m-cartbtns{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;margin:4px -18px 2px;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
       .modal .m-addcart,.modal .m-buynow{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:15px 8px;font-size:16px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
-      .modal .m-addcart{background:#fff;color:var(--accent);border:2px solid var(--accent)}
-      .modal .m-buynow{background:var(--accent);color:#fff;border:2px solid var(--accent)}
-      .modal .m-addcart:active{background:#fdecec}
-      .modal .m-buynow:active{background:#b91c1c;border-color:#b91c1c}
+      .modal .m-addcart{background:#ffd814;color:#111;border:2px solid #ffd814}
+      .modal .m-buynow{background:#ffa41c;color:#111;border:2px solid #ffa41c}
+      .modal .m-addcart:active{background:#f7ca00;border-color:#f7ca00}
+      .modal .m-buynow:active{background:#fa8900;border-color:#fa8900}
       .cart-btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:9px 15px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:15px;line-height:1;-webkit-tap-highlight-color:transparent}
       .fg-cart-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:none}
       .fg-cart-backdrop.open{display:block}
