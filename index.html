@@ -4100,6 +4100,19 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         btn.innerHTML = '<span class="fg-rzp-text"></span>' + (showIcons ? '<span class="fg-rzp-icons" aria-hidden="true"><span>Pe</span><span>GPay</span><span>Paytm</span></span>' : '');
         btn.querySelector(".fg-rzp-text").textContent = text;
       }
+      /* Payment chunav taaza karo (Shiva, 2026-12-26): cart sheet
+         ek hi baar banti hai, isliye COD ka kaala nishan band karke
+         dobara kholne par bhi chipka rehta tha — online payment
+         wala galti se COD kar sakta tha. Har baar sheet khulne par
+         aur order ho jane par chunav pehle jaisa (Razorpay) karo;
+         customer khud COD dabaye tabhi kaala ho. */
+      function fgCartPayReset(){
+        fgCartPay = "advance";
+        var cod = document.getElementById("fgCartCod");
+        if (cod){ cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false"); cod.disabled = false; }
+        var rzp = document.getElementById("fgCartRzp");
+        if (rzp){ rzp.disabled = false; fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true); }
+      }
       function fgCartOpen(){
         if (!fgCartBackdrop){
           fgCartBackdrop = document.createElement("div");
@@ -4172,6 +4185,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }, 350);
         } else fgCartAddrBar();
         document.getElementById("fgCartDone").innerHTML = "";
+        fgCartPayReset();
         fgCartRender();
         fgCartBackdrop.classList.add("open");
       }
@@ -4335,6 +4349,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgCartSave();
           fgCartRender();
           document.getElementById("fgCartDone").innerHTML = "";
+          fgCartPayReset();
           fgCartClose();
           fgSuccessShow(oid, cartSnapshot, total, paymentLabel, v);
         };
