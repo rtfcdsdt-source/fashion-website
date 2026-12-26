@@ -272,6 +272,12 @@
       }
       .menu-panel button:hover,.menu-panel a:hover{background:var(--surface-2)}
       .menu-panel .sep{height:1px;background:var(--line);margin:6px 4px}
+      /* menu panel ke upar kone me chhota saada X (Shiva, 2026-12-26) */
+      .menu-panel button.menu-close{
+        position:absolute;top:6px;right:6px;width:32px;height:32px;padding:0;
+        justify-content:center;font-size:16px;line-height:1;color:var(--ink-soft);
+      }
+      .menu-panel button.menu-close + button{padding-right:44px}
       /* profile / login button (top-right): person icon when logged
          out, the visitor's initial once they log in on this device */
       .login-btn{
@@ -3036,10 +3042,97 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         chipsWrap.appendChild(b);
       });
 
+      /* Back button (Shiva, 2026-12-26): banda kitna bhi aage
+         jaye, back dabane par ek-ek step peeche aaye — jo hissa
+         sabse upar khula hai (product, cart, address, orders,
+         menu, video, comment, dost/profile/visitors, game...)
+         wahi band ho, peeche wali jagah aaye, website seedha
+         band na ho. Har khulne par history me ek step banta
+         hai; band button se band karne par wo step bhi peeche
+         ho jata hai, taaki back kabhi khaali step par na atke.
+         Shop/video par wapas aane par scroll jagah wahi rehti
+         hai jahan se aage gaye the. */
+      var fgBackStack = [], fgBackExtra = {}, fgBackSeq = 0, fgBackCurSeq = 0;
+      var fgBackPending = null, fgBackSuppress = 0, fgBackPopping = false;
+      function fgBackFind(name){
+        for (var i = 0; i < fgBackStack.length; i++)
+          if (fgBackStack[i].name === name) return i;
+        return -1;
+      }
+      function fgBackOpen(name, closeFn, keepScroll){
+        var i = fgBackFind(name);
+        if (i >= 0){ fgBackStack[i].close = closeFn; return; }
+        var entry = { name:name, close:closeFn, seq:0,
+          scrollY: keepScroll ? (window.scrollY || 0) : null };
+        if (fgBackPending){
+          /* ek hissa band hokar turant dusra khula (jaise cart se
+             address): wahi history step dusre ke naam ho jata hai */
+          entry.seq = fgBackPending.seq;
+          fgBackPending = null;
+          try { history.replaceState({ fgBack:name, fgSeq:entry.seq }, ""); } catch(e){}
+        } else {
+          entry.seq = ++fgBackSeq;
+          fgBackCurSeq = entry.seq;
+          try { history.pushState({ fgBack:name, fgSeq:entry.seq }, ""); } catch(e){}
+        }
+        fgBackStack.push(entry);
+      }
+      function fgBackRestore(entry){
+        if (entry && entry.scrollY != null){
+          try { window.scrollTo(0, entry.scrollY); } catch(e){}
+        }
+      }
+      function fgBackClosed(name){
+        if (fgBackPopping) return;
+        var i = fgBackFind(name);
+        if (i < 0) return;
+        var entry = fgBackStack[i];
+        var wasTop = i === fgBackStack.length - 1;
+        fgBackStack.splice(i, 1);
+        fgBackRestore(entry);
+        if (wasTop){
+          fgBackPending = entry;
+          setTimeout(function(){
+            if (fgBackPending === entry){
+              fgBackPending = null;
+              fgBackSuppress++;
+              try { history.back(); } catch(e){ fgBackSuppress--; }
+            }
+          }, 0);
+        } else {
+          fgBackExtra[entry.seq] = true;
+        }
+      }
+      window.addEventListener("popstate", function(e){
+        var target = (e.state && e.state.fgSeq) ? e.state.fgSeq : 0;
+        if (fgBackSuppress > 0){ fgBackSuppress--; fgBackCurSeq = target; return; }
+        if (target > fgBackCurSeq){ fgBackCurSeq = target; return; }
+        fgBackCurSeq = target;
+        var closedAny = false, poppedExtra = false;
+        if (fgBackPending && fgBackPending.seq > target){
+          fgBackPending = null; poppedExtra = true;
+        }
+        Object.keys(fgBackExtra).forEach(function(k){
+          if (+k > target){ delete fgBackExtra[k]; poppedExtra = true; }
+        });
+        fgBackPopping = true;
+        while (fgBackStack.length &&
+               fgBackStack[fgBackStack.length - 1].seq > target){
+          var entry = fgBackStack.pop();
+          closedAny = true;
+          try { entry.close(); } catch(err){}
+          fgBackRestore(entry);
+        }
+        fgBackPopping = false;
+        if (!closedAny && poppedExtra){
+          try { history.back(); } catch(err){}
+        }
+      });
+
       /* ----- header menu: boards + links, from the hamburger ----- */
       var menuBtn = document.getElementById("menuBtn");
       var menuPanel = document.getElementById("menuPanel");
-      var menuHTML = "";
+      var menuHTML = '<button type="button" class="menu-close" id="menuClose" aria-label="Close menu">✕</button>';
       CATS.forEach(function(c){
         if (c.id !== "all" && !visibleItems().some(function(it){ return it.cat===c.id; })) return;
         menuHTML += '<button type="button" data-menu-board="' + c.id + '">' + (c.id === "all" ? "All photos" : c.name) + '</button>';
@@ -3056,13 +3149,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         '<button type="button" id="myAddressBtn" aria-label="My Address">📍 My Address</button>';
       menuPanel.innerHTML = menuHTML;
       function closeMenu(){
+        if (!menuPanel.classList.contains("open")){
+          menuBtn.setAttribute("aria-expanded","false");
+          return;
+        }
         menuPanel.classList.remove("open");
         menuBtn.setAttribute("aria-expanded","false");
+        fgBackClosed("menu");
       }
+      document.getElementById("menuClose").addEventListener("click", closeMenu);
       menuBtn.addEventListener("click", function(e){
         e.stopPropagation();
         var open = menuPanel.classList.toggle("open");
         menuBtn.setAttribute("aria-expanded", String(open));
+        if (open) fgBackOpen("menu", closeMenu);
+        else fgBackClosed("menu");
       });
       menuPanel.querySelectorAll("[data-menu-board]").forEach(function(el){
         el.addEventListener("click", function(){
@@ -3478,10 +3579,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         renderWishPanel();
         wishBackdrop.classList.add("open");
         wishBackdrop.setAttribute("aria-hidden", "false");
+        fgBackOpen("wishlist", closeWish);
       }
       function closeWish(){
+        if (!wishBackdrop.classList.contains("open")) return;
         wishBackdrop.classList.remove("open");
         wishBackdrop.setAttribute("aria-hidden", "true");
+        fgBackClosed("wishlist");
       }
       document.getElementById("wishBtn").addEventListener("click", function(){ closeMenu(); openWish(); });
       document.getElementById("wishClose").addEventListener("click", closeWish);
@@ -3674,6 +3778,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '</div>';
         }).join("");
       }
+      function fgOrdersClose(){
+        if (!fgOrdersBackdrop || !fgOrdersBackdrop.classList.contains("open")) return;
+        fgOrdersBackdrop.classList.remove("open");
+        fgBackClosed("orders");
+      }
       function fgOrdersOpen(){
         if (!fgOrdersBackdrop){
           fgOrdersBackdrop = document.createElement("div");
@@ -3683,14 +3792,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<h2>📦 My Orders</h2><div id="fgOrdersList"></div></div>';
           document.body.appendChild(fgOrdersBackdrop);
           fgOrdersBackdrop.addEventListener("click", function(e){
-            if (e.target === fgOrdersBackdrop) fgOrdersBackdrop.classList.remove("open");
+            if (e.target === fgOrdersBackdrop) fgOrdersClose();
           });
-          document.getElementById("fgOrdersClose").addEventListener("click", function(){
-            fgOrdersBackdrop.classList.remove("open");
-          });
+          document.getElementById("fgOrdersClose").addEventListener("click", fgOrdersClose);
         }
         fgOrdersRender();
         fgOrdersBackdrop.classList.add("open");
+        fgBackOpen("orders", fgOrdersClose);
         fgOrdersRefresh();
         fgOrdersPollStart();
       }
@@ -3754,8 +3862,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var fgCancelBackdrop = null;
       var fgCancelOid = "";
       function fgCancelClose(){
+        var wasOpen = fgCancelBackdrop && fgCancelBackdrop.classList.contains("open");
         if (fgCancelBackdrop) fgCancelBackdrop.classList.remove("open");
         fgCancelOid = "";
+        if (wasOpen) fgBackClosed("cancel");
       }
       function fgCancelOpen(oid){
         var order = null;
@@ -3798,6 +3908,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         document.getElementById("fgCancelItems").innerHTML = rows;
         fgCancelBackdrop.classList.add("open");
+        fgBackOpen("cancel", fgCancelClose);
       }
       function fgCancelShowErr(msg){
         var err = document.getElementById("fgCancelErr");
@@ -4031,9 +4142,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         fgAddrRender();
         fgAddrBackdrop.classList.add("open");
+        fgBackOpen("address", fgAddrClose);
       }
       function fgAddrClose(){
-        if (fgAddrBackdrop) fgAddrBackdrop.classList.remove("open");
+        if (!fgAddrBackdrop || !fgAddrBackdrop.classList.contains("open")) return;
+        fgAddrBackdrop.classList.remove("open");
+        fgBackClosed("address");
       }
       /* cart ke box me address bharo + upar wali patti dikhao */
       function fgCartFillAddress(a){
@@ -4189,9 +4303,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgCartPayReset();
         fgCartRender();
         fgCartBackdrop.classList.add("open");
+        fgBackOpen("cart", fgCartClose);
       }
       function fgCartClose(){
-        if (fgCartBackdrop) fgCartBackdrop.classList.remove("open");
+        if (!fgCartBackdrop || !fgCartBackdrop.classList.contains("open")) return;
+        fgCartBackdrop.classList.remove("open");
+        fgBackClosed("cart");
       }
       var fgCartPlacing = false, fgCartPendingId = "";
       function fgPlacingShow(){
@@ -4212,8 +4329,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          page — hara tikka, order ki poori jaankari, tracking line */
       var fgSuccessEl = null;
       function fgSuccessClose(){
+        var wasOpen = !!fgSuccessEl;
         if (fgSuccessEl){ fgSuccessEl.remove(); fgSuccessEl = null; }
         document.body.style.overflow = "";
+        if (wasOpen) fgBackClosed("success");
       }
       function fgSuccessShow(oid, items, total, paymentLabel, v){
         fgSuccessClose();
@@ -4269,6 +4388,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           '</div></div>';
         document.body.appendChild(fgSuccessEl);
         document.body.style.overflow = "hidden";
+        fgBackOpen("success", fgSuccessClose);
         fgSuccessEl.scrollTop = 0;
         fgSuccessEl.querySelector(".fg-success-orders").addEventListener("click", function(){
           fgSuccessClose();
@@ -5262,7 +5382,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            the rest stay pending and are appended by onModalScroll
            as the visitor nears the bottom of the viewer */
         modalPendingIds = ordered.slice(10);
-        var html = '<div class="m-closebar"><button class="modal-close" id="modalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
+        /* upar wala laal X hata diya (Shiva, 2026-12-26):
+           product phone ke back se band hota hai, shop list par
+           usi jagah wapas aata hai */
+        var html = '';
         ordered.slice(0, 10).forEach(function(pid, i){
           var p = itemById(pid);
           if (p) html += sectionHTML(p, i === 0);
@@ -5277,6 +5400,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            catches its clicks no matter how often the viewer's
            contents are re-rendered */
         backdrop.classList.add("open");
+        fgBackOpen("product", closeModal, true);
         /* header product ke upar dikhta rahe (Shiva 2026-12-25) */
         var fgHead = document.querySelector(".topbar");
         if (fgHead) document.documentElement.style.setProperty("--fg-head-h", fgHead.offsetHeight + "px");
@@ -5290,7 +5414,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.body.style.overflow = "hidden";
         modalCard.scrollTop = 0;
         modalCard.addEventListener("scroll", onModalScroll);
-        document.getElementById("modalClose").focus();
         setupDescToggles();
       }
       /* Long descriptions in every viewer section start clamped to
@@ -5366,6 +5489,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
 
       function closeModal(){
+        if (!backdrop.classList.contains("open")) return;
         modalCard.removeEventListener("scroll", onModalScroll);
         modalPendingIds = [];
         modalRenderedCount = 0;
@@ -5380,6 +5504,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         try { if (typeof updateShopPePlayback === "function") updateShopPePlayback(); } catch(e){}
         try { resetModalPayState(); } catch(e){}
         if (lastFocus) lastFocus.focus();
+        fgBackClosed("product");
       }
       /* one delegated X handler for the whole viewer: the button
          itself is rebuilt on every open, this listener is not, so
@@ -5529,6 +5654,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvViewLatchKey = null;
         rvView.classList.add("open");
         rvView.setAttribute("aria-hidden", "false");
+        fgBackOpen("video", rvCloseReels, true);
         document.body.style.overflow = "hidden";
         rvView.scrollTop = 0;
         /* back at the top, the Add-video logo button is back
@@ -5561,6 +5687,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("rvBack").focus();
       }
       function rvCloseReels(){
+        if (!rvView.classList.contains("open")) return;
         /* PIN SELECT (sync 272): view band hone par select
            mode + selection saaf (dubara khulne par strip
            wapas apne-aap wali) */
@@ -5590,6 +5717,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* sync 379: dukaan phir khuli (admin ginti) */
         if (typeof fgTrackShop === "function") fgTrackShop();
         document.getElementById("logoDock").focus();
+        fgBackClosed("video");
       }
       document.getElementById("rvBack").addEventListener("click", rvCloseReels);
       /* the bottom clapperboard logo dock opens the reels view */
@@ -5630,6 +5758,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
       function rvOpenUpload(){
         rvModal.classList.add("open");
+        fgBackOpen("upload", rvCloseUpload);
         rvMessage.style.display = "none";
         /* sync 369: code phone par save nahi rehta; owner ka
            session token save rehta hai, isliye khana khaali
@@ -5639,7 +5768,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
       }
       function rvCloseUpload(){
+        if (!rvModal.classList.contains("open")) return;
         rvModal.classList.remove("open");
+        fgBackClosed("upload");
       }
       rvAddBtn.addEventListener("click", function(){
         if (rvAddBtn.dataset.wasDragged === "yes"){
@@ -7729,12 +7860,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         p.classList.add("open");
         p.setAttribute("aria-hidden", "false");
         p.scrollTop = 0;
+        fgBackOpen("saved", rvSavedClosePage);
       }
       function rvSavedClosePage(){
         var p = document.getElementById("rvSavedPage");
-        if (!p) return;
+        if (!p || !p.classList.contains("open")) return;
         p.classList.remove("open");
         p.setAttribute("aria-hidden", "true");
+        fgBackClosed("saved");
       }
       (function(){
         var st = document.createElement("style");
@@ -10069,16 +10202,19 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (rvGameView){
           rvGameView.classList.add("open");
           rvGameView.setAttribute("aria-hidden", "false");
+          fgBackOpen("game", rvGamesClose);
           rvGameView.scrollTop = 0;
         }
       }
       function rvGamesClose(){
+        var wasOpen = rvGameView && rvGameView.classList.contains("open");
         rvGamesStopAll();
         rvGameNow = "";
         if (rvGameView){
           rvGameView.classList.remove("open");
           rvGameView.setAttribute("aria-hidden", "true");
         }
+        if (wasOpen) fgBackClosed("game");
       }
       function rvGamesStopAll(){
         gSnakeStop(); gCarStop(); gShootStop();
@@ -11333,6 +11469,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvSearchHomeRender();
         rvSearchViewEl.classList.add("open");
         rvSearchViewEl.setAttribute("aria-hidden", "false");
+        fgBackOpen("search", rvCloseSearch);
         rvSearchViewEl.scrollTop = 0;
         rvSearchInputEl.focus();
       }
@@ -11340,6 +11477,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!rvSearchViewEl.classList.contains("open")) return;
         rvSearchViewEl.classList.remove("open");
         rvSearchViewEl.setAttribute("aria-hidden", "true");
+        fgBackClosed("search");
       }
       document.getElementById("rvSearchBtn").addEventListener("click", rvOpenSearch);
       document.getElementById("rvSearchBack").addEventListener("click", rvCloseSearch);
@@ -13970,8 +14108,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvCloseProfile(){
         var sh = document.getElementById("rvProfileSheet");
+        var wasOpen = sh && sh.classList.contains("open");
         if (sh) sh.classList.remove("open");
         rvProfileUser = null;
+        if (wasOpen) fgBackClosed("profile");
       }
       function rvOpenProfile(u){
         if (!u || u.id == null) return;
@@ -14123,6 +14263,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         if (u.liked_videos) paintLiked(u.liked_videos);
         sh.classList.add("open");
+        fgBackOpen("profile", rvCloseProfile);
         /* taaza profile server se: parichay, ginti, pasand video */
         rvCommentApi("profile", { user_id: u.id }).then(function(out){
           if (!out.data || !out.data.ok || !out.data.profile) return;
@@ -14151,7 +14292,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvCloseFriends(){
         var p = document.getElementById("rvFriendsPanel");
+        var wasOpen = p && p.classList.contains("open");
         if (p) p.classList.remove("open");
+        if (wasOpen) fgBackClosed("friends");
       }
       function rvFriendRow(u, kind){
         var row = document.createElement("div");
@@ -14263,7 +14406,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            naam My Profile dabane par manga jata hai */
         if (rvCommenterName() !== "Guest") rvEnsureFriendName();
         var p = document.getElementById("rvFriendsPanel");
-        if (p) p.classList.add("open");
+        if (p){ p.classList.add("open"); fgBackOpen("friends", rvCloseFriends); }
         rvRenderFriends();
         rvFriendSync().then(rvRenderFriends);
       }
@@ -14271,7 +14414,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvTypingStop("chat");
         rvTypingPaint("chat", 0);
         var p = document.getElementById("rvChatPanel");
+        var wasOpen = p && p.classList.contains("open");
         if (p) p.classList.remove("open");
+        if (wasOpen) fgBackClosed("chat");
         rvChatWith = null;
         rvTypingPollSync();
         if (rvChatPoll){ clearInterval(rvChatPoll); rvChatPoll = null; }
@@ -14332,6 +14477,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         mid.appendChild(st);
         head.appendChild(mid);
         p.classList.add("open");
+        fgBackOpen("chat", rvCloseChat);
         rvTypingPollSync(); rvTypingCall("chat");
         rvLoadChat();
         if (rvChatPoll) clearInterval(rvChatPoll);
@@ -14342,7 +14488,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       /* ---- sync 373: kitne log aaye; sync 377 se bina code sabko ---- */
       function rvCloseVisitors(){
         var p = document.getElementById("rvVisitorsPanel");
+        var wasOpen = p && p.classList.contains("open");
         if (p) p.classList.remove("open");
+        if (wasOpen) fgBackClosed("visitors");
       }
       function rvPaintVisitors(data){
         var body = document.getElementById("rvVisitorsBody");
@@ -14787,6 +14935,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var p = document.getElementById("rvVisitorsPanel");
         if (!p) return;
         p.classList.add("open");
+        fgBackOpen("visitors", rvCloseVisitors);
         rvLoadVisitors();
       }
       /* sync 373: aaj ki ginti — ek phone din me ek baar */
@@ -14893,7 +15042,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvCloseNotifs(){
         var m = document.getElementById("rvNotifModal");
+        var wasOpen = m && m.classList.contains("open");
         if (m) m.classList.remove("open");
+        if (wasOpen) fgBackClosed("notifs");
       }
       function rvNotifGo(n){
         rvCloseNotifs();
@@ -14991,7 +15142,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvFriendSync();
         }
         var m = document.getElementById("rvNotifModal");
-        if (m) m.classList.add("open");
+        if (m){ m.classList.add("open"); fgBackOpen("notifs", rvCloseNotifs); }
         var box = document.getElementById("rvNotifList");
         if (box) box.innerHTML = '<p class="rv-chat-empty">Loading…</p>';
         rvFriendSync().then(function(){
@@ -15141,6 +15292,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               var lb = document.getElementById("rvPhotoLightbox");
               document.getElementById("rvPhotoLightboxImg").src = photoSrc;
               lb.classList.add("open");
+              fgBackOpen("photo", function(){
+                lb.classList.remove("open");
+                fgBackClosed("photo");
+              });
             });
             bubble.appendChild(ph);
           }
@@ -15669,11 +15824,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var sb = document.getElementById("rvCommentSearch");
         if (sb) sb.value = "";
         rvCommentsModal.classList.add("open");
+        fgBackOpen("comments", rvCloseComments);
         rvTypingPollSync(); rvTypingCall("comment");
         rvLoadComments(true);
         rvFriendSync();
       }
       function rvCloseComments(){
+        if (!rvCommentsModal.classList.contains("open")) return;
         rvTypingStop("comment");
         rvTypingPaint("comment", 0);
         rvCommentsModal.classList.remove("open");
@@ -15688,6 +15845,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         document.getElementById("rvPlusMenu").classList.remove("open");
         document.getElementById("rvEmojiRow").classList.remove("open");
         rvCloseProfile(); rvCloseFriends(); rvCloseChat();
+        fgBackClosed("comments");
       }
       function rvCommentMsg(text){
         rvCommentMessage.textContent = text;
@@ -15758,7 +15916,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
         });
         document.getElementById("rvPhotoLightbox").addEventListener("click", function(){
+          if (!this.classList.contains("open")) return;
           this.classList.remove("open");
+          fgBackClosed("photo");
         });
         /* sync 355 composer: search, sort, reported, sticker,
            voice record, mention suggestions */
@@ -16184,16 +16344,19 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         loginBackdrop.classList.add("open");
         loginBackdrop.setAttribute("aria-hidden", "false");
+        fgBackOpen("login", closeLogin, true);
         document.body.style.overflow = "hidden";
         renderGoogleBtn();
       }
       function closeLogin(){
+        if (!loginBackdrop.classList.contains("open")) return;
         loginBackdrop.classList.remove("open");
         loginBackdrop.setAttribute("aria-hidden", "true");
         if (!backdrop.classList.contains("open") && !rvView.classList.contains("open")){
           document.body.style.overflow = "";
         }
         loginBtn.focus();
+        fgBackClosed("login");
       }
       loginBtn.addEventListener("click", openLogin);
       document.getElementById("loginCancel").addEventListener("click", closeLogin);
