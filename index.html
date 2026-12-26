@@ -744,9 +744,10 @@
       .modal .m-cartbtns{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;margin:4px -18px 2px;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
       .modal .m-addcart,.modal .m-buynow{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:15px 8px;font-size:16px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
       .modal .m-addcart{background:#fff;color:#d32f2f;border:2px solid #d32f2f}
-      .modal .m-buynow{background:#d32f2f;color:#fff;border:2px solid #d32f2f}
+      /* Buy Now chamkeela laal (Shiva, 2026-12-26): Pay with Razorpay jaisa gradient, logo nahi */
+      .modal .m-buynow{background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;border:2px solid transparent;box-shadow:0 6px 18px rgba(196,0,0,.25)}
       .modal .m-addcart:active{background:#fdecea;border-color:#b71c1c}
-      .modal .m-buynow:active{background:#b71c1c;border-color:#b71c1c}
+      .modal .m-buynow:active{background:linear-gradient(90deg,#a30000,#e02a20);border-color:transparent}
       .cart-btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:9px 15px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:15px;line-height:1;-webkit-tap-highlight-color:transparent}
       .fg-cart-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:none}
       .fg-cart-backdrop.open{display:block}
