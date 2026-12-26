@@ -174,7 +174,7 @@ module.exports = async (req, res) => {
       }
       const cur = await neonQuery(
         connString,
-        "SELECT status FROM orders WHERE order_id = $1",
+        "SELECT status, status_updated_at FROM orders WHERE order_id = $1",
         [oid]
       );
       if (!cur[0]) { send(res, 404, { ok: false, error: "not_found" }); return; }
@@ -182,7 +182,7 @@ module.exports = async (req, res) => {
         send(res, 200, { ok: true, order_id: oid, status: "cancelled" });
         return;
       }
-      send(res, 409, { ok: false, error: "cannot_cancel", status: cur[0].status });
+      send(res, 409, { ok: false, error: "cannot_cancel", status: cur[0].status, status_updated_at: cur[0].status_updated_at || null });
       return;
     }
 

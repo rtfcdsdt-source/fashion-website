@@ -175,8 +175,14 @@
         var st = card.querySelector(".stSel").value;
         updateStatus(id, st, card);
       });
+      /* Status chunte hi khud save (2026-12-26): sirf delivered
+         chun lene se kuch nahi hota tha, Change status dabana
+         padta tha — isiliye customer ko purana status dikhta tha. */
+      card.querySelector(".stSel").addEventListener("change", function () {
+        updateStatus(id, this.value, card);
+      });
       card.querySelector(".delBtn").addEventListener("click", function () {
-        if (!confirm("Ye order delete kar dun?")) return;
+        if (!confirm("Delete this order?")) return;
         deleteOrder(id);
       });
     });
@@ -184,7 +190,7 @@
 
   async function updateStatus(id, st, card) {
     var btn = card.querySelector(".saveBtn");
-    btn.disabled = true;
+    btn.disabled = true; btn.textContent = "Saving...";
     try {
       var r = await fetch(API + "?action=status", {
         method: "POST",
@@ -192,10 +198,10 @@
         body: JSON.stringify({ code: code, id: Number(id), status: st })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) { showMsg("Status badal gaya."); loadOrders(); }
+      if (r.ok && d && d.ok) { showMsg("Status saved."); loadOrders(); }
       else showMsg("Status not changed. Try again.", true);
     } catch (e) { showMsg("No connection.", true); }
-    btn.disabled = false;
+    btn.disabled = false; btn.textContent = "Change status";
   }
 
   async function deleteOrder(id) {
@@ -223,7 +229,7 @@
 
   loginBtn.addEventListener("click", async function () {
     var v = codeInput.value.trim();
-    if (!v) { loginErr.style.display = "block"; loginErr.textContent = "Pehle code daalo."; return; }
+    if (!v) { loginErr.style.display = "block"; loginErr.textContent = "Enter the code first."; return; }
     loginBtn.disabled = true;
     try {
       var r = await fetch("/api/orders?action=admin-login", {
@@ -240,7 +246,7 @@
         showDash();
       } else if (r.status === 429) {
         loginErr.style.display = "block";
-        loginErr.textContent = "Bahut baar galat code dala. 15 minute baad try karo.";
+        loginErr.textContent = "Too many wrong tries. Try again after 15 minutes.";
       } else {
         loginErr.style.display = "block";
         loginErr.textContent = "Wrong code. Enter again.";

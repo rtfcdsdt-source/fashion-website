@@ -3665,25 +3665,52 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         fgOrdersRender();
         fgOrdersBackdrop.classList.add("open");
-        /* Server se asal status lao (Shiva dashboard se badalta hai) */
-        var ids = fgMyOrders.map(function(o){ return o.oid; }).filter(Boolean).slice(0, 50);
-        if (ids.length){
-          fetch("/api/orders?action=track", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ ids:ids }) })
-            .then(function(r){ return r.json(); })
-            .then(function(d){
-              if (!d || !d.ok || !Array.isArray(d.orders)) return;
-              var changed = false;
-              d.orders.forEach(function(sv){
-                fgMyOrders.forEach(function(o){
-                  if (o.oid === sv.order_id && (o.trackStatus !== sv.status || o.statusUpdatedAt !== sv.status_updated_at)){
-                    o.trackStatus = sv.status; o.statusUpdatedAt = sv.status_updated_at || null; changed = true;
-                  }
-                });
-              });
-              if (changed){ fgMyOrdersSave(); fgOrdersRender(); }
-            }).catch(function(){});
-        }
+        fgOrdersRefresh();
+        fgOrdersPollStart();
       }
+      /* Taaza status server se (Shiva, 2026-12-26 fix): pehle sirf
+         sheet khulne par ek baar aata tha, isliye khuli sheet me
+         purana status dikhta rehta tha aur delivered ke baad bhi
+         Cancel button dikhta tha. Ab khuli sheet har 5 second me,
+         aur phone par wapas aane par, khud taaza hoti hai. */
+      var fgOrdersPollTimer = null;
+      var fgOrdersRefreshing = false;
+      function fgOrdersRefresh(){
+        var ids = fgMyOrders.map(function(o){ return o.oid; }).filter(Boolean).slice(0, 50);
+        if (!ids.length || fgOrdersRefreshing) return Promise.resolve(false);
+        fgOrdersRefreshing = true;
+        return fetch("/api/orders?action=track", { method:"POST", cache:"no-store", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ ids:ids }) })
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            fgOrdersRefreshing = false;
+            if (!d || !d.ok || !Array.isArray(d.orders)) return false;
+            var changed = false;
+            d.orders.forEach(function(sv){
+              fgMyOrders.forEach(function(o){
+                if (o.oid === sv.order_id && (o.trackStatus !== sv.status || o.statusUpdatedAt !== sv.status_updated_at)){
+                  o.trackStatus = sv.status; o.statusUpdatedAt = sv.status_updated_at || null; changed = true;
+                }
+              });
+            });
+            if (changed){ fgMyOrdersSave(); fgOrdersRender(); }
+            return changed;
+          }).catch(function(){ fgOrdersRefreshing = false; return false; });
+      }
+      function fgOrdersPollStart(){
+        if (fgOrdersPollTimer) return;
+        fgOrdersPollTimer = setInterval(function(){
+          if (!fgOrdersBackdrop || !fgOrdersBackdrop.classList.contains("open")){
+            clearInterval(fgOrdersPollTimer); fgOrdersPollTimer = null; return;
+          }
+          if (!document.hidden) fgOrdersRefresh();
+        }, 5000);
+      }
+      document.addEventListener("visibilitychange", function(){
+        if (!document.hidden && fgOrdersBackdrop && fgOrdersBackdrop.classList.contains("open")) fgOrdersRefresh();
+      });
+      window.addEventListener("focus", function(){
+        if (fgOrdersBackdrop && fgOrdersBackdrop.classList.contains("open")) fgOrdersRefresh();
+      });
       /* Congratulations ke "View in My Orders" button: product
          band karke seedha orders sheet kholo */
       document.addEventListener("click", function(e){
@@ -3771,10 +3798,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               return;
             }
             if (d.status){
-              fgMyOrders.forEach(function(o){ if (o.oid === oid){ o.trackStatus = d.status; } });
+              fgMyOrders.forEach(function(o){ if (o.oid === oid){ o.trackStatus = d.status; if (d.status_updated_at) o.statusUpdatedAt = d.status_updated_at; } });
               fgMyOrdersSave(); fgOrdersRender();
             }
-            fgCancelShowErr(d.error === "not_found" ? "This order was not found." : "This order cannot be cancelled now.");
+            var cancelMsgs = { packed:"This order is packed — it cannot be cancelled now.", shipped:"This order is shipped — it cannot be cancelled now.", delivered:"This order is delivered — it cannot be cancelled now.", cancelled:"This order is already cancelled." };
+            fgCancelShowErr(d.error === "not_found" ? "This order was not found." : (cancelMsgs[d.status] || "This order cannot be cancelled now."));
           })
           .catch(function(){
             fgCancelShowErr("Could not cancel. Please check your internet and try again.");
@@ -3785,7 +3813,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!b || b.disabled) return;
         var oid = b.getAttribute("data-cancel-oid") || "";
         if (!oid) return;
-        fgCancelOpen(oid);
+        /* Pehle server se taaza status: delivered/packed ho gaya ho
+           to cancel sheet khule hi nahi, tracking line taaza dikhe. */
+        b.disabled = true;
+        fgOrdersRefresh().then(function(){
+          b.disabled = false;
+          var cur = null;
+          fgMyOrders.forEach(function(o){ if (o.oid === oid) cur = o; });
+          if (cur && (cur.trackStatus || "new") !== "new"){ fgOrdersRender(); return; }
+          fgCancelOpen(oid);
+        });
       });
 
       /* ----- My Address (Shiva, 2026-12-25) -----
