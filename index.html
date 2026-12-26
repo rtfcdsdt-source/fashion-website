@@ -3165,7 +3165,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         '<button type="button" id="cartBtn" aria-label="Open cart">🛒 Cart <span id="cartCount">0</span></button>' +
         '<button type="button" id="wishBtn" aria-label="Open wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> Wishlist <span id="wishCount">0</span></button>' +
         '<button type="button" id="myOrdersBtn" aria-label="My Orders">📦 My Orders <span id="myOrdersCount">0</span></button>' +
-        '<button type="button" id="myAddressBtn" aria-label="My Address">📍 My Address</button>';
+        '<button type="button" id="myAddressBtn" aria-label="My Address">📍 My Address</button>' +
+        /* Shiva 2026-12-26: policy page ke chhote link menu ke neeche */
+        '<div class="sep"></div>' +
+        '<div style="padding:8px 4px 2px;font-size:12.5px;color:#888"><a href="/privacy.html" style="color:#888;text-decoration:none">Privacy</a> | <a href="/return.html" style="color:#888;text-decoration:none">Return</a> | <a href="/terms.html" style="color:#888;text-decoration:none">Terms</a> | <a href="/contact.html" style="color:#888;text-decoration:none">Contact</a></div>';
       menuPanel.innerHTML = menuHTML;
       function closeMenu(){
         if (!menuPanel.classList.contains("open")){
