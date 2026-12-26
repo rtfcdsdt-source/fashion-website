@@ -3523,9 +3523,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         list.forEach(function(r){ sum += Number(r.stars) || 0; });
         var avg = list.length ? sum / list.length : 0;
         if (starsEl) starsEl.innerHTML = starsRowHTML(Math.round(avg));
-        if (countEl) countEl.textContent = list.length === 0 ? "0 reviews" : (list.length === 1 ? "1 review" : list.length + " reviews");
+        if (countEl) countEl.textContent = list.length === 0 ? "" : (list.length === 1 ? "1 review" : list.length + " reviews");
         if (avgEl) avgEl.textContent = list.length ? (Math.round(avg * 10) / 10) + " average" : "";
-        if (noneEl) noneEl.hidden = list.length > 0;
+        if (noneEl) noneEl.hidden = true;
         if (listEl){
           listEl.innerHTML = list.slice().reverse().map(function(r){
             return '<div class="m-review"><div class="r-head"><span class="r-name">' + escHTML(r.name || "") + '</span><span class="r-stars">' + starsRowHTML(Number(r.stars) || 0) + '</span><span class="r-date">' + escHTML(revDateText(r.date)) + '</span></div><p class="r-text">' + escHTML(r.text || "") + '</p></div>';
@@ -5177,8 +5177,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            section). Reviews are kept per product on this device,
            hoodies under their own "h-…" ids, exactly like the
            featured products under theirs. */
-        var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></span><span class="m-rcount">0 reviews</span><span class="m-ravg"></span></div>' +
-          '<p class="m-rnone">No reviews yet — write the first review.</p>';
+        var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></span><span class="m-rcount"></span><span class="m-ravg"></span></div>';
         var reviewHTML = '';
         {
           var pick = '';
