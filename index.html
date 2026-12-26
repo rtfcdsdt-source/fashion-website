@@ -950,6 +950,13 @@
       .modal .m-review .r-text{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--ink)}
       .modal .m-rform{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
       .modal .m-rform h4{font-family:"Playfair Display",Georgia,serif;font-size:19px;margin:0}
+      /* Upar stars ke saath "reviews" dabane par hi neeche
+         wala review hissa khule (Shiva, 2026-12-26) */
+      .modal .m-rtop{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:2px 0;cursor:pointer;color:#0a9d3f;font:inherit;-webkit-tap-highlight-color:transparent}
+      .modal .m-rtop .m-rcount{font-weight:800;background:linear-gradient(90deg,#0a7d33,#00c853 55%,#0a7d33);-webkit-background-clip:text;background-clip:text;color:transparent}
+      .modal .m-rtop .chev{flex:none;transition:transform .2s ease}
+      .modal .m-rtop[aria-expanded="true"] .chev{transform:rotate(180deg)}
+      .modal .m-rform[hidden],.modal .m-rlist[hidden]{display:none}
       .modal .m-rform label{display:block;font-size:13px;font-weight:700}
       .modal .m-rform input,.modal .m-rform textarea{
         width:100%;margin-top:5px;padding:11px 13px;border:1px solid var(--line);border-radius:9px;
@@ -4695,6 +4702,19 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            device and the summary + list re-render from storage */
         var rForm = sec.querySelector(".m-rform");
         if (rForm && secId){
+          /* Upar "reviews" dabane par hi neeche wala review
+             hissa khule, phir dabane par band (Shiva, 2026-12-26) */
+          var rTop = sec.querySelector(".m-rtop");
+          var rList = sec.querySelector(".m-rlist");
+          if (rTop){
+            rTop.addEventListener("click", function(){
+              var willOpen = rForm.hidden;
+              rForm.hidden = !willOpen;
+              if (rList) rList.hidden = !willOpen;
+              rTop.setAttribute("aria-expanded", willOpen ? "true" : "false");
+              rTop.setAttribute("aria-label", willOpen ? "Hide reviews" : "Show reviews");
+            });
+          }
           renderReviews(sec, secId);
           var picked = 0;
           var pickBtns = rForm.querySelectorAll(".m-pickstars button");
@@ -5297,19 +5317,19 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            section). Reviews are kept per product on this device,
            hoodies under their own "h-…" ids, exactly like the
            featured products under theirs. */
-        var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></span><span class="m-rcount">reviews</span><span class="m-ravg"></span></div>' +
+        var ratingHTML = '<div class="m-rating"><span class="m-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></span><button type="button" class="m-rtop" aria-expanded="false" aria-label="Show reviews"><span class="m-rcount">reviews</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button><span class="m-ravg"></span></div>' +
           '<p class="m-rnone">No reviews yet — write the first review.</p>';
         var reviewHTML = '';
         {
           var pick = '';
           for (var pi = 1; pi <= 5; pi++) pick += '<button type="button" data-star="' + pi + '" aria-label="' + pi + ' star">★</button>';
-          reviewHTML = '<div class="m-rform"><h4>Write a review</h4>' +
+          reviewHTML = '<div class="m-rform" hidden><h4>Write a review</h4>' +
             '<div class="m-pickstars" role="group" aria-label="Choose stars"><span class="pick-label">Stars:</span>' + pick + '</div>' +
             '<label>Your name<input type="text" class="r-name" maxlength="60" placeholder="Your name" autocomplete="name" /></label>' +
             '<label>Comment<textarea class="r-text" rows="2" maxlength="500" placeholder="How was the product?"></textarea></label>' +
             '<p class="m-rhint" hidden>Fill name, stars and comment — all three.</p>' +
-            '<button type="button" class="m-rsubmit">Submit review</button></div>' +
-            '<div class="m-rlist"></div>';
+             '<button type="button" class="m-rsubmit">Submit review</button></div>' +
+            '<div class="m-rlist" hidden></div>';
         }
         return '<section class="m-item" data-item="' + it.id + '">' +
           photoHTML +
