@@ -778,13 +778,13 @@
       .fg-cart-payrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
       /* Pay with Razorpay (Shiva, 2026-12-26): demo wala laal rang
          + PhonePe/GPay/Paytm logo safed gole me */
-      .fg-cart-rzp{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:1 1 270px;background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;font-weight:700;font-size:15px;line-height:1.15;padding:9px 12px;border-radius:999px;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(196,0,0,.25);font-family:inherit}
+      .fg-cart-rzp{touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:1 1 270px;background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;font-weight:700;font-size:15px;line-height:1.15;padding:9px 12px;border-radius:999px;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(196,0,0,.25);font-family:inherit}
       .fg-cart-rzp .fg-rzp-text{white-space:nowrap}
       .fg-cart-rzp .fg-rzp-icons{display:inline-flex;flex:none}
       .fg-cart-rzp .fg-rzp-icons span{width:34px;height:34px;border-radius:50%;background:#fff;color:#333;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;margin-left:-5px;border:2px solid #eee;box-sizing:border-box}
       .fg-cart-rzp .fg-rzp-icons span:first-child{margin-left:0}
       .fg-cart-rzp[disabled]{opacity:.6;cursor:wait}
-      .fg-cart-cod{min-height:42px;padding:9px 16px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:14.5px;font-weight:700}
+      .fg-cart-cod{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:42px;padding:9px 16px;border-radius:999px;cursor:pointer;background:transparent;color:var(--ink,#111);border:2px solid var(--ink-soft,#888);font-size:14.5px;font-weight:700}
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
       .fg-cart-hint{font-size:13px;font-weight:600;color:#E7000C;margin:10px 0 0}
       /* India-only delivery dabba (Shiva, 2026-12-26): demo jaisa
@@ -4297,7 +4297,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          server se pata chalta hai (Vercel header). Desh pata na
          chale ya jawab na aaye to order rokna mat — India wala
          galti se kabhi na ruke. */
-      var fgIndiaCountry = null, fgIndiaChecking = false, fgIndiaEl = null;
+      var fgIndiaCountry = null, fgIndiaChecking = false, fgIndiaEl = null, fgIndiaWaiters = [];
       function fgIndiaClose(){
         var wasOpen = !!fgIndiaEl;
         if (fgIndiaEl){ fgIndiaEl.remove(); fgIndiaEl = null; }
@@ -4320,18 +4320,26 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         fgBackOpen("indiaonly", fgIndiaClose);
         try { fgIndiaEl.querySelector(".fg-india-ok").focus(); } catch(e){}
       }
-      function fgIndiaGate(next){
-        if (fgIndiaCountry){
-          if (fgIndiaCountry !== "IN"){ fgIndiaShow(); return; }
-          next(); return;
-        }
-        if (fgIndiaChecking) return;
+      /* COD ek-tap fix (Shiva, 2026-12-26): pehle desh-jaanch ka
+         jawab aane tak COD chuna hi nahi dikhta tha, isliye pehla
+         tap kha gaya lagta tha aur dusra tap bhi jaanch chalte
+         samay chup-chaap ruk jata tha. Ab: cart khulte hi jaanch
+         pehle se shuru, COD tap par chunav turant, aur jaanch ke
+         beech aaya tap line me lag kar jawab par khud chalta hai
+         — dusra tap kabhi nahi lagega. Bahar wala nikle to chunav
+         wapas aur India-only dabba, pehle jaisa hi. */
+      function fgIndiaCheck(){
+        if (fgIndiaCountry || fgIndiaChecking) return;
         fgIndiaChecking = true;
         var done = function(country){
           fgIndiaChecking = false;
           if (country && /^[A-Z]{2}$/.test(country)) fgIndiaCountry = country;
-          if (fgIndiaCountry && fgIndiaCountry !== "IN"){ fgIndiaShow(); return; }
-          next();
+          var blocked = !!(fgIndiaCountry && fgIndiaCountry !== "IN");
+          var waiters = fgIndiaWaiters; fgIndiaWaiters = [];
+          waiters.forEach(function(w){
+            if (blocked){ if (w.blocked) w.blocked(); else fgIndiaShow(); }
+            else if (w.next) w.next();
+          });
         };
         var ctrl = null, timer = null;
         try {
@@ -4345,7 +4353,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           .then(function(d){ if (timer) clearTimeout(timer); done(d && d.country ? String(d.country).toUpperCase() : ""); })
           .catch(function(){ if (timer) clearTimeout(timer); done(""); });
       }
+      function fgIndiaGate(next, blocked){
+        if (fgIndiaCountry){
+          if (fgIndiaCountry !== "IN"){ if (blocked) blocked(); else fgIndiaShow(); return; }
+          if (next) next(); return;
+        }
+        fgIndiaWaiters.push({ next: next, blocked: blocked });
+        fgIndiaCheck();
+      }
+      function fgIndiaPrefetch(){ fgIndiaCheck(); }
       function fgCartOpen(){
+        fgIndiaPrefetch();
         if (!fgCartBackdrop){
           fgCartBackdrop = document.createElement("div");
           fgCartBackdrop.className = "fg-cart-backdrop";
@@ -4384,11 +4402,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               fgCartPay = "advance"; cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false");
               fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
             } else {
-              /* COD chunne se pehle desh jaancho: bahar wala ho to
-                 India-only dabba, COD chuna hi na jaye */
-              fgIndiaGate(function(){
-                fgCartPay = "cod"; cod.classList.add("sel"); cod.setAttribute("aria-pressed", "true");
-                fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
+              /* Ek hi tap me COD chun jaye: chunav turant dikhao,
+                 desh-jaanch peeche chalti rahe. Bahar wala nikle to
+                 chunav wapas lekar India-only dabba dikhao. */
+              fgCartPay = "cod"; cod.classList.add("sel"); cod.setAttribute("aria-pressed", "true");
+              fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
+              fgIndiaGate(null, function(){
+                if (fgCartPay !== "cod") return;
+                fgCartPay = "advance"; cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false");
+                fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
+                fgIndiaShow();
               });
             }
           });
@@ -4527,7 +4550,22 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (fgCartPlacing) return;
         if (!fgCart.length) return;
         /* Pay / Place Order dabate hi desh jaancho: bahar wala ho
-           to India-only dabba, order aage na badhe */
+           to India-only dabba, order aage na badhe. Jaanch chal
+           rahi ho to tap line me lagta hai, jawab aate hi order
+           khud aage badhta hai — dusra tap nahi lagega. */
+        if (!fgIndiaCountry){
+          var rzpWait = document.getElementById("fgCartRzp");
+          if (rzpWait) fgRzpSetLabel(rzpWait, "Please wait...", false);
+          var restoreLabel = function(){
+            var rzp = document.getElementById("fgCartRzp");
+            if (!rzp) return;
+            if (fgCartPay === "cod") fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
+            else fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
+          };
+          fgIndiaGate(function(){ restoreLabel(); fgCartOrderGo(); },
+                      function(){ restoreLabel(); fgIndiaShow(); });
+          return;
+        }
         fgIndiaGate(fgCartOrderGo);
       }
       function fgCartOrderGo(){
