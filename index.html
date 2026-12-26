@@ -889,6 +889,8 @@
       .modal .m-pay .pay-chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
       .modal .m-price{font-size:24px;font-weight:800}
       .modal .m-price small{display:block;font-size:12px;font-weight:600;color:var(--ink-soft)}
+      /* no-return line under the price (Shiva, 2026-12-26) */
+      .modal .m-noreturn{font-size:13px;font-weight:700;color:#b71c1c;margin:2px 0 0}
       /* delivery address form (featured items only, above Buy Now) */
       .modal .m-addr{display:flex;flex-direction:column;gap:10px}
       .modal .m-addr label{display:block;font-size:13px;font-weight:700}
@@ -5455,7 +5457,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           '<div class="m-body">' +
             '<h3>' + it.title + '</h3>' +
             '<p class="desc clamped">' + it.desc + '</p>' +
-            (it.price ? '<p class="m-price">₹' + Number(it.price).toLocaleString("en-IN") + '</p>' : '') + ratingHTML + actHTML +
+            (it.price ? '<p class="m-price">₹' + Number(it.price).toLocaleString("en-IN") + '</p><p class="m-noreturn">No return. Exchange only if the product is damaged.</p>' : '') + ratingHTML + actHTML +
             /* EVERY product here sells direct — the 6 featured photos
                (₹700 each) and the 215 Meesho hoodies (each at its own
                selling price): a size selector (S/M/L/XL, M

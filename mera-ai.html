@@ -1266,12 +1266,12 @@ document.getElementById("billGo").onclick=function(){
 // ---- FAQ (dukaan ke asli sawal-jawab) ----
 var FAQ_SEED=[
  {q:"Delivery in how many days?",a:"Order confirm hone ke baad 6–8 din mein.",k:["delivery","din","kab","milega","pahunchega"]},
- {q:"Return kaise karein?",a:"Delivery ke 3 din ke andar, FREE return.",k:["return","wapas","badalna"]},
- {q:"Refund kab milega?",a:"48 ghante mein, usi account mein.",k:["refund","paisa","wapas","kab"]},
+ {q:"Can I return a product?",a:"No return. Exchange only if the product is damaged.",k:["return","wapas","badalna","exchange"]},
+ {q:"What about a refund?",a:"No return. Exchange only if the product is damaged.",k:["refund","paisa","wapas","kab"]},
  {q:"What is the price?",a:"6 featured products, sab ₹700.",k:["price","daam","kitne","rate","700"]},
  {q:"Size kaun se hain?",a:"S, M, L, XL (M default hai).",k:["size","s","m","l","xl"]},
  {q:"How to order?",a:"Site par order bharo — Advance Payment (UPI) ya Cash on Delivery.",k:["order","kaise","kharidna","buy"]},
- {q:"What if a wrong or damaged product arrives?",a:"Free return + poora refund.",k:["galat","damage","kharaab","toota"]}
+ {q:"What if a damaged product arrives?",a:"No return. Exchange only if the product is damaged.",k:["galat","damage","kharaab","toota","damaged","exchange"]}
 ];
 var FAQ_KEY="meraai-faq-v1"+suffix();
 function loadFaqExtra(){try{var a=JSON.parse(localStorage.getItem(FAQ_KEY)||"null");return Array.isArray(a)?a:[]}catch(e){return[]}}
