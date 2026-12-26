@@ -778,6 +778,13 @@
       .fg-cart-cod.sel{background:#111;color:#fff;border-color:#111}
       .fg-cart-hint{font-size:13px;font-weight:600;color:#E7000C;margin:10px 0 0}
       .fg-cart-done{text-align:center;padding:18px 0 6px;font-size:16px;line-height:1.55}
+      /* Order placing chakkar (Shiva, 2026-12-26): Place Order dabate hi
+         turant Congratulations nakli lagta tha — beech me ghumta chakkar */
+      .fg-placing{position:fixed;inset:0;background:rgba(255,255,255,.94);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+      .fg-placing-spin{width:54px;height:54px;border-radius:50%;border:6px solid #ffe1b3;border-top-color:#ffa41c;animation:fgSpin .8s linear infinite}
+      @keyframes fgSpin{to{transform:rotate(360deg)}}
+      .fg-placing b{font-size:18px}
+      .fg-placing span{font-size:14px;color:var(--ink-soft,#555)}
       /* My Orders (Shiva, 2026-12-25): baki platform jaisa —
          order ke baad graahak ka order usi phone par dikhe */
       .fg-order-card{border:1px solid var(--line,#e5e0d5);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface,#fff)}
@@ -4148,7 +4155,22 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function fgCartClose(){
         if (fgCartBackdrop) fgCartBackdrop.classList.remove("open");
       }
+      var fgCartPlacing = false, fgCartPendingId = "";
+      function fgPlacingShow(){
+        var sheet = fgCartBackdrop ? fgCartBackdrop.querySelector(".fg-cart-sheet") : null;
+        if (!sheet || sheet.querySelector(".fg-placing")) return;
+        var ov = document.createElement("div");
+        ov.className = "fg-placing";
+        ov.setAttribute("role", "status");
+        ov.innerHTML = '<div class="fg-placing-spin" aria-hidden="true"></div><b>Placing your order...</b><span>Please wait, do not press back.</span>';
+        sheet.appendChild(ov);
+      }
+      function fgPlacingHide(){
+        var ov = fgCartBackdrop ? fgCartBackdrop.querySelector(".fg-placing") : null;
+        if (ov) ov.remove();
+      }
       function fgCartOrder(){
+        if (fgCartPlacing) return;
         if (!fgCart.length) return;
         var v = {
           name: document.getElementById("fgCartName").value.trim(),
@@ -4196,7 +4218,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var saveCartOrder = function(oid, paymentLabel, rp){
           var body = { orderId:oid, items:items, name:v.name, mobile:v.mobile, pincode:v.pin, address:v.addr, payment:paymentLabel };
           if (rp){ body.razorpay_order_id = rp.razorpay_order_id; body.razorpay_payment_id = rp.razorpay_payment_id; body.razorpay_signature = rp.razorpay_signature; }
-          fetch("/api/orders", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), keepalive:true }).catch(function(){});
+          return fetch("/api/orders", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), keepalive:true })
+            .then(function(r){ return r.json().then(function(d){ return !!(r.ok && d && d.ok); }).catch(function(){ return false; }); })
+            .catch(function(){ return false; });
+        };
+        /* Ghumta chakkar: kam se kam 2 second dikhe, order server par
+           save bhi ho jaye, tab Congratulations (Shiva, 2026-12-26) */
+        var placingWait = function(promise){
+          var wait = new Promise(function(resolve){ setTimeout(resolve, 2000); });
+          return Promise.all([promise, wait]).then(function(out){ return out[0]; });
         };
         var cartSnapshot = fgCart.map(function(c){
           return { name:c.name, price:c.price, size:c.size, colour:c.colour, qty:c.qty, img:c.img || "" };
@@ -4209,9 +4239,28 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           document.getElementById("fgCartDone").innerHTML = '<div class="fg-cart-done">🎉 <b>Congratulations! Your order has been placed</b><br>Order ID: ' + escHTML(oid) + '<br>Shiva will confirm your order soon.<br><button type="button" class="fg-orders-btn">📦 View in My Orders</button></div>';
         };
         if (fgCartPay === "cod"){
-          var codId = "FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase();
-          saveCartOrder(codId, "COD");
-          done(codId, "COD");
+          if (fgCartPlacing) return;
+          fgCartPlacing = true;
+          var codBtn = document.getElementById("fgCartRzp");
+          var codToggle = document.getElementById("fgCartCod");
+          codBtn.disabled = true;
+          if (codToggle) codToggle.disabled = true;
+          fgPlacingShow();
+          var codId = fgCartPendingId || ("FG" + Date.now() + Math.random().toString(36).slice(2,8).toUpperCase());
+          fgCartPendingId = codId;
+          placingWait(saveCartOrder(codId, "COD")).then(function(ok){
+            fgCartPlacing = false;
+            fgPlacingHide();
+            codBtn.disabled = false;
+            if (codToggle) codToggle.disabled = false;
+            if (!ok){
+              hint.textContent = "Your order could not be placed. Please check your internet and try again.";
+              hint.hidden = false;
+              return;
+            }
+            fgCartPendingId = "";
+            done(codId, "COD");
+          });
           return;
         }
         var rzpBtn = document.getElementById("fgCartRzp");
@@ -4243,10 +4292,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                   fetch("/api/razorpay-verify", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }) })
                     .then(function(r){ return r.json(); })
                     .then(function(vout){
-                      resetBtn();
-                      if (!vout || !vout.ok){ hint.textContent = "Payment not verified — try again."; hint.hidden = false; return; }
-                      saveCartOrder(d.receipt, "Advance", resp);
-                      done(d.receipt, "Advance");
+                      if (!vout || !vout.ok){ resetBtn(); hint.textContent = "Payment not verified — try again."; hint.hidden = false; return; }
+                      fgCartPlacing = true;
+                      fgPlacingShow();
+                      placingWait(saveCartOrder(d.receipt, "Advance", resp)).then(function(ok){
+                        fgCartPlacing = false;
+                        fgPlacingHide();
+                        resetBtn();
+                        if (!ok){
+                          hint.textContent = "Payment is done, but your order could not be saved. Please do not pay again — Shiva will confirm your order.";
+                          hint.hidden = false;
+                          return;
+                        }
+                        done(d.receipt, "Advance");
+                      });
                     }).catch(function(){ resetBtn(); hint.textContent = "Payment not verified — try again."; hint.hidden = false; });
                 }
               });
