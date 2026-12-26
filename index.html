@@ -722,7 +722,7 @@
         background:transparent;color:var(--ink);border:2px solid var(--ink-soft);
         font-size:15px;font-weight:700;line-height:1;
       }
-      .modal .m-size .size-chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+      .modal .m-size .size-chip.sel{background:linear-gradient(180deg,#ffd0dc 0%,#ffe6ec 45%,#fff7f9 100%);border-color:#e97a97;color:#111;box-shadow:0 2px 8px rgba(233,122,151,.35)}
       /* colour selector: the same pill chips as the size row,
          standing right below it whenever a product comes in more
          than one colour (the Meesho hoodies with colour varieties) */
@@ -955,10 +955,10 @@
       .modal .m-rhint{color:#c81e1e;font-size:13.5px;font-weight:700;margin:0;line-height:1.45}
       .modal .m-rhint[hidden]{display:none}
       .modal .m-rsubmit{
-        align-self:flex-start;background:var(--accent);color:#fff;border:0;border-radius:999px;
+        align-self:flex-start;background:linear-gradient(180deg,#ffd0dc 0%,#ffe6ec 45%,#fff7f9 100%);color:#111;border:1.5px solid #f0a3b8;border-radius:999px;box-shadow:0 2px 8px rgba(233,122,151,.25);
         padding:11px 24px;font-weight:700;font-size:15px;cursor:pointer;
       }
-      .modal .m-rsubmit:active{background:#b91c1c}
+      .modal .m-rsubmit:active{background:linear-gradient(180deg,#ffb9cb,#ffdfe7)}
       /* full catalogue feed under the review section (EVERY
          section — featured and hoodies alike): the Shop page's own product grid, whole —
          the 6 featured photos first as full-bleed .scard cards
@@ -1024,7 +1024,7 @@
       .wish-empty{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:6px 0 2px;text-align:center}
       .modal-close{
         position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:999px;
-        border:0;background:#dc2626;color:#ffffff;box-shadow:var(--shadow);
+        border:1.5px solid #f0a3b8;background:linear-gradient(180deg,#ffd0dc 0%,#ffe6ec 45%,#fff7f9 100%);color:#111;box-shadow:0 4px 14px rgba(0,0,0,.28);
         display:grid;place-items:center;font-size:18px;line-height:1;
       }
       .toast{
@@ -2967,7 +2967,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 // Per-visit shuffle (owner's order, 2026-11-16): the 6 featured products are NOT in this list and
 // stay fixed exactly as they are; these 215 hoodies are re-ordered in place on every page load, so
 // every visitor, on every visit, sees them in a different arrangement. Everything that shows the
-// hoodies (the shop grid below the featured photos, the viewer's "Sare products dekhein" feed,
+// hoodies (the shop grid below the featured photos, the viewer's "View all products" feed,
 // search) reads SHOP_PRODUCTS, so this one shuffle re-orders them everywhere at once. Products are
 // always found by their Meesho code, never by position, so prices, photos and the buy flow are
 // untouched — only the order changes.
@@ -5117,7 +5117,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var prods = SHOP_PRODUCTS.slice(0, MORE_CHUNK).map(prodCardHTML).join("");
         var moreBtn = SHOP_PRODUCTS.length > MORE_CHUNK
           ? '<div class="m-morebtnwrap"><button type="button" class="m-morebtn">Load more</button></div>' : '';
-        return '<div class="m-morefeed"><h4 class="m-more-title">Sare products dekhein</h4>' +
+        return '<div class="m-morefeed"><h4 class="m-more-title">View all products</h4>' +
           '<div class="m-moregrid">' + cards + '</div>' +
           '<div class="m-moreprod">' + prods + '</div>' + moreBtn + '</div>';
       }
