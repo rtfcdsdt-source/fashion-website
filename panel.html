@@ -8,10 +8,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f3f6; color: #17202b; }
   .topbar { background: #fff; color: #17202b; border-bottom: 1px solid #e3e8ef; position: sticky; top: 0; z-index: 30; }
-  .topbar-in { max-width: 760px; margin: 0 auto; padding: 10px 12px 0; display: flex; align-items: center; gap: 6px; }
-  .topbar .back { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: -8px; font-size: 22px; color: #17202b; text-decoration: none; }
-  .topbar h1 { font-size: 18px; font-weight: 700; margin: 0; }
-  .tabs { max-width: 760px; margin: 0 auto; padding: 10px 12px 12px; display: flex; gap: 8px; }
+  .tabs { max-width: 760px; margin: 0 auto; padding: 12px; display: flex; gap: 8px; }
   .tabBtn { flex: 1; background: #eef2f7; color: #344054; border: 0; border-radius: 999px; padding: 12px 6px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
   .tabBtn.active { background: #E7000C; color: #fff; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 14px 12px 46px; }
@@ -153,10 +150,6 @@
 </head>
 <body>
 <div class="topbar">
-  <div class="topbar-in">
-    <a class="back" href="/" aria-label="Back" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; } return false;">←</a>
-    <h1>Seller Panel</h1>
-  </div>
   <div class="tabs" id="tabs" style="display:none">
     <button class="tabBtn" data-tab="orders">Orders</button>
     <button class="tabBtn" data-tab="photos">Photos</button>
