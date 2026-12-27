@@ -4128,7 +4128,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           return fetch("/api/orders?action=reviews&productId=" + encodeURIComponent(id), { cache:"no-store" })
             .then(function(r){ return r.json(); })
             .then(function(d){
-              if (d && d.ok) paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0);
+              if (d && d.ok){
+                sec._fgRevSig = (Number(d.count) || 0) + "|" + (Number(d.average) || 0) + "|" + JSON.stringify(d.reviews || []);
+                paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0);
+              }
             }).catch(function(){});
         };
         var local = revLoad(id);
@@ -4181,6 +4184,44 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               lsSet("fg-likes-" + id, JSON.stringify({ count:d.count, liked:!!d.liked }));
             }
           }).catch(function(){});
+      }
+
+      /* Like/Comment ginti live taaza (Shiva, 2026-12-27):
+         product khula rahe to har 5 second me server se nayi
+         ginti aati hai — dusre phone se like/comment ho to
+         is phone par bina band kiye badal jata hai. Badlav
+         na ho to page ko haath nahi lagta. Apna like dabate
+         samay purani ginti upar nahi aati. */
+      function refreshLikeComment(sec, id){
+        if (sec._fgLcBusy) return;
+        sec._fgLcBusy = true;
+        var likeSeq = sec._fgLikeSeq || 0;
+        var likeP = fetch("/api/orders?action=likes&productId=" + encodeURIComponent(id) + "&voter=" + encodeURIComponent(fgVoterId()), { cache:"no-store" })
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            if (!d || !d.ok) return;
+            if (sec._fgLikeBusy || (sec._fgLikeSeq || 0) !== likeSeq) return;
+            var b = sec.querySelector(".m-like");
+            var c = b ? b.querySelector(".lc-count") : null;
+            var curCount = c ? (parseInt(c.textContent, 10) || 0) : -1;
+            var curLiked = b ? b.classList.contains("on") : false;
+            if (curCount !== (Number(d.count) || 0) || curLiked !== !!d.liked){
+              paintLike(sec, d.count, d.liked);
+              lsSet("fg-likes-" + id, JSON.stringify({ count:d.count, liked:!!d.liked }));
+            }
+          }).catch(function(){});
+        var revP = fetch("/api/orders?action=reviews&productId=" + encodeURIComponent(id), { cache:"no-store" })
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            if (!d || !d.ok) return;
+            var sig = (Number(d.count) || 0) + "|" + (Number(d.average) || 0) + "|" + JSON.stringify(d.reviews || []);
+            if (sig !== sec._fgRevSig){
+              sec._fgRevSig = sig;
+              paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0);
+            }
+          }).catch(function(){});
+        Promise.all([likeP, revP]).then(function(){ sec._fgLcBusy = false; },
+          function(){ sec._fgLcBusy = false; });
       }
 
       /* ----- live search: the feed re-filters on every letter typed,
@@ -5394,11 +5435,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             var next = !was;
             paintLike(sec, Math.max(0, cur + (next ? 1 : -1)), next);
             likeBusy = true;
+            sec._fgLikeBusy = true;
+            sec._fgLikeSeq = (sec._fgLikeSeq || 0) + 1;
             fetch("/api/orders?action=like", { method:"POST", headers:{ "Content-Type":"application/json" },
               body:JSON.stringify({ productId:secId, voter:fgVoterId(), liked:next }) })
               .then(function(r){ return r.json(); })
               .then(function(d){
                 likeBusy = false;
+                sec._fgLikeBusy = false;
                 if (d && d.ok){
                   paintLike(sec, d.count, d.liked);
                   lsSet("fg-likes-" + secId, JSON.stringify({ count:d.count, liked:!!d.liked }));
@@ -5406,7 +5450,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                   paintLike(sec, cur, was);
                 }
               })
-              .catch(function(){ likeBusy = false; paintLike(sec, cur, was); });
+              .catch(function(){ likeBusy = false; sec._fgLikeBusy = false; paintLike(sec, cur, was); });
           });
         }
         var commentBtn = sec.querySelector(".m-comment");
@@ -5428,6 +5472,29 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               try { if (nameIn2) nameIn2.focus({ preventScroll:true }); } catch(e){}
             }, 450);
           });
+        }
+        /* Like/Comment ginti har 5 second me taaza, jab tak
+           product khula hai aur page dikh raha hai. Product
+           band hote hi ye apne aap ruk jata hai. */
+        if (secId){
+          var lcPoll = setInterval(function(){
+            if (!document.contains(sec) || !backdrop.classList.contains("open")){
+              clearInterval(lcPoll);
+              return;
+            }
+            if (document.hidden) return;
+            refreshLikeComment(sec, secId);
+          }, 5000);
+          var lcWake = function(){
+            if (!document.contains(sec) || !backdrop.classList.contains("open")){
+              document.removeEventListener("visibilitychange", lcWake);
+              window.removeEventListener("focus", lcWake);
+              return;
+            }
+            if (!document.hidden) refreshLikeComment(sec, secId);
+          };
+          document.addEventListener("visibilitychange", lcWake);
+          window.addEventListener("focus", lcWake);
         }
         /* gallery: tapping a thumbnail swaps the main photo, and
            swiping left/right on the main photo slides through the
