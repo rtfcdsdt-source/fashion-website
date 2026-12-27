@@ -608,7 +608,26 @@
     if (window.__fgCloseConfirm) window.__fgCloseConfirm();
     try { history.replaceState(null, "", "#" + name); } catch (e) {}
     window.scrollTo(0, 0);
+    /* TAAZA: tab khulte hi naya data — purana atka na rahe.
+       Shop me aadha likha badlav ho to use nahi mitate. */
+    if (window.__fgPanelStarted) {
+      if (name === "orders" && window.__fgReloadOrders) window.__fgReloadOrders();
+      if (name === "photos" && window.__fgStartPhotos) window.__fgStartPhotos();
+      if (name === "add" && window.__fgReloadAdd) window.__fgReloadAdd();
+      if (name === "shop" && !window.__fgShopDirty && window.__fgStartShop) window.__fgStartShop();
+    }
   };
+  function fgPanelFresh() {
+    if (document.hidden || !window.__fgPanelStarted) return;
+    var cur = (location.hash || "#orders").replace("#", "");
+    if (cur === "photos" && window.__fgStartPhotos) window.__fgStartPhotos();
+    if (cur === "add" && window.__fgReloadAdd) window.__fgReloadAdd();
+    if (cur === "shop" && !window.__fgShopDirty && window.__fgStartShop) window.__fgStartShop();
+  }
+  document.addEventListener("visibilitychange", fgPanelFresh);
+  window.addEventListener("pageshow", fgPanelFresh);
+  window.addEventListener("focus", fgPanelFresh);
+  setInterval(fgPanelFresh, 15000);
   tabsEl.querySelectorAll(".tabBtn").forEach(function (b) {
     b.addEventListener("click", function () { window.__fgTab(b.getAttribute("data-tab")); });
   });
@@ -646,6 +665,7 @@
       if (window.__fgStartPhotos) window.__fgStartPhotos();
       if (window.__fgStartAdd) window.__fgStartAdd();
       if (window.__fgStartShop) window.__fgStartShop();
+      window.__fgPanelStarted = true;
     }
   }
   window.__fgOpenPanel = openPanel;
@@ -802,7 +822,7 @@
     if (!silent && !allOrders.length) listEl.innerHTML = '<div class="empty">Loading orders…</div>';
     var r;
     try {
-      r = await fetch(API, { headers: { "Authorization": "Bearer " + code } });
+      r = await fetch(API, { cache: "no-store", headers: { "Authorization": "Bearer " + code } });
     } catch (e) {
       if (!silent) listEl.innerHTML = '<div class="empty"><span class="big">📡</span>No connection. Tap Refresh to try again.</div>';
       return;
@@ -1065,6 +1085,7 @@
 
 
   window.__fgStartOrders = function () { code = window.__fgCode || ""; startOrders(); };
+  window.__fgReloadOrders = function () { if (code) loadOrders(true); };
   window.__fgStopOrders = function () { stopPoll(); };
 })();
 
@@ -1442,11 +1463,12 @@
     if (u) window.__fgGoAdd(u, uploadedExtras.slice());
   });
 
+  var lastPhotoSig = "";
   async function loadPhotos() {
-    listEl.innerHTML = '<div class="empty">Loading…</div>';
+    if (!listEl.querySelector(".photo")) listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
-      r = await fetch(API, { headers: { "Authorization": "Bearer " + code } });
+      r = await fetch(API, { cache: "no-store", headers: { "Authorization": "Bearer " + code } });
     } catch (e) {
       listEl.innerHTML = '<div class="empty">No connection. Try again.</div>';
       return;
@@ -1463,6 +1485,9 @@
       return;
     }
     var photos = d.photos || [];
+    var sig = JSON.stringify(photos.map(function (x) { return x.id; }));
+    if (sig === lastPhotoSig && listEl.querySelector(".photo")) return;
+    lastPhotoSig = sig;
     if (!photos.length) {
       listEl.innerHTML = '<div class="empty">No photos uploaded yet.</div>';
       return;
@@ -1816,11 +1841,12 @@
     addBtn.disabled = false;
   });
 
+  var lastProdSig = "";
   async function loadProducts() {
-    listEl.innerHTML = '<div class="empty">Loading…</div>';
+    if (!listEl.querySelector(".prod")) listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
-      r = await fetch(API);
+      r = await fetch(API, { cache: "no-store" });
     } catch (e) {
       listEl.innerHTML = '<div class="empty">No connection. Try again.</div>';
       return;
@@ -1832,6 +1858,9 @@
       return;
     }
     var products = d.products || [];
+    var sig = JSON.stringify(products);
+    if (sig === lastProdSig && listEl.querySelector(".prod")) return;
+    lastProdSig = sig;
     if (!products.length) {
       listEl.innerHTML = '<div class="empty">No products added yet.</div>';
       return;
@@ -1896,6 +1925,7 @@
   document.getElementById("ap-logoutBtn").addEventListener("click", function () { window.__fgLogout(); });
 
 
+  window.__fgReloadAdd = function () { loadProducts(); };
   window.__fgStartAdd = function () {
     code = window.__fgCode || "";
     prefillFromUrl();
@@ -2382,6 +2412,15 @@
   document.getElementById("sh-search").addEventListener("input", renderProducts);
   document.getElementById("sh-refreshBtn").addEventListener("click", loadShop);
 
+  document.getElementById("tab-shop").addEventListener("input", function () {
+    window.__fgShopDirty = true;
+  });
+  document.getElementById("tab-shop").addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("button")) {
+      setTimeout(function () { window.__fgShopDirty = false; }, 3000);
+    }
+  });
+  var lastShopSig = "";
   async function loadShop() {
     try {
       var res = await Promise.all([
@@ -2392,6 +2431,9 @@
         getJson(API + "?action=shop"),
         getJson(API)
       ]);
+      var shopSig = JSON.stringify(res);
+      if (shopSig === lastShopSig && products.length) return;
+      lastShopSig = shopSig;
       if (res[0]) cats = res[0].categories || [];
       if (res[1]) menuItems = res[1].items || [];
       if (res[2]) renderLogo(res[2].logo || "");
@@ -2420,6 +2462,7 @@
       renderMenu();
       renderProducts();
       fillCatSelects();
+      window.__fgShopDirty = false;
     } catch (e) {
       showErr("sh-prodErr", "No connection. Try again.");
     }

@@ -3049,6 +3049,8 @@
 // Images are the listings' own Meesho photos, loaded from their URLs as-is (.avif URLs are requested as .webp —
 // Meesho's CDN serves the same photo in webp when the extension changes; all 215 URLs verified live at build time).
 var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
+      var fgSig = {}; /* taaza check: pehle aaye data ki pehchan */
+      var fgUserRows = [], fgShopRows = [];
 // Per-visit shuffle (owner's order, 2026-11-16): the 6 featured products are NOT in this list and
 // stay fixed exactly as they are; these 215 hoodies are re-ordered in place on every page load, so
 // every visitor, on every visit, sees them in a different arrangement. Everything that shows the
@@ -3263,7 +3265,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var el = menuPanel.querySelector('[data-menu-key="' + k + '"]');
           if (!el) return;
           var it = byKey[k];
-          if (!it) { el.remove(); return; }
+          if (!it) { el.style.display = "none"; return; }
+          el.style.display = "";
           if (it.kind === "link") {
             el.textContent = it.label;
             if (it.url) el.setAttribute("href", it.url);
@@ -3273,19 +3276,105 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         });
         var sep3 = document.getElementById("menuSep3");
+        menuPanel.querySelectorAll("[data-menu-custom]").forEach(function(el){ el.remove(); });
         items.forEach(function(it){
           if (!it || it.key || it.kind !== "link" || !it.label || !it.url) return;
           var a = document.createElement("a");
+          a.setAttribute("data-menu-custom", "1");
           a.href = it.url; a.target = "_blank"; a.rel = "noopener";
           a.textContent = it.label;
           menuPanel.insertBefore(a, sep3);
         });
+      }
+
+      /* Settings lagao — pehli baar bhi, taaza check me bhi.
+         Hatayi hui cheez gayab bhi hoti hai (top line, banner,
+         logo), sirf judti nahi. */
+      var fgSearchTimer = null;
+      function applyShopSettings(data){
+        if (!data || !data.ok) return;
+        window.__fgShop = {
+          open: data.shopOpen !== false,
+          delivery: Number(data.delivery) || 0,
+          sizeChart: data.sizeChart || "",
+          sizeChartText: data.sizeChartText || ""
+        };
+        var tl = document.getElementById("fgTopLine");
+        if (tl) {
+          tl.textContent = data.topLine || "";
+          tl.classList.toggle("show", !!data.topLine);
+        }
+        var cl = document.getElementById("fgClosed");
+        if (cl) cl.classList.toggle("show", !window.__fgShop.open);
+        var bw = document.getElementById("fgBanner");
+        var bf = document.getElementById("fgBannerFrame");
+        if (bw && bf) {
+          if (!data.banner) {
+            bf.innerHTML = ""; bf.removeAttribute("data-src");
+            bw.classList.remove("show");
+          } else if (bf.getAttribute("data-src") !== data.banner) {
+            bf.setAttribute("data-src", data.banner);
+            bf.innerHTML = "";
+            var isVid = /res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(data.banner) ||
+              /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(data.banner);
+            if (isVid) {
+              var v = document.createElement("video");
+              v.src = data.banner; v.muted = true; v.loop = true;
+              v.autoplay = true; v.playsInline = true;
+              v.setAttribute("playsinline", "");
+              bf.appendChild(v);
+              var pp = v.play(); if (pp && pp.catch) pp.catch(function(){});
+            } else {
+              var im = document.createElement("img");
+              im.src = data.banner; im.alt = "";
+              bf.appendChild(im);
+            }
+            bw.classList.add("show");
+          }
+        }
+        var si = document.getElementById("searchInput");
+        if (si) {
+          if (fgSearchTimer) { clearInterval(fgSearchTimer); fgSearchTimer = null; }
+          var words = data.searchWords ? String(data.searchWords).split(",")
+            .map(function(w){ return w.trim(); }).filter(Boolean).slice(0, 12) : [];
+          if (words.length) {
+            var wi = 0;
+            si.placeholder = "Search " + words[0] + "\u2026";
+            if (words.length > 1) fgSearchTimer = setInterval(function(){
+              if (document.activeElement === si || si.value) return;
+              wi = (wi + 1) % words.length;
+              si.placeholder = "Search " + words[wi] + "\u2026";
+            }, 2600);
+          }
+        }
+        var mark = document.getElementById("brandMark");
+        if (mark) {
+          if (data.logo) {
+            if (mark.getAttribute("data-logo") !== data.logo) {
+              mark.setAttribute("data-logo", data.logo);
+              var img = document.createElement("img");
+              img.src = data.logo; img.alt = "Fashion Goals";
+              mark.textContent = "";
+              mark.appendChild(img);
+              mark.style.background = "transparent";
+              mark.style.border = "0";
+              mark.style.padding = "0";
+            }
+          } else if (mark.getAttribute("data-logo")) {
+            mark.removeAttribute("data-logo");
+            mark.textContent = "FG";
+            mark.style.background = "";
+            mark.style.border = "";
+            mark.style.padding = "";
+          }
+        }
       }
       (function loadShopConfig(){
         try {
           fetch("/api/products?action=categories", { cache:"no-store" }).then(function(r){
             return r.ok ? r.json() : null;
           }).then(function(data){
+            if (data) fgSig.categories = JSON.stringify(data);
             if (!data || !data.ok || !Array.isArray(data.categories)) return;
             CATS = [{ id:"all", name:"All" }].concat(data.categories.filter(function(c){
               return c && c.id && c.id !== "all" && c.name;
@@ -3298,72 +3387,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fetch("/api/products?action=menu", { cache:"no-store" }).then(function(r){
             return r.ok ? r.json() : null;
           }).then(function(data){
+            if (data) fgSig.menu = JSON.stringify(data);
             if (data && data.ok) applyMenuConfig(data.items);
           }).catch(function(){});
           fetch("/api/products?action=settings", { cache:"no-store" }).then(function(r){
             return r.ok ? r.json() : null;
           }).then(function(data){
-            if (!data || !data.ok) return;
-            window.__fgShop = {
-              open: data.shopOpen !== false,
-              delivery: Number(data.delivery) || 0,
-              sizeChart: data.sizeChart || "",
-              sizeChartText: data.sizeChartText || ""
-            };
-            if (data.topLine) {
-              var tl = document.getElementById("fgTopLine");
-              if (tl) { tl.textContent = data.topLine; tl.classList.add("show"); }
-            }
-            if (!window.__fgShop.open) {
-              var cl = document.getElementById("fgClosed");
-              if (cl) cl.classList.add("show");
-            }
-            if (data.banner) {
-              var bw = document.getElementById("fgBanner");
-              var bf = document.getElementById("fgBannerFrame");
-              if (bw && bf) {
-                bf.innerHTML = "";
-                var isVid = /res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(data.banner) ||
-                  /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(data.banner);
-                if (isVid) {
-                  var v = document.createElement("video");
-                  v.src = data.banner; v.muted = true; v.loop = true;
-                  v.autoplay = true; v.playsInline = true;
-                  v.setAttribute("playsinline", "");
-                  bf.appendChild(v);
-                  var pp = v.play(); if (pp && pp.catch) pp.catch(function(){});
-                } else {
-                  var im = document.createElement("img");
-                  im.src = data.banner; im.alt = "";
-                  bf.appendChild(im);
-                }
-                bw.classList.add("show");
-              }
-            }
-            if (data.searchWords) {
-              var words = String(data.searchWords).split(",")
-                .map(function(w){ return w.trim(); }).filter(Boolean).slice(0, 12);
-              var si = document.getElementById("searchInput");
-              if (si && words.length) {
-                var wi = 0;
-                si.placeholder = "Search " + words[0] + "…";
-                if (words.length > 1) setInterval(function(){
-                  if (document.activeElement === si || si.value) return;
-                  wi = (wi + 1) % words.length;
-                  si.placeholder = "Search " + words[wi] + "…";
-                }, 2600);
-              }
-            }
-            if (!data.logo) return;
-            var mark = document.getElementById("brandMark");
-            if (!mark) return;
-            var img = document.createElement("img");
-            img.src = data.logo; img.alt = "Fashion Goals";
-            mark.textContent = "";
-            mark.appendChild(img);
-            mark.style.background = "transparent";
-            mark.style.border = "0";
-            mark.style.padding = "0";
+            if (data) fgSig.settings = JSON.stringify(data);
+            applyShopSettings(data);
           }).catch(function(){});
         } catch(e){}
       })();
@@ -3623,6 +3654,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (!r.ok) return null;
             return r.json();
           }).then(function(data){
+            if (data) fgSig.user = JSON.stringify(data);
             var list = Array.isArray(data) ? data : (data && Array.isArray(data.products) ? data.products : null);
             if (!list || !list.length) return;
             var rows = [];
@@ -3639,6 +3671,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               rows.push([id, name, price, photo, [], extra, thumb, String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0]);
             });
             if (!rows.length) return;
+            fgUserRows = rows.slice().reverse();
             /* newest first at the head of the catalogue, ahead of
                the shuffled hoodies */
             for (var ri = rows.length - 1; ri >= 0; ri--) SHOP_PRODUCTS.unshift(rows[ri]);
@@ -3677,6 +3710,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (!r.ok) return null;
             return r.json();
           }).then(function(data){
+            if (data) fgSig.shop = JSON.stringify(data);
             if (!data || !data.ok || !Array.isArray(data.products) || !data.products.length) return;
             var rows = data.products.slice();
             var hasOrder = rows.some(function(r){ return Number(r[10]) > 0; }) ||
@@ -3687,6 +3721,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 var t = rows[i]; rows[i] = rows[j]; rows[j] = t;
               }
             }
+            fgShopRows = rows;
             SHOP_PRODUCTS = SHOP_PRODUCTS.concat(rows);
             if (hasOrder) {
               SHOP_PRODUCTS.sort(function(a, b){
@@ -3718,6 +3753,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (!r.ok) return null;
             return r.json();
           }).then(function(data){
+            if (data) fgSig.featured = JSON.stringify(data);
             if (!data || !data.ok || !Array.isArray(data.items) || !data.items.length) return;
             ITEMS = data.items;
             if (ITEMS.some(function(it){ return Number(it.sort) > 0; })) {
@@ -3735,6 +3771,129 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }).catch(function(){});
         } catch(e){}
       })();
+
+
+      /* ----- TAAZA CHECK (2026-12-27) -----
+         Dukaan khuli rehne par bhi panel ka badlav turant dikhe:
+         har 30 second, app wapas khulne par aur page wapas
+         aane par naya data manga jata hai (no-store). Badlav
+         ho tabhi dikhaya jata hai; scroll ki jagah waisi hi
+         rehti hai (sarakna nahi). Product khula ho ya cart
+         khula ho to badlav uske band hone ke baad lagta hai. */
+      var fgFreshBusy = false, fgFreshPending = false;
+      function fgOverlayOpen(){
+        if (document.body.classList.contains("product-open")) return true;
+        var ids = ["fgCartBackdrop","fgOrdersBackdrop","fgAddrBackdrop","fgCancelBackdrop","wishBackdrop"];
+        for (var i = 0; i < ids.length; i++){
+          var el = document.getElementById(ids[i]);
+          if (el && el.classList.contains("open")) return true;
+        }
+        return false;
+      }
+      function fgRenderKeepPlace(){
+        var y = window.scrollY || window.pageYOffset || 0;
+        var shown = prodShown;
+        prodShown = 0;
+        prodGrid.innerHTML = "";
+        prodBoardSeen = null;
+        render();
+        while (prodShown < shown && prodShown < prodList().length) appendProducts();
+        window.scrollTo(0, y);
+        if (typeof syncWishUI === "function") syncWishUI();
+      }
+      function fgUserRow(u){
+        if (!u || typeof u !== "object") return null;
+        var id = String(u.id || ""), name = String(u.name || "").trim();
+        var photo = String(u.photo || u.image || u.img || "").trim();
+        var price = Number(u.price);
+        if (id.indexOf("u-") !== 0 || !name || !photo || !(price > 0)) return null;
+        var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 19);
+        return [id, name, price, photo, [], extra, String(u.thumbnail || "").trim(), String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0];
+      }
+      function fgFresh(){
+        if (fgFreshBusy || document.hidden) return;
+        fgFreshBusy = true;
+        var jobs = [
+          ["settings", "/api/products?action=settings"],
+          ["categories", "/api/products?action=categories"],
+          ["menu", "/api/products?action=menu"],
+          ["user", "/api/products"],
+          ["shop", "/api/products?action=shop"],
+          ["featured", "/api/products?action=featured"]
+        ];
+        Promise.all(jobs.map(function(j){
+          return fetch(j[1], { cache:"no-store" }).then(function(r){
+            return r.ok ? r.json() : null;
+          }).then(function(d){ return [j[0], d]; }).catch(function(){ return [j[0], null]; });
+        })).then(function(res){
+          fgFreshBusy = false;
+          var changed = {}, any = false;
+          res.forEach(function(pair){
+            if (!pair[1]) return;
+            var sig = JSON.stringify(pair[1]);
+            if (fgSig[pair[0]] === undefined) { fgSig[pair[0]] = sig; return; }
+            if (fgSig[pair[0]] !== sig) { fgSig[pair[0]] = sig; changed[pair[0]] = pair[1]; any = true; }
+          });
+          if (!any && !fgFreshPending) return;
+          if (fgOverlayOpen()) { fgFreshPending = true; window.__fgFreshData = changed; return; }
+          fgFreshPending = false;
+          var data = window.__fgFreshData || {};
+          Object.keys(changed).forEach(function(k){ data[k] = changed[k]; });
+          window.__fgFreshData = null;
+          var needRender = false;
+          if (data.settings) applyShopSettings(data.settings);
+          if (data.categories && data.categories.ok && Array.isArray(data.categories.categories)) {
+            CATS = [{ id:"all", name:"All" }].concat(data.categories.categories.filter(function(c){
+              return c && c.id && c.id !== "all" && c.name;
+            }));
+            if (!CATS.some(function(c){ return c.id === state.board; })) state.board = "all";
+            renderChips(); renderMenuCats(); needRender = true;
+          }
+          if (data.menu && data.menu.ok) applyMenuConfig(data.menu.items);
+          if (data.user) {
+            var list = Array.isArray(data.user) ? data.user : (Array.isArray(data.user.products) ? data.user.products : []);
+            fgUserRows = list.map(fgUserRow).filter(Boolean).reverse();
+            needRender = true;
+          }
+          if (data.shop && data.shop.ok && Array.isArray(data.shop.products)) {
+            var oldOrder = {};
+            fgShopRows.forEach(function(r, i){ oldOrder[r[0]] = i; });
+            fgShopRows = data.shop.products.slice().sort(function(a, b){
+              var ai = oldOrder[a[0]], bi = oldOrder[b[0]];
+              if (ai === undefined && bi === undefined) return 0;
+              if (ai === undefined) return -1;
+              if (bi === undefined) return 1;
+              return ai - bi;
+            });
+            needRender = true;
+          }
+          if (data.featured && data.featured.ok && Array.isArray(data.featured.items)) {
+            ITEMS = data.featured.items;
+            if (ITEMS.some(function(it){ return Number(it.sort) > 0; })) {
+              ITEMS = ITEMS.slice().sort(function(a, b){
+                return (Number(a.sort) || 99999) - (Number(b.sort) || 99999);
+              });
+            }
+            GALLERY = data.featured.gallery || {};
+            needRender = true;
+          }
+          if (data.user || data.shop) {
+            SHOP_PRODUCTS = fgUserRows.concat(fgShopRows);
+            if (SHOP_PRODUCTS.some(function(r){ return Number(r[10]) > 0; })) {
+              SHOP_PRODUCTS.sort(function(a, b){
+                return (Number(a[10]) || 99999) - (Number(b[10]) || 99999);
+              });
+            }
+          }
+          if (needRender) fgRenderKeepPlace();
+        }).catch(function(){ fgFreshBusy = false; });
+      }
+      setInterval(fgFresh, 30000);
+      document.addEventListener("visibilitychange", function(){
+        if (!document.hidden) fgFresh();
+      });
+      window.addEventListener("pageshow", function(){ fgFresh(); });
+      window.addEventListener("focus", function(){ fgFresh(); });
 
       var toastTimer = null;
       function toast(msg){
