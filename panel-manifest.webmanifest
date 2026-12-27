@@ -1,0 +1,32 @@
+{
+  "name": "Fashion Panel",
+  "short_name": "Fashion Panel",
+  "description": "Fashion Goals seller panel \u2014 orders, photos, products and shop control.",
+  "id": "/panel.html",
+  "start_url": "/panel.html",
+  "scope": "/panel.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f3f6",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "/api/photo?panelicon=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/photo?panelicon=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/photo?panelicon=mask",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

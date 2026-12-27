@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Seller Panel — Fashion Goals</title>
+<!-- installable app (PWA): panel alag app ki tarah install hota hai,
+     kaala FG logo, home screen par alag nishaan -->
+<link rel="manifest" href="panel-manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fashion Panel">
+<link rel="apple-touch-icon" href="/api/photo?panelicon=192">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f3f6; color: #17202b; }
@@ -224,6 +233,21 @@
 #tab-shop .prod .moveBtns button { padding: 7px 11px; font-size: 13px; }
 #tab-shop button.outOn { background: #171717; box-shadow: none; }
 #tab-add select { width: 100%; padding: 13px 12px; border-radius: 10px; border: 1.5px solid #d5dbe4; background: #fff; color: #17202b; font-size: 16px; font-family: inherit; }
+
+  /* install app bar */
+  .installBar { max-width: 760px; margin: 0 auto; padding: 0 12px 12px; }
+  .installCard { display: flex; align-items: center; gap: 12px; background: #111; color: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 10px 26px rgba(15,23,42,.22); }
+  .installLogo { width: 44px; height: 44px; border-radius: 12px; background: #fff; color: #111; display: flex; align-items: center; justify-content: center; font-family: Georgia, "Times New Roman", serif; font-weight: 900; font-size: 19px; flex: none; }
+  .installTxt { flex: 1; min-width: 0; }
+  .installTxt b { display: block; font-size: 15.5px; letter-spacing: -.01em; }
+  .installTxt span { display: block; font-size: 12.5px; color: #b9c0cb; margin-top: 1px; }
+  .installBtn { flex: none; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 11px 20px; font-size: 14.5px; font-weight: 850; cursor: pointer; font-family: inherit; }
+  .installBtn:active { transform: scale(.97); }
+  #fgInstallSheet .sheet { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); background: #fff; border-radius: 28px; padding: 14px 20px 20px; max-width: 736px; margin: 0 auto; box-shadow: 0 24px 60px rgba(15,23,42,.28), 0 4px 16px rgba(15,23,42,.14); animation: fgSheetUp .24s cubic-bezier(.22,1,.36,1); }
+  #fgInstallSheet .sheet h3 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; color: #111827; }
+  #fgInstallSheet .sheet p { color: #667085; font-size: 15px; line-height: 1.55; margin: 0 0 6px; }
+  #fgInstallSheet .sheet ol { color: #344054; font-size: 15px; line-height: 1.7; margin: 0 0 20px; padding-left: 20px; }
+  #fgInstallSheet .sheet .keep { width: 100%; min-height: 54px; background: #111; color: #fff; border: 0; border-radius: 16px; padding: 14px 18px; font-size: 15.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
 </style>
 </head>
 <body>
@@ -235,6 +259,13 @@
     <button class="tabBtn" data-tab="add">Add Product</button>
     <button class="tabBtn" data-tab="shop">Shop</button>
    </div>
+  </div>
+  <div class="installBar" id="fgInstallBar" style="display:none">
+    <div class="installCard">
+      <div class="installLogo">FG</div>
+      <div class="installTxt"><b>Fashion Panel</b><span>Install as an app</span></div>
+      <button class="installBtn" id="fgInstallBtn" type="button">Install</button>
+    </div>
   </div>
 </div>
 <div class="wrap">
@@ -2646,6 +2677,101 @@
 </script>
 <script>
 if (window.__fgCode) { window.__fgOpenPanel(); }
+</script>
+
+<div class="sheetBack" id="fgInstallSheet" style="display:none">
+  <div class="sheet">
+    <h3>Install Fashion Panel</h3>
+    <p>Add this panel to your home screen like an app:</p>
+    <ol id="fgInstallSteps">
+      <li>Tap the <b>three dots (⋮)</b> at the top of Chrome</li>
+      <li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>
+      <li>Tap <b>Install</b> or <b>Add</b></li>
+    </ol>
+    <button class="keep" id="fgInstallOk" type="button">Got it</button>
+  </div>
+</div>
+
+<script>
+/* ===== Panel install (2026-12-27) =====
+   Panel alag app ki tarah install hota hai (panel-manifest +
+   kaala FG logo). Install button tabhi dikhta hai jab panel
+   browser me khula ho; app ki tarah khulne ya install ho jane
+   par button gayab. Tap par Chrome ka apna install dabba
+   khulta hai, na mile to chhoti guide sheet. */
+(function () {
+  var bar = document.getElementById("fgInstallBar");
+  var btn = document.getElementById("fgInstallBtn");
+  var sheet = document.getElementById("fgInstallSheet");
+  if (!bar || !btn) return;
+  var deferred = null;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    } catch (e) {}
+    return !!(window.navigator && window.navigator.standalone);
+  }
+  function isIOS() {
+    var ua = (window.navigator && navigator.userAgent) || "";
+    return /iPhone|iPad|iPod/i.test(ua) ||
+      (/Macintosh/i.test(ua) && "ontouchend" in document);
+  }
+  function render() {
+    bar.style.display = (!isStandalone() && read("fgPanelInstallDone") !== "1") ? "" : "none";
+  }
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferred = e;
+    render();
+  });
+  window.addEventListener("appinstalled", function () {
+    store("fgPanelInstallDone", "1");
+    deferred = null;
+    render();
+  });
+  function openSheet() {
+    if (!sheet) return;
+    if (isIOS()) {
+      var steps = document.getElementById("fgInstallSteps");
+      if (steps) steps.innerHTML =
+        "<li>Tap the <b>Share</b> button in Safari</li>" +
+        "<li>Tap <b>Add to Home Screen</b></li>" +
+        "<li>Tap <b>Add</b></li>";
+    }
+    sheet.style.display = "";
+  }
+  function closeSheet() { if (sheet) sheet.style.display = "none"; }
+  btn.addEventListener("click", function () {
+    if (deferred) {
+      var p = deferred;
+      deferred = null;
+      p.prompt();
+      if (p.userChoice && p.userChoice.then) {
+        p.userChoice.then(function (choice) {
+          if (choice && choice.outcome === "accepted") {
+            store("fgPanelInstallDone", "1");
+            render();
+          }
+        }).catch(function () {});
+      }
+    } else {
+      openSheet();
+    }
+  });
+  var ok = document.getElementById("fgInstallOk");
+  if (ok) ok.addEventListener("click", closeSheet);
+  if (sheet) sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
+  render();
+  /* service worker: wahi jo fashion website par hai (network-first),
+     Chrome tabhi "Install app" deta hai */
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
 </script>
 </body>
 </html>
