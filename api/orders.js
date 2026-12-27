@@ -170,32 +170,36 @@ async function addOrderPhotos(connString, rows) {
     catch (e) { return []; }
   }
   // Shiva ke apne product pehle, taaki naam milan me wahi jeete.
-  let urows = await inQuery(
-    "SELECT id, name, photo, thumbnail FROM user_products WHERE id IN (?)", userIds);
-  if (!urows.length && userIds.length) {
-    urows = await inQuery(
-      "SELECT id, name, photo, '' AS thumbnail FROM user_products WHERE id IN (?)", userIds);
+  // Saari photo jaanch saath-saath (2026-12-27): ek-ek karke
+  // karne se 5 second wala order check dheere hota tha aur
+  // status dabane wali request ke saath takrata tha.
+  async function userQuery(where, vals) {
+    let rows = await inQuery(
+      "SELECT id, name, photo, thumbnail FROM user_products WHERE " + where, vals);
+    if (!rows.length && vals.length) {
+      rows = await inQuery(
+        "SELECT id, name, photo, '' AS thumbnail FROM user_products WHERE " + where, vals);
+    }
+    return rows;
   }
+  const [urows, unames, frows, fnames, srows, snames] = await Promise.all([
+    userQuery("id IN (?)", userIds),
+    userQuery("lower(name) IN (?)", names),
+    inQuery("SELECT item_id, title, img_key FROM featured_items WHERE item_id IN (?)", featIds),
+    inQuery("SELECT item_id, title, img_key FROM featured_items WHERE lower(title) IN (?)", names),
+    inQuery("SELECT pid, name, img FROM shop_products WHERE pid IN (?)", shopPids),
+    inQuery("SELECT pid, name, img FROM shop_products WHERE lower(name) IN (?)", names),
+  ]);
   urows.forEach(function (p) { byId["u-" + p.id] = mediaPoster(p.photo, p.thumbnail); });
-  let unames = await inQuery(
-    "SELECT id, name, photo, thumbnail FROM user_products WHERE lower(name) IN (?)", names);
-  if (!unames.length && names.length) {
-    unames = await inQuery(
-      "SELECT id, name, photo, '' AS thumbnail FROM user_products WHERE lower(name) IN (?)", names);
-  }
   unames.forEach(function (p) {
     const k = String(p.name || "").toLowerCase();
     if (k && !byName[k]) byName[k] = mediaPoster(p.photo, p.thumbnail);
   });
-  const frows = await inQuery(
-    "SELECT item_id, title, img_key FROM featured_items WHERE item_id IN (?)", featIds);
   frows.forEach(function (p) {
     byId[p.item_id] = mediaPoster(
       /^https?:\/\//.test(p.img_key || "") ? p.img_key
         : "/api/photo?feat=" + encodeURIComponent(p.img_key || ""));
   });
-  const fnames = await inQuery(
-    "SELECT item_id, title, img_key FROM featured_items WHERE lower(title) IN (?)", names);
   fnames.forEach(function (p) {
     const k = String(p.title || "").toLowerCase();
     if (k && !byName[k]) {
@@ -204,11 +208,7 @@ async function addOrderPhotos(connString, rows) {
           : "/api/photo?feat=" + encodeURIComponent(p.img_key || ""));
     }
   });
-  const srows = await inQuery(
-    "SELECT pid, name, img FROM shop_products WHERE pid IN (?)", shopPids);
   srows.forEach(function (p) { byId["h-" + p.pid] = mediaPoster(p.img); });
-  const snames = await inQuery(
-    "SELECT pid, name, img FROM shop_products WHERE lower(name) IN (?)", names);
   snames.forEach(function (p) {
     const k = String(p.name || "").toLowerCase();
     if (k && !byName[k]) byName[k] = mediaPoster(p.img);
@@ -369,6 +369,54 @@ function reviewProblem(name, stars, text) {
   return "";
 }
 
+// Table/index ki jaanch har request par mat karo (Shiva,
+// 2026-12-27): pehle har status dabane par 10 database round-trip
+// sirf "table hai ya nahi" me lagte the, isliye dusre phone par
+// Delivered dabane par bahut late lagta tha. Ab garam server par
+// ye jaanch ek hi baar hoti hai; fail ho to agle request par
+// dobara koshish hoti hai.
+let ordersSchemaReady = null;
+function ensureOrdersSchema(connString) {
+  if (!ordersSchemaReady) {
+    ordersSchemaReady = (async () => {
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, order_id TEXT NOT NULL, product TEXT NOT NULL, price INT NOT NULL DEFAULT 0, size TEXT NOT NULL DEFAULT '', colour TEXT NOT NULL DEFAULT '', customer_name TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', pincode TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', payment TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+      []
+    );
+
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS ip_hash TEXT", []);
+    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS items_json TEXT NOT NULL DEFAULT ''", []);
+    // Ek payment ID ek hi order par. Purane duplicate order_id
+    // hone par order_id wala index nahi banega — tab bhi neeche
+    // code pehle jaanch karke dobara order rokta hai.
+    try {
+      await neonQuery(connString, "CREATE UNIQUE INDEX IF NOT EXISTS orders_payment_uidx ON orders (razorpay_payment_id) WHERE razorpay_payment_id IS NOT NULL AND razorpay_payment_id <> ''", []);
+    } catch (e) { /* index na bane to bhi code wali jaanch hai */ }
+    try {
+      await neonQuery(connString, "CREATE UNIQUE INDEX IF NOT EXISTS orders_order_id_uidx ON orders (order_id)", []);
+    } catch (e) { /* purane duplicate hain; code wali jaanch hai */ }
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS product_reviews (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', stars INT NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+      []
+    );
+    // Like (Shiva, 2026-12-27): ek phone (voter id) se ek hi
+    // like per product — unique bandish server par hai.
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS product_likes (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, voter TEXT NOT NULL, ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (product_id, voter))",
+      []
+    );
+
+    })().catch((e) => { ordersSchemaReady = null; throw e; });
+  }
+  return ordersSchemaReady;
+}
+
 module.exports = async (req, res) => {
   // CORS: Free AI Chat ka alag app (dusra origin) admin-login yahin
   // se karta hai. Token header/body me jata hai, cookie nahi.
@@ -406,38 +454,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    await neonQuery(
-      connString,
-      "CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, order_id TEXT NOT NULL, product TEXT NOT NULL, price INT NOT NULL DEFAULT 0, size TEXT NOT NULL DEFAULT '', colour TEXT NOT NULL DEFAULT '', customer_name TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', pincode TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', payment TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
-      []
-    );
-
-    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ", []);
-    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT", []);
-    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT", []);
-    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS ip_hash TEXT", []);
-    await neonQuery(connString, "ALTER TABLE orders ADD COLUMN IF NOT EXISTS items_json TEXT NOT NULL DEFAULT ''", []);
-    // Ek payment ID ek hi order par. Purane duplicate order_id
-    // hone par order_id wala index nahi banega — tab bhi neeche
-    // code pehle jaanch karke dobara order rokta hai.
-    try {
-      await neonQuery(connString, "CREATE UNIQUE INDEX IF NOT EXISTS orders_payment_uidx ON orders (razorpay_payment_id) WHERE razorpay_payment_id IS NOT NULL AND razorpay_payment_id <> ''", []);
-    } catch (e) { /* index na bane to bhi code wali jaanch hai */ }
-    try {
-      await neonQuery(connString, "CREATE UNIQUE INDEX IF NOT EXISTS orders_order_id_uidx ON orders (order_id)", []);
-    } catch (e) { /* purane duplicate hain; code wali jaanch hai */ }
-    await neonQuery(
-      connString,
-      "CREATE TABLE IF NOT EXISTS product_reviews (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', stars INT NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
-      []
-    );
-    // Like (Shiva, 2026-12-27): ek phone (voter id) se ek hi
-    // like per product — unique bandish server par hai.
-    await neonQuery(
-      connString,
-      "CREATE TABLE IF NOT EXISTS product_likes (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, voter TEXT NOT NULL, ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (product_id, voter))",
-      []
-    );
+    await ensureOrdersSchema(connString);
 
     // ---- Naye order ki khabar (public, sirf ginti) ----
     // Naam/mobile/address/order id kabhi nahi jata. Muse ki

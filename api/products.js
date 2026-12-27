@@ -637,6 +637,7 @@ async function insertShopProducts(connString, list) {
 // yahi purani products API hai. Film ke naam seo-data.json me hain
 // (search index wale hi 2,847 naam), dukaan ki cheez DB se aati hai.
 let TABLES_READY = false;
+let tablesPromise = null;
 let SEO_MOVIES = [];
 try { SEO_MOVIES = (require("./seo-data.json") || {}).movies || []; } catch (e) { SEO_MOVIES = []; }
 const SEO_MOVIE_MAP = {};
@@ -793,6 +794,10 @@ module.exports = async (req, res) => {
 
   try {
     if (!TABLES_READY) {
+    if (tablesPromise) {
+      await tablesPromise;
+    } else {
+    tablesPromise = (async () => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS user_products (id SERIAL PRIMARY KEY, name TEXT NOT NULL, price INT NOT NULL, photo TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
@@ -933,6 +938,10 @@ module.exports = async (req, res) => {
         "INSERT INTO shop_seed_log (seed) VALUES ('panel-shop-v1') ON CONFLICT (seed) DO NOTHING", []);
     }
     TABLES_READY = true;
+    })();
+    try { await tablesPromise; }
+    catch (e) { tablesPromise = null; throw e; }
+    }
     }
 
     // ---- Language songs: list (public, paginated) ----

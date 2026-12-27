@@ -837,8 +837,15 @@
     return !!(a && listEl.contains(a) && a.tagName === "BUTTON");
   }
 
+  var ordersLoading = false;
   async function loadOrders(silent) {
+    if (ordersLoading) return;
     if (silent && userBusy()) return;
+    ordersLoading = true;
+    try { return await loadOrdersNow(silent); }
+    finally { ordersLoading = false; }
+  }
+  async function loadOrdersNow(silent) {
     if (!silent && !allOrders.length) listEl.innerHTML = '<div class="empty">Loading orders…</div>';
     var r;
     try {
@@ -992,41 +999,71 @@
     });
   }
 
+  var pendingStatus = {};
+  function ordersSig() {
+    return JSON.stringify(allOrders.map(function (o) { return [o.id, o.status, o.price, o.photo || ""]; }));
+  }
+  function showSavedNote(id) {
+    var freshCard = listEl.querySelector('.order[data-id="' + id + '"]');
+    if (freshCard) {
+      var note = freshCard.querySelector(".savedNote");
+      if (note) {
+        note.style.display = "block";
+        setTimeout(function () { note.style.display = "none"; }, 3000);
+      }
+    }
+  }
   async function updateStatus(id, st, card, btn) {
     var order = allOrders.filter(function (o) { return String(o.id) === String(id); })[0];
-    if (order && order.status === st) return;
+    if (!order || order.status === st) return;
+    // Turant badlo (Shiva, 2026-12-27): net dheere ho to server ke
+    // jawab tak button "Saving…" par atka rehta tha aur bahut late
+    // lagta tha, kabhi apne phone par bhi. Ab dabate hi naya status
+    // aur "✓ Status saved" dikhta hai.
+    // Jaldi-jaldi badalna (Packed -> Shipped -> Delivered -> wapas
+    // Shipped) bhi atakta tha: pehla save chalte samay dusra tap
+    // ruk jata tha. Ab aakhri tap yaad rehta hai aur pehla save
+    // hote hi wahi server par jata hai — aakhri status hi lagega.
+    var pend = pendingStatus[id];
+    var oldStatus = order.status;
+    order.status = st;
+    lastSig = ordersSig();
+    render();
+    showSavedNote(id);
+    showMsg("✓ Status saved — " + LABEL[st]);
+    if (pend) { pend.queued = st; return; }
+    pend = pendingStatus[id] = { sending: st, queued: null, saved: oldStatus };
     busy = true;
-    card.querySelectorAll(".stBtn").forEach(function (b) { b.disabled = true; });
-    var oldText = btn.textContent;
-    btn.textContent = "Saving…";
-    try {
-      var r = await fetch(API + "?action=status", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, id: Number(id), status: st })
-      });
-      var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) {
-        if (order) order.status = st;
-        lastSig = "";
+    while (true) {
+      var sending = pend.sending;
+      try {
+        var r = await fetch(API + "?action=status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code, id: Number(id), status: sending })
+        });
+        var d = null; try { d = await r.json(); } catch (e) {}
+        if (!(r.ok && d && d.ok)) throw new Error("status_failed");
+        pend.saved = sending;
+        lastSig = ordersSig();
+      } catch (e) {
+        // Server mana kare ya net na ho: aakhri save hue status par
+        // wapas, galti saaf dikhe. Beech ke tap bhi nahi lagenge.
+        order.status = pend.saved;
+        lastSig = ordersSig();
         render();
-        var freshCard = listEl.querySelector('.order[data-id="' + id + '"]');
-        if (freshCard) {
-          var note = freshCard.querySelector(".savedNote");
-          note.style.display = "block";
-          setTimeout(function () { note.style.display = "none"; }, 3000);
-        }
-        showMsg("✓ Status saved — " + LABEL[st]);
-        loadOrders(true);
-      } else {
-        btn.textContent = oldText;
         showMsg("Status not changed. Try again.", true);
+        break;
       }
-    } catch (e) {
-      btn.textContent = oldText;
-      showMsg("No connection. Try again.", true);
+      if (pend.queued && pend.queued !== pend.saved) {
+        pend.sending = pend.queued;
+        pend.queued = null;
+        continue;
+      }
+      break;
     }
-    busy = false;
+    delete pendingStatus[id];
+    busy = Object.keys(pendingStatus).length > 0;
   }
 
   async function deleteOrder(id) {
@@ -1035,6 +1072,11 @@
     var yesBtn = document.getElementById("ord-deleteYes");
     yesBtn.disabled = true;
     yesBtn.textContent = "Deleting…";
+    var removed = allOrders.filter(function (o) { return String(o.id) === String(id); })[0];
+    allOrders = allOrders.filter(function (o) { return String(o.id) !== String(id); });
+    lastSig = ordersSig();
+    render();
+    showMsg("Order deleted.");
     try {
       var r = await fetch(API + "?action=delete", {
         method: "POST",
@@ -1042,14 +1084,14 @@
         body: JSON.stringify({ code: code, id: Number(id) })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) {
-        allOrders = allOrders.filter(function (o) { return String(o.id) !== String(id); });
-        lastSig = "";
-        render();
-        showMsg("Order deleted.");
-        loadOrders(true);
-      } else showMsg("Not deleted. Try again.", true);
-    } catch (e) { showMsg("No connection. Try again.", true); }
+      if (!(r.ok && d && d.ok)) throw new Error("delete_failed");
+      lastSig = ordersSig();
+    } catch (e) {
+      if (removed) allOrders.unshift(removed);
+      lastSig = ordersSig();
+      render();
+      showMsg("Not deleted. Try again.", true);
+    }
     yesBtn.disabled = false;
     yesBtn.textContent = "Yes, delete order";
     busy = false;
@@ -1433,13 +1475,19 @@
       uploadedExtras = [];
       var failedExtras = 0;
       var seenData = [mediaKey(picked)];
+      var extraQueue = [];
       for (var i = 0; i < extras.length; i++) {
         if (!extras[i] || seenData.indexOf(mediaKey(extras[i])) !== -1) continue;
         seenData.push(mediaKey(extras[i]));
-        var r2 = await uploadOne(extras[i]);
+        extraQueue.push(extras[i]);
+      }
+      // Saari chhoti photo saath-saath upload (2026-12-27):
+      // ek-ek karke karne se dusre phone par bahut late lagta tha.
+      var extraResults = await Promise.all(extraQueue.map(function (ex) { return uploadOne(ex); }));
+      extraResults.forEach(function (r2) {
         if (r2.ok && r2.url) uploadedExtras.push(r2.url);
         else failedExtras++;
-      }
+      });
       linkOut.value = main.url;
       savePhotoGroup(linkOut.value, uploadedExtras.slice());
       var totalPhotos = 1 + uploadedExtras.length;
@@ -1486,7 +1534,14 @@
   });
 
   var lastPhotoSig = "";
+  var photosLoading = false;
   async function loadPhotos() {
+    if (photosLoading) return;
+    photosLoading = true;
+    try { return await loadPhotosNow(); }
+    finally { photosLoading = false; }
+  }
+  async function loadPhotosNow() {
     if (!listEl.querySelector(".photo")) listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
@@ -1552,6 +1607,9 @@
   }
 
   async function deletePhoto(id) {
+    var card = listEl.querySelector('.photo[data-id="' + id + '"]');
+    if (card) card.style.display = "none";
+    showMsg("Photo deleted.");
     try {
       var r = await fetch(API + "?action=delete", {
         method: "POST",
@@ -1559,9 +1617,9 @@
         body: JSON.stringify({ code: code, id: Number(id) })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) { showMsg("Photo deleted."); loadPhotos(); }
-      else showMsg("Not deleted. Try again.", true);
-    } catch (e) { showMsg("No connection.", true); }
+      if (r.ok && d && d.ok) { lastPhotoSig = ""; loadPhotos(); }
+      else { if (card) card.style.display = ""; showMsg("Not deleted. Try again.", true); }
+    } catch (e) { if (card) card.style.display = ""; showMsg("No connection.", true); }
   }
 
   function startPhotos() {
@@ -1805,6 +1863,8 @@
       return;
     }
     addBtn.disabled = true;
+    var addBtnOld = addBtn.textContent;
+    addBtn.textContent = "Adding…";
     try {
       // Shiva ne apni thumbnail photo chuni ho to wo pehle
       // Neon par jati hai (photo Neon par hi, niyam), phir
@@ -1824,12 +1884,14 @@
           addErr.textContent = "Wrong code. Enter the code again.";
           window.__fgShowLogin();
           addBtn.disabled = false;
+          addBtn.textContent = addBtnOld;
           return;
         }
         if (!tr.ok || !td || !td.ok || !td.id) {
           addErr.style.display = "block";
           addErr.textContent = "Thumbnail photo could not upload. Try again.";
           addBtn.disabled = false;
+          addBtn.textContent = addBtnOld;
           return;
         }
         thumbnail = location.origin + "/api/photo?id=" + td.id;
@@ -1871,10 +1933,18 @@
       addErr.textContent = "No connection. Try again.";
     }
     addBtn.disabled = false;
+    addBtn.textContent = addBtnOld;
   });
 
   var lastProdSig = "";
+  var addLoading = false;
   async function loadProducts() {
+    if (addLoading) return;
+    addLoading = true;
+    try { return await loadProductsNow(); }
+    finally { addLoading = false; }
+  }
+  async function loadProductsNow() {
     if (!listEl.querySelector(".prod")) listEl.innerHTML = '<div class="empty">Loading…</div>';
     var r;
     try {
@@ -1922,6 +1992,9 @@
   }
 
   async function deleteProduct(id) {
+    var card = listEl.querySelector('.prod[data-id="' + id + '"]');
+    if (card) card.style.display = "none";
+    showMsg("Product deleted.");
     try {
       var r = await fetch(API + "?action=delete", {
         method: "POST",
@@ -1929,9 +2002,9 @@
         body: JSON.stringify({ code: code, id: Number(id) })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) { showMsg("Product deleted."); loadProducts(); }
-      else showMsg("Not deleted. Try again.", true);
-    } catch (e) { showMsg("No connection.", true); }
+      if (r.ok && d && d.ok) { lastProdSig = ""; loadProducts(); }
+      else { if (card) card.style.display = ""; showMsg("Not deleted. Try again.", true); }
+    } catch (e) { if (card) card.style.display = ""; showMsg("No connection.", true); }
   }
 
   function startAdd() {
@@ -2091,13 +2164,19 @@
           no: "Keep category"
         }).then(async function (ok) {
           if (!ok) return;
-          btn.disabled = true;
+          var idx = cats.indexOf(c);
+          if (idx !== -1) cats.splice(idx, 1);
+          renderCats(); fillCatSelects();
+          showMsg("Category deleted.");
           try {
             var r = await post("cat-delete", { id: cid });
-            if (r.ok) { showMsg("Category deleted."); loadShop(); }
-            else showErr("sh-catErr", "Not deleted. Try again.");
-          } catch (e) { showErr("sh-catErr", "No connection. Try again."); }
-          btn.disabled = false;
+            if (r.ok) lastShopSig = "";
+            else throw new Error("delete_failed");
+          } catch (e) {
+            if (idx !== -1 && c) cats.splice(idx, 0, c);
+            renderCats(); fillCatSelects();
+            showErr("sh-catErr", "Not deleted. Try again.");
+          }
         });
       });
     });
@@ -2107,13 +2186,25 @@
     var name = input.value.trim();
     showErr("sh-catErr", "");
     if (!name) { showErr("sh-catErr", "Write the category name first."); return; }
-    this.disabled = true;
+    var cid = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+    var added = null;
+    if (cid && cid !== "all" && !cats.some(function (x) { return x.id === cid; })) {
+      added = { id: cid, name: name };
+      cats.push(added);
+      renderCats(); fillCatSelects();
+    }
+    input.value = "";
+    showMsg("Category added.");
     try {
       var r = await post("cat-add", { name: name });
-      if (r.ok) { input.value = ""; showMsg("Category added."); loadShop(); }
-      else showErr("sh-catErr", "Not added. Try again.");
-    } catch (e) { showErr("sh-catErr", "No connection. Try again."); }
-    this.disabled = false;
+      if (r.ok) lastShopSig = "";
+      else throw new Error("add_failed");
+    } catch (e) {
+      if (added) cats = cats.filter(function (x) { return x !== added; });
+      renderCats(); fillCatSelects();
+      input.value = name;
+      showErr("sh-catErr", "Not added. Try again.");
+    }
   });
 
   /* ----- Menu ----- */
@@ -2146,13 +2237,18 @@
         var label = row.querySelector(".sh-menuName").value.trim();
         showErr("sh-menuErr", "");
         if (!label) { showErr("sh-menuErr", "Write the menu name first."); return; }
-        this.disabled = true;
+        var oldLabel = item ? item.label : "";
+        if (item) item.label = label;
+        showMsg("Menu saved.");
         try {
           var r = await post("menu-update", { id: id, label: label });
-          if (r.ok) { showMsg("Menu saved."); loadShop(); }
-          else showErr("sh-menuErr", "Not saved. Try again.");
-        } catch (e) { showErr("sh-menuErr", "No connection. Try again."); }
-        this.disabled = false;
+          if (r.ok) lastShopSig = "";
+          else throw new Error("save_failed");
+        } catch (e) {
+          if (item) item.label = oldLabel;
+          renderMenu();
+          showErr("sh-menuErr", "Not saved. Try again.");
+        }
       });
       row.querySelector(".sh-menuDel").addEventListener("click", function () {
         var warn = item && MENU_WARN[item.key];
@@ -2163,11 +2259,19 @@
           no: "Keep it"
         }).then(async function (ok) {
           if (!ok) return;
+          var idx = menuItems.indexOf(item);
+          if (idx !== -1) menuItems.splice(idx, 1);
+          renderMenu();
+          showMsg("Menu line deleted.");
           try {
             var r = await post("menu-delete", { id: id });
-            if (r.ok) { showMsg("Menu line deleted."); loadShop(); }
-            else showErr("sh-menuErr", "Not deleted. Try again.");
-          } catch (e) { showErr("sh-menuErr", "No connection. Try again."); }
+            if (r.ok) lastShopSig = "";
+            else throw new Error("delete_failed");
+          } catch (e) {
+            if (idx !== -1 && item) menuItems.splice(idx, 0, item);
+            renderMenu();
+            showErr("sh-menuErr", "Not deleted. Try again.");
+          }
         });
       });
     });
@@ -2177,17 +2281,26 @@
     var url = document.getElementById("sh-menuUrl").value.trim();
     showErr("sh-menuErr", "");
     if (!label || !url) { showErr("sh-menuErr", "Write the menu name and link first."); return; }
-    this.disabled = true;
+    var addedItem = { id: "new-" + Date.now(), key: "", label: label, url: url, kind: "link" };
+    menuItems.push(addedItem);
+    renderMenu();
+    document.getElementById("sh-menuLabel").value = "";
+    document.getElementById("sh-menuUrl").value = "";
+    showMsg("Menu line added.");
     try {
       var r = await post("menu-add", { label: label, url: url });
       if (r.ok) {
-        document.getElementById("sh-menuLabel").value = "";
-        document.getElementById("sh-menuUrl").value = "";
-        showMsg("Menu line added.");
-        loadShop();
-      } else showErr("sh-menuErr", "Not added. Check the link and try again.");
-    } catch (e) { showErr("sh-menuErr", "No connection. Try again."); }
-    this.disabled = false;
+        if (r.d && r.d.id) addedItem.id = r.d.id;
+        lastShopSig = "";
+        renderMenu();
+      } else throw new Error("add_failed");
+    } catch (e) {
+      menuItems = menuItems.filter(function (x) { return x !== addedItem; });
+      renderMenu();
+      document.getElementById("sh-menuLabel").value = label;
+      document.getElementById("sh-menuUrl").value = url;
+      showErr("sh-menuErr", "Not added. Check the link and try again.");
+    }
   });
 
   /* ----- Logo ----- */
@@ -2356,15 +2469,19 @@
           showErr("sh-prodErr", "Write the name and price first.");
           return;
         }
-        this.disabled = true;
-        this.textContent = "Saving…";
+        var oldP = { name: p.name, price: p.price, cat: p.cat, mrp: p.mrp, photo: p.photo, thumbnail: p.thumbnail, newPhoto: p.newPhoto };
+        p.name = name; p.price = price; p.cat = cat; p.mrp = mrp;
+        showMsg("Saved. It will show in the shop.");
         try {
           var r = await post("shop-update", { kind: p.kind, id: p.id, name: name, price: price, cat: cat, mrp: mrp, out: !!p.out, nosize: !!p.nosize, photo: p.newPhoto || "" });
-          if (r.ok) { showMsg("Saved. It will show in the shop."); loadShop(); }
-          else showErr("sh-prodErr", "Not saved. Try again.");
-        } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
-        this.disabled = false;
-        this.textContent = "Save";
+          if (r.ok) { p.newPhoto = ""; lastShopSig = ""; }
+          else throw new Error("save_failed");
+        } catch (e) {
+          p.name = oldP.name; p.price = oldP.price; p.cat = oldP.cat; p.mrp = oldP.mrp;
+          p.photo = oldP.photo; p.thumbnail = oldP.thumbnail; p.newPhoto = oldP.newPhoto;
+          renderProducts();
+          showErr("sh-prodErr", "Not saved. Try again.");
+        }
       });
       row.querySelector(".sh-out").addEventListener("click", function () {
         p.out = !p.out;
@@ -2422,11 +2539,19 @@
           no: "Keep product"
         }).then(async function (ok) {
           if (!ok) return;
+          var idx = products.indexOf(p);
+          if (idx !== -1) products.splice(idx, 1);
+          renderProducts(); renderCats();
+          showMsg("Product deleted.");
           try {
             var r = await post("shop-delete", { kind: p.kind, id: p.id });
-            if (r.ok) { showMsg("Product deleted."); loadShop(); }
-            else showErr("sh-prodErr", "Not deleted. Try again.");
-          } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
+            if (r.ok) lastShopSig = "";
+            else throw new Error("delete_failed");
+          } catch (e) {
+            if (idx !== -1) products.splice(idx, 0, p);
+            renderProducts(); renderCats();
+            showErr("sh-prodErr", "Not deleted. Try again.");
+          }
         });
       });
     });
@@ -2441,11 +2566,19 @@
       no: "Keep"
     }).then(async function (ok) {
       if (!ok) return;
+      var oldProducts = products.slice();
+      products = products.filter(function (x) { return x.kind !== "shop"; });
+      renderProducts(); renderCats();
+      showMsg("All hoodies deleted.");
       try {
         var r = await post("shop-delete-all", {});
-        if (r.ok) { showMsg("All hoodies deleted."); loadShop(); }
-        else showErr("sh-prodErr", "Not deleted. Try again.");
-      } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
+        if (r.ok) lastShopSig = "";
+        else throw new Error("delete_failed");
+      } catch (e) {
+        products = oldProducts;
+        renderProducts(); renderCats();
+        showErr("sh-prodErr", "Not deleted. Try again.");
+      }
     });
   });
   document.getElementById("sh-search").addEventListener("input", renderProducts);
@@ -2460,7 +2593,14 @@
     }
   });
   var lastShopSig = "";
+  var shopLoading = false;
   async function loadShop() {
+    if (shopLoading) return;
+    shopLoading = true;
+    try { return await loadShopNow(); }
+    finally { shopLoading = false; }
+  }
+  async function loadShopNow() {
     try {
       var res = await Promise.all([
         getJson(API + "?action=categories"),
@@ -2548,13 +2688,13 @@
   }
   async function setSetting(body, errId, okId, okText) {
     showErr(errId, "");
+    showOk(okId, okText);
     try {
       var r = await post("settings-set", body);
-      if (r.ok) showOk(okId, okText);
-      else showErr(errId, "Not saved. Try again.");
-      return r.ok;
+      if (!r.ok) throw new Error("save_failed");
+      return true;
     } catch (e) {
-      showErr(errId, "No connection. Try again.");
+      showErr(errId, "Not saved. Try again.");
       return false;
     }
   }
@@ -2580,8 +2720,11 @@
       no: "Keep as it is"
     }).then(async function (ok) {
       if (!ok) return;
-      if (await setSetting({ shopOpen: next }, "sh-setErr", "sh-setOk", next ? "Shop is open now." : "Shop is closed now.")) {
-        shopOpen = next;
+      var oldOpen = shopOpen;
+      shopOpen = next;
+      renderOpen();
+      if (!await setSetting({ shopOpen: next }, "sh-setErr", "sh-setOk", next ? "Shop is open now." : "Shop is closed now.")) {
+        shopOpen = oldOpen;
         renderOpen();
       }
     });
@@ -2633,7 +2776,9 @@
       no: "Keep banner"
     }).then(async function (ok) {
       if (!ok) return;
-      if (await setSetting({ banner: "" }, "sh-bannerErr", "sh-bannerOk", "Banner removed.")) renderBanner("");
+      var oldSrc = document.getElementById("sh-bannerPrev").src || "";
+      renderBanner("");
+      if (!await setSetting({ banner: "" }, "sh-bannerErr", "sh-bannerOk", "Banner removed.")) renderBanner(oldSrc);
     });
   });
 
@@ -2653,18 +2798,30 @@
     });
   });
   document.getElementById("sh-scRemoveBtn").addEventListener("click", async function () {
-    if (await setSetting({ sizeChart: "" }, "sh-scErr", "sh-scOk", "Size chart photo removed.")) renderSizeChart("");
+    var oldSrc = document.getElementById("sh-scPrev").src || "";
+    renderSizeChart("");
+    if (!await setSetting({ sizeChart: "" }, "sh-scErr", "sh-scOk", "Size chart photo removed.")) renderSizeChart(oldSrc);
   });
   document.getElementById("sh-scTextBtn").addEventListener("click", function () {
     setSetting({ sizeChartText: document.getElementById("sh-scText").value.trim() },
       "sh-scErr", "sh-scOk", "Sizes saved.");
   });
 
-  async function loadCoupons() {
+  var couponsLoading = false, lastCouponSig = "";
+  async function loadCoupons(force) {
+    if (couponsLoading) return;
+    couponsLoading = true;
+    try { return await loadCouponsNow(force); }
+    finally { couponsLoading = false; }
+  }
+  async function loadCouponsNow(force) {
     var el = document.getElementById("sh-couponList");
     try {
       var r = await post("coupon-list", {});
       var list = r.ok && r.d ? (r.d.coupons || []) : [];
+      var sig = JSON.stringify(list);
+      if (!force && sig === lastCouponSig && el.querySelector(".line, .empty")) return;
+      lastCouponSig = sig;
       if (!list.length) { el.innerHTML = '<div class="empty">No coupon codes yet.</div>'; return; }
       el.innerHTML = list.map(function (c) {
         return '<div class="line" data-coupon="' + esc(c.code) + '">' +
@@ -2682,9 +2839,16 @@
             no: "Keep coupon"
           }).then(async function (ok) {
             if (!ok) return;
-            var r2 = await post("coupon-delete", { code: ccode });
-            if (r2.ok) loadCoupons();
-            else showErr("sh-couponErr", "Not deleted. Try again.");
+            var row = btn.closest("[data-coupon]");
+            if (row) row.style.display = "none";
+            try {
+              var r2 = await post("coupon-delete", { code: ccode });
+              if (r2.ok) { lastCouponSig = ""; loadCoupons(true); }
+              else throw new Error("delete_failed");
+            } catch (e) {
+              if (row) row.style.display = "";
+              showErr("sh-couponErr", "Not deleted. Try again.");
+            }
           });
         });
       });
@@ -2703,23 +2867,34 @@
       showErr("sh-couponErr", "Percent discount cannot be more than 100.");
       return;
     }
-    this.disabled = true;
+    document.getElementById("sh-couponCode").value = "";
+    document.getElementById("sh-couponValue").value = "";
     try {
       var r = await post("coupon-add", { code: ccode, kind: kind, value: value });
-      if (r.ok) {
-        document.getElementById("sh-couponCode").value = "";
-        document.getElementById("sh-couponValue").value = "";
-        loadCoupons();
-      } else showErr("sh-couponErr", "Not added. Try again.");
-    } catch (e) { showErr("sh-couponErr", "No connection. Try again."); }
-    this.disabled = false;
+      if (r.ok) { lastCouponSig = ""; loadCoupons(true); }
+      else throw new Error("add_failed");
+    } catch (e) {
+      document.getElementById("sh-couponCode").value = ccode;
+      document.getElementById("sh-couponValue").value = value;
+      showErr("sh-couponErr", "Not added. Try again.");
+    }
   });
 
-  async function loadReviews() {
+  var reviewsLoading = false, lastReviewSig = "";
+  async function loadReviews(force) {
+    if (reviewsLoading) return;
+    reviewsLoading = true;
+    try { return await loadReviewsNow(force); }
+    finally { reviewsLoading = false; }
+  }
+  async function loadReviewsNow(force) {
     var el = document.getElementById("sh-reviewList");
     try {
       var r = await post("review-list", {});
       var list = r.ok && r.d ? (r.d.reviews || []) : [];
+      var sig = JSON.stringify(list.map(function (x) { return x.id; }));
+      if (!force && sig === lastReviewSig && el.querySelector(".line, .empty")) return;
+      lastReviewSig = sig;
       if (!list.length) { el.innerHTML = '<div class="empty">No reviews yet.</div>'; return; }
       el.innerHTML = list.map(function (rv) {
         var stars = "";
@@ -2739,9 +2914,16 @@
             no: "Keep review"
           }).then(async function (ok) {
             if (!ok) return;
-            var r2 = await post("review-delete", { id: id });
-            if (r2.ok) loadReviews();
-            else showErr("sh-reviewErr", "Not deleted. Try again.");
+            var row = btn.closest("[data-review]");
+            if (row) row.style.display = "none";
+            try {
+              var r2 = await post("review-delete", { id: id });
+              if (r2.ok) { lastReviewSig = ""; loadReviews(true); }
+              else throw new Error("delete_failed");
+            } catch (e) {
+              if (row) row.style.display = "";
+              showErr("sh-reviewErr", "Not deleted. Try again.");
+            }
           });
         });
       });

@@ -71,6 +71,21 @@ function sniffPhotoMime(b64) {
   return "";
 }
 
+// Table jaanch garam server par ek hi baar (2026-12-27):
+// har photo list/upload/delete par dobara karne se panel dheere
+// lagta tha.
+let photosSchemaReady = null;
+function ensurePhotosSchema(connString) {
+  if (!photosSchemaReady) {
+    photosSchemaReady = neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS photos (id SERIAL PRIMARY KEY, data TEXT NOT NULL, mime TEXT NOT NULL DEFAULT 'image/jpeg', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+      []
+    ).catch((e) => { photosSchemaReady = null; throw e; });
+  }
+  return photosSchemaReady;
+}
+
 module.exports = async (req, res) => {
   // CORS: the standalone Free AI Chat app (own Vercel project / origin) calls
   // this endpoint cross-origin. No cookies/credentials are used (the admin
@@ -93,11 +108,7 @@ module.exports = async (req, res) => {
   } catch (e) { /* keep defaults */ }
 
   try {
-    await neonQuery(
-      connString,
-      "CREATE TABLE IF NOT EXISTS photos (id SERIAL PRIMARY KEY, data TEXT NOT NULL, mime TEXT NOT NULL DEFAULT 'image/jpeg', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
-      []
-    );
+    await ensurePhotosSchema(connString);
 
     // ---- Upload a photo (admin only) ----
     if (req.method === "POST" && action === "") {
