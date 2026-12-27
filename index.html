@@ -1037,8 +1037,14 @@
       .m-lc button:active svg{transform:scale(.92)}
       .m-like.on svg path{fill:url(#fgLcGrad)}
       .modal .m-rating{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-      .modal .m-stars{font-size:19px;letter-spacing:2px;line-height:1;color:#d8d2c4}
-      .modal .m-stars .on{color:#f5a623;text-shadow:0 1px 2px rgba(245,166,35,.45)}
+      /* Star sunehre chamkeele, laal nahi (Shiva, 2026-12-27):
+         gehri sunehri chamak Buy Now jaisi, magar sunehre rang me */
+      .modal .m-stars{font-size:22px;letter-spacing:3px;line-height:1;color:#e6ddc8}
+      .modal .m-stars .on,.modal .m-review .r-stars .on,.modal .m-pickstars button.on{
+        background:linear-gradient(180deg,#fff7cc 0%,#ffe066 28%,#ffb703 58%,#f08c00 82%,#c46a00 100%);
+        -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+        filter:drop-shadow(0 2px 3px rgba(217,119,6,.45)) drop-shadow(0 0 6px rgba(255,183,3,.35));
+      }
       .modal .m-rcount{font-size:14px;font-weight:700}
       .modal .m-ravg{font-size:14px;font-weight:600;color:var(--ink-soft)}
       .modal .m-rnone{font-size:14px;color:var(--ink-soft);margin:0;line-height:1.5}
@@ -1050,7 +1056,6 @@
       .modal .m-review .r-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
       .modal .m-review .r-name{font-weight:800;font-size:14.5px}
       .modal .m-review .r-stars{font-size:13px;letter-spacing:1px;color:#d8d2c4}
-      .modal .m-review .r-stars .on{color:#e9a13b}
       .modal .m-review .r-date{margin-left:auto;font-size:12px;color:var(--ink-soft)}
       .modal .m-review .r-text{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--ink)}
       .modal .m-rform{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
@@ -1075,7 +1080,6 @@
         border:0;background:none;padding:4px 2px;font-size:27px;line-height:1;cursor:pointer;
         color:#d8d2c4;-webkit-tap-highlight-color:transparent;
       }
-      .modal .m-pickstars button.on{color:#e9a13b}
       .modal .m-rhint{color:#c81e1e;font-size:13.5px;font-weight:700;margin:0;line-height:1.45}
       .modal .m-rhint[hidden]{display:none}
       .modal .m-rsubmit{
