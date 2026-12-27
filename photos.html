@@ -47,7 +47,7 @@
 </head>
 <body>
 <div class="topbar"><div class="topbar-in">
-    <a class="back" href="/" aria-label="Back to Shop">←</a>
+    <a class="back" href="/" aria-label="Back" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; } return false;">←</a>
     <h1>My Photos</h1>
   </div></div>
 <div class="wrap">
