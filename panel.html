@@ -627,7 +627,7 @@
   document.addEventListener("visibilitychange", fgPanelFresh);
   window.addEventListener("pageshow", fgPanelFresh);
   window.addEventListener("focus", fgPanelFresh);
-  setInterval(fgPanelFresh, 15000);
+  setInterval(fgPanelFresh, 5000);
   tabsEl.querySelectorAll(".tabBtn").forEach(function (b) {
     b.addEventListener("click", function () { window.__fgTab(b.getAttribute("data-tab")); });
   });
@@ -1054,7 +1054,7 @@
     stopPoll();
     pollTimer = setInterval(function () {
       if (!document.hidden && document.getElementById("tab-orders").style.display !== "none" && code) loadOrders(true);
-    }, 7000);
+    }, 5000);
   }
   function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
   document.addEventListener("visibilitychange", function () {

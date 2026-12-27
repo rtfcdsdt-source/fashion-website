@@ -3888,7 +3888,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (needRender) fgRenderKeepPlace();
         }).catch(function(){ fgFreshBusy = false; });
       }
-      setInterval(fgFresh, 30000);
+      setInterval(fgFresh, 10000);
       document.addEventListener("visibilitychange", function(){
         if (!document.hidden) fgFresh();
       });
