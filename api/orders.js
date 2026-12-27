@@ -278,10 +278,12 @@ module.exports = async (req, res) => {
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
   let action = "";
   let productIdParam = "";
+  let voterParam = "";
   try {
     const u = new URL(req.url, "http://localhost");
     action = u.searchParams.get("action") || "";
     productIdParam = u.searchParams.get("productId") || "";
+    voterParam = u.searchParams.get("voter") || "";
   } catch (e) { /* keep defaults */ }
   // Desh jaanch (public, halki): cart me COD/Pay dabane par page
   // yahi poochhta hai. Database ko haath nahi lagta. Desh pata
@@ -327,6 +329,13 @@ module.exports = async (req, res) => {
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS product_reviews (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', stars INT NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+      []
+    );
+    // Like (Shiva, 2026-12-27): ek phone (voter id) se ek hi
+    // like per product — unique bandish server par hai.
+    await neonQuery(
+      connString,
+      "CREATE TABLE IF NOT EXISTS product_likes (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, voter TEXT NOT NULL, ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (product_id, voter))",
       []
     );
 
@@ -395,6 +404,61 @@ module.exports = async (req, res) => {
       );
       const r = rows[0] || {};
       send(res, 200, { ok: true, review: { name: r.name, stars: r.stars, text: r.text, date: r.created_at } });
+      return;
+    }
+
+    // ---- Like: ginti server par, sabko dikhe ----
+    if (req.method === "GET" && action === "likes") {
+      const pid = productIdParam.trim().slice(0, 80);
+      const voter = voterParam.trim().slice(0, 64);
+      if (!pid) { send(res, 400, { ok: false, error: "bad_product" }); return; }
+      const rows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS cnt, COALESCE(BOOL_OR(voter = $2), false) AS liked FROM product_likes WHERE product_id = $1",
+        [pid, voter]
+      );
+      send(res, 200, { ok: true, count: rows[0] ? rows[0].cnt : 0, liked: !!(rows[0] && rows[0].liked) });
+      return;
+    }
+    if (req.method === "POST" && action === "like") {
+      const body = await readBody(req);
+      const pid = typeof body.productId === "string" ? body.productId.trim().slice(0, 80) : "";
+      const voter = typeof body.voter === "string" ? body.voter.trim().slice(0, 64) : "";
+      const liked = body.liked === true;
+      if (!/^[A-Za-z0-9-]{8,64}$/.test(voter)) { send(res, 400, { ok: false, error: "bad_voter" }); return; }
+      const sp = pid ? await serverPrice(connString, pid) : null;
+      if (!sp) { send(res, 400, { ok: false, error: "bad_product", message: "This product was not found." }); return; }
+      const ipHash = clientIp(req);
+      if (liked && ipHash) {
+        const recent = await neonQuery(
+          connString,
+          "SELECT COUNT(*)::int AS cnt FROM product_likes WHERE ip_hash = $1 AND created_at > now() - interval '1 hour'",
+          [ipHash]
+        );
+        if (recent[0] && recent[0].cnt >= 30) {
+          send(res, 429, { ok: false, error: "too_many_likes", message: "Too many likes. Please try again after some time." });
+          return;
+        }
+      }
+      if (liked) {
+        await neonQuery(
+          connString,
+          "INSERT INTO product_likes (product_id, voter, ip_hash) VALUES ($1,$2,$3) ON CONFLICT (product_id, voter) DO NOTHING",
+          [pid, voter, ipHash]
+        );
+      } else {
+        await neonQuery(
+          connString,
+          "DELETE FROM product_likes WHERE product_id = $1 AND voter = $2",
+          [pid, voter]
+        );
+      }
+      const rows = await neonQuery(
+        connString,
+        "SELECT COUNT(*)::int AS cnt, COALESCE(BOOL_OR(voter = $2), false) AS liked FROM product_likes WHERE product_id = $1",
+        [pid, voter]
+      );
+      send(res, 200, { ok: true, count: rows[0] ? rows[0].cnt : 0, liked: !!(rows[0] && rows[0].liked) });
       return;
     }
 
