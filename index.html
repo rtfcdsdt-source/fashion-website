@@ -4099,12 +4099,29 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } catch(e){}
         return "";
       }
-      function paintReviews(sec, list, count, avg){
+      function paintReviews(sec, list, count, avg, keepPlace){
         var starsEl = sec.querySelector(".m-stars");
         var countEl = sec.querySelector(".m-rcount");
         var avgEl = sec.querySelector(".m-ravg");
         var noneEl = sec.querySelector(".m-rnone");
         var listEl = sec.querySelector(".m-rlist");
+        /* Naya comment live aaye to likha ja raha comment aur
+           padhne ki jagah na hile (Shiva, 2026-12-27): form ko
+           haath nahi lagta; customer comment wale hisse ke andar
+           ho to naye comment ki unchai jitna scroll saath badha
+           do, taaki purana comment wahi dikhta rahe. Upar product
+           par ho to scroll bilkul nahi hilta, sirf ginti badalti
+           hai aur naya comment list me jud jata hai. */
+        var scroller = keepPlace && sec.closest ? sec.closest(".modal") : null;
+        var belowEl = scroller ? sec.querySelector(".m-morefeed") : null;
+        var anchorTop = null, listTop = null, scrollerTop = null;
+        if (scroller && belowEl && listEl && listEl.getBoundingClientRect){
+          try {
+            anchorTop = belowEl.offsetTop;
+            listTop = listEl.getBoundingClientRect().top;
+            scrollerTop = scroller.getBoundingClientRect().top;
+          } catch(e){ scroller = null; }
+        }
         /* Bina review ke stars sunehre bhare (Shiva, 2026-12-26);
            review aaye to average ke hisaab se bharte hain. */
         if (starsEl) starsEl.innerHTML = starsRowHTML(count ? Math.round(avg) : 5);
@@ -4118,19 +4135,29 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             return '<div class="m-review"><div class="r-head"><span class="r-name">' + escHTML(r.name || "") + '</span><span class="r-stars">' + starsRowHTML(Number(r.stars) || 0) + '</span><span class="r-date">' + escHTML(revDateText(r.date)) + '</span></div><p class="r-text">' + escHTML(r.text || "") + '</p></div>';
           }).join("");
         }
+        if (scroller && belowEl && anchorTop !== null && listTop < scrollerTop){
+          var shift = belowEl.offsetTop - anchorTop;
+          if (shift) scroller.scrollTop += shift;
+        }
       }
       /* Review server par rehta hai (2026-12-26), sabko dikhta
          hai. Is phone par purane local review hon to ek baar
          server par bhej do, phir server wala hi dikhao. */
       function renderReviews(sec, id){
-        paintReviews(sec, [], 0, 0);
+        /* Pehli baar hi khaali dikhao. Apna review bhejne ke baad
+           dobara load ho to purani list/ginti ek pal ke liye
+           gayab na ho — nayi list seedha uski jagah aaye. */
+        var hadReviews = sec._fgRevSig !== undefined;
+        if (!hadReviews) paintReviews(sec, [], 0, 0);
         var load = function(){
+          var revSeq = (sec._fgRevSeq || 0) + 1;
+          sec._fgRevSeq = revSeq;
           return fetch("/api/orders?action=reviews&productId=" + encodeURIComponent(id), { cache:"no-store" })
             .then(function(r){ return r.json(); })
             .then(function(d){
-              if (d && d.ok){
+              if (d && d.ok && sec._fgRevSeq === revSeq){
                 sec._fgRevSig = (Number(d.count) || 0) + "|" + (Number(d.average) || 0) + "|" + JSON.stringify(d.reviews || []);
-                paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0);
+                paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0, hadReviews);
               }
             }).catch(function(){});
         };
@@ -4210,14 +4237,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               lsSet("fg-likes-" + id, JSON.stringify({ count:d.count, liked:!!d.liked }));
             }
           }).catch(function(){});
+        var revSeq = (sec._fgRevSeq || 0) + 1;
+        sec._fgRevSeq = revSeq;
         var revP = fetch("/api/orders?action=reviews&productId=" + encodeURIComponent(id), { cache:"no-store" })
           .then(function(r){ return r.json(); })
           .then(function(d){
-            if (!d || !d.ok) return;
+            if (!d || !d.ok || sec._fgRevSeq !== revSeq) return;
             var sig = (Number(d.count) || 0) + "|" + (Number(d.average) || 0) + "|" + JSON.stringify(d.reviews || []);
             if (sig !== sec._fgRevSig){
               sec._fgRevSig = sig;
-              paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0);
+              paintReviews(sec, d.reviews || [], Number(d.count) || 0, Number(d.average) || 0, true);
             }
           }).catch(function(){});
         Promise.all([likeP, revP]).then(function(){ sec._fgLcBusy = false; },
