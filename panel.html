@@ -775,6 +775,18 @@
     var first = String(product || "").split(";")[0].trim();
     return first.replace(/\s+x\d+\s*(\(Size[^)]*\))?\s*$/i, "").trim();
   }
+  // Video wale product ki thumbnail photo sirf link se:
+  // Cloudinary video link me so_0,f_jpg lagane se video ki
+  // pehli photo milti hai. Bina iske video link photo ki jagah
+  // lagta tha aur khaali T-shirt wala nishan dikhta tha.
+  function ordPoster(url) {
+    var u = String(url || "");
+    if (u.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
+      return u.replace("/video/upload/", "/video/upload/so_0,f_jpg/")
+        .replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+    }
+    return u;
+  }
   function photoFor(product) {
     var name = cleanName(product).toLowerCase();
     if (photoByName[name]) return photoByName[name];
@@ -789,7 +801,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         (d.items || []).forEach(function (it) {
-          if (it.title && it.img) photoByName[String(it.title).toLowerCase()] = it.img;
+          if (it.title && it.img) photoByName[String(it.title).toLowerCase()] = ordPoster(it.img);
         });
         if (allOrders.length) render();
       }).catch(function () {});
@@ -797,7 +809,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         (d.products || []).forEach(function (p) {
-          if (p[1] && p[3]) photoByName[String(p[1]).toLowerCase()] = p[3];
+          if (p[1] && p[3]) photoByName[String(p[1]).toLowerCase()] = ordPoster(p[3]);
         });
         if (allOrders.length) render();
       }).catch(function () {});
@@ -805,7 +817,10 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         (d.products || []).forEach(function (p) {
-          var nm = p.name || p.title, im = p.photo || p.img || p.image;
+          var nm = p.name || p.title;
+          // Video product par Shiva ki chuni thumbnail, nahi to
+          // video link se bani pehli photo.
+          var im = p.thumbnail || ordPoster(p.photo || p.img || p.image);
           if (nm && im) photoByName[String(nm).toLowerCase()] = im;
         });
         if (allOrders.length) render();
@@ -843,7 +858,7 @@
       return;
     }
     var orders = d.orders || [];
-    var sig = JSON.stringify(orders.map(function (o) { return [o.id, o.status, o.price]; }));
+    var sig = JSON.stringify(orders.map(function (o) { return [o.id, o.status, o.price, o.photo || ""]; }));
     if (silent && sig === lastSig) return;
     if (knownIds) {
       var fresh = orders.filter(function (o) { return !knownIds[o.id]; });
@@ -921,7 +936,9 @@
       return;
     }
     listEl.innerHTML = orders.map(function (o) {
-      var img = photoFor(o.product);
+      // Server order ke saath exact product ki photo bhejta hai;
+      // na mile to naam wala purana milan.
+      var img = ordPoster(o.photo || photoFor(o.product));
       var thumb = img
         ? '<img class="thumb" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=&quot;thumbPh&quot;>👕</div>\'">'
         : '<div class="thumbPh">👕</div>';

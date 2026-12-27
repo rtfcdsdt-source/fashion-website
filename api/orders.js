@@ -122,6 +122,106 @@ async function serverPrice(connString, productId) {
   return null;
 }
 
+// Order ki photo (2026-12-27): panel ke order me wahi photo
+// dikhe jo customer ne kharidi. Order ke items_json me product
+// ki id save hoti hai, usi id se photo ka link milta hai.
+// Video wale product par thumbnail photo: Shiva ki chuni
+// thumbnail ho to wahi, nahi to Cloudinary video link me
+// so_0,f_jpg lagakar video ki pehli photo (sirf link, direct
+// photo data nahi). Purane order me id na ho to naam se milan.
+function mediaPoster(url, thumbnail) {
+  if (thumbnail) return String(thumbnail);
+  const u = String(url || "");
+  if (u.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
+    return u.replace("/video/upload/", "/video/upload/so_0,f_jpg/")
+      .replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+  }
+  return u;
+}
+function cleanOrderName(product) {
+  return String(product || "").split(";")[0].trim()
+    .replace(/\s*\[(Coupon|Delivery)[^\]]*\]\s*$/i, "")
+    .replace(/\s+x\d+\s*(\(Size[^)]*\))?\s*$/i, "").trim();
+}
+async function addOrderPhotos(connString, rows) {
+  const userIds = [], shopPids = [], featIds = [], names = [];
+  rows.forEach(function (r) {
+    let items = [];
+    try { items = JSON.parse(r.items_json || "[]"); } catch (e) { items = []; }
+    const id = items && items[0] && items[0].id ? String(items[0].id) : "";
+    r._pid = id;
+    if (id.indexOf("u-") === 0) {
+      const n = parseInt(id.slice(2), 10);
+      if (n && userIds.indexOf(n) === -1) userIds.push(n);
+    } else if (id.indexOf("h-") === 0) {
+      if (shopPids.indexOf(id.slice(2)) === -1) shopPids.push(id.slice(2));
+    } else if (id) {
+      if (featIds.indexOf(id) === -1) featIds.push(id);
+    } else {
+      const nm = cleanOrderName(r.product).toLowerCase();
+      if (nm && names.indexOf(nm) === -1) names.push(nm);
+    }
+  });
+  const byId = {}, byName = {};
+  async function inQuery(sql, vals) {
+    if (!vals.length) return [];
+    const ph = vals.map(function (_, i) { return "$" + (i + 1); }).join(",");
+    try { return await neonQuery(connString, sql.replace("?", ph), vals); }
+    catch (e) { return []; }
+  }
+  // Shiva ke apne product pehle, taaki naam milan me wahi jeete.
+  let urows = await inQuery(
+    "SELECT id, name, photo, thumbnail FROM user_products WHERE id IN (?)", userIds);
+  if (!urows.length && userIds.length) {
+    urows = await inQuery(
+      "SELECT id, name, photo, '' AS thumbnail FROM user_products WHERE id IN (?)", userIds);
+  }
+  urows.forEach(function (p) { byId["u-" + p.id] = mediaPoster(p.photo, p.thumbnail); });
+  let unames = await inQuery(
+    "SELECT id, name, photo, thumbnail FROM user_products WHERE lower(name) IN (?)", names);
+  if (!unames.length && names.length) {
+    unames = await inQuery(
+      "SELECT id, name, photo, '' AS thumbnail FROM user_products WHERE lower(name) IN (?)", names);
+  }
+  unames.forEach(function (p) {
+    const k = String(p.name || "").toLowerCase();
+    if (k && !byName[k]) byName[k] = mediaPoster(p.photo, p.thumbnail);
+  });
+  const frows = await inQuery(
+    "SELECT item_id, title, img_key FROM featured_items WHERE item_id IN (?)", featIds);
+  frows.forEach(function (p) {
+    byId[p.item_id] = mediaPoster(
+      /^https?:\/\//.test(p.img_key || "") ? p.img_key
+        : "/api/photo?feat=" + encodeURIComponent(p.img_key || ""));
+  });
+  const fnames = await inQuery(
+    "SELECT item_id, title, img_key FROM featured_items WHERE lower(title) IN (?)", names);
+  fnames.forEach(function (p) {
+    const k = String(p.title || "").toLowerCase();
+    if (k && !byName[k]) {
+      byName[k] = mediaPoster(
+        /^https?:\/\//.test(p.img_key || "") ? p.img_key
+          : "/api/photo?feat=" + encodeURIComponent(p.img_key || ""));
+    }
+  });
+  const srows = await inQuery(
+    "SELECT pid, name, img FROM shop_products WHERE pid IN (?)", shopPids);
+  srows.forEach(function (p) { byId["h-" + p.pid] = mediaPoster(p.img); });
+  const snames = await inQuery(
+    "SELECT pid, name, img FROM shop_products WHERE lower(name) IN (?)", names);
+  snames.forEach(function (p) {
+    const k = String(p.name || "").toLowerCase();
+    if (k && !byName[k]) byName[k] = mediaPoster(p.img);
+  });
+  rows.forEach(function (r) {
+    r.photo = (r._pid && byId[r._pid]) ||
+      byName[cleanOrderName(r.product).toLowerCase()] || "";
+    delete r._pid;
+    delete r.items_json;
+  });
+  return rows;
+}
+
 // Panel shop control (2026-12-27): dukaan band, delivery charge,
 // coupon chhoot — sab panel se, server par jaanch kar.
 async function shopSettings(connString) {
@@ -710,9 +810,13 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "SELECT id, order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment, status, status_updated_at, created_at FROM orders ORDER BY id DESC",
+        "SELECT id, order_id, product, price, size, colour, customer_name, mobile, pincode, address, payment, status, status_updated_at, created_at, items_json FROM orders ORDER BY id DESC",
         []
       );
+      try { await addOrderPhotos(connString, rows); }
+      catch (e) {
+        rows.forEach(function (r) { r.photo = r.photo || ""; delete r.items_json; });
+      }
       send(res, 200, { ok: true, orders: rows });
       return;
     }
