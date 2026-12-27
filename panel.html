@@ -856,13 +856,14 @@
     reader.readAsDataURL(f);
   }
 
-  // Teen khali dabbe badi photo ke neeche. Khali dabbe par + hai,
-  // dabane se gallery khulti hai. Bhare dabbe par dabane se photo
-  // badalti hai, upar ke ✕ se hat jati hai.
+  // Teen dabbe badi photo ke neeche. Pehle dabbe me badi photo
+  // apne aap aa jati hai, baki do khali rehte hain. Khali dabbe
+  // par + hai, dabane se gallery khulti hai. Bhare dabbe par
+  // dabane se photo badalti hai, upar ke ✕ se hat jati hai.
   function renderSlots() {
     slotsEl.innerHTML = extras.map(function (ex, i) {
       return '<div class="slotWrap">' +
-        '<label class="slot' + (ex ? " filled" : "") + '" for="ph-slot' + i + '" aria-label="Add photo ' + (i + 2) + '">' +
+        '<label class="slot' + (ex ? " filled" : "") + '" for="ph-slot' + i + '" aria-label="Add photo ' + (i + 1) + '">' +
           (ex ? '<img src="' + ex.dataUrl + '" alt="">' : "+") +
         "</label>" +
         '<input type="file" class="slotInput" id="ph-slot' + i + '" accept="image/*">' +
@@ -911,6 +912,9 @@
       picked = p;
       preview.src = p.dataUrl;
       preview.style.display = "block";
+      // Pehle dabbe me badi photo apne aap, baki do khali.
+      extras = [p, null, null];
+      renderSlots();
       slotsEl.style.display = "flex";
       uploadBtn.disabled = false;
     }, function () {
@@ -954,10 +958,16 @@
         uploadBtn.textContent = "Upload";
         return;
       }
-      // Teen chhoti photo bhi wahi upload hoti hain.
+      // Chhoti photo bhi wahi upload hoti hain. Pehle dabbe wali
+      // badi photo hi hai, wo dobara upload nahi hoti — dukaan me
+      // pehla chhota dabba badi photo ka apne aap banta hai, isliye
+      // product me dohra link nahi jata. Pehla dabba badal diya ho
+      // to wo nayi photo upload hoti hai.
       uploadedExtras = [];
+      var seenData = [picked.dataUrl];
       for (var i = 0; i < extras.length; i++) {
-        if (!extras[i]) continue;
+        if (!extras[i] || seenData.indexOf(extras[i].dataUrl) !== -1) continue;
+        seenData.push(extras[i].dataUrl);
         var r2 = await uploadOne(extras[i]);
         if (r2.ok && r2.d && r2.d.ok) uploadedExtras.push(fullUrl(r2.d.id));
       }
