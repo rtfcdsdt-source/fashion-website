@@ -805,6 +805,14 @@ module.exports = async (req, res) => {
       "ALTER TABLE user_products ADD COLUMN IF NOT EXISTS photos TEXT NOT NULL DEFAULT '[]'",
       []
     );
+    // Video thumbnail (2026-12-27): Shiva apni photo chune to
+    // uska link yahan save hota hai (photo Neon par, sirf link).
+    // Khaali ho to dukaan video link se apne aap photo banati hai.
+    await neonQuery(
+      connString,
+      "ALTER TABLE user_products ADD COLUMN IF NOT EXISTS thumbnail TEXT NOT NULL DEFAULT ''",
+      []
+    );
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS lang_songs (seq SERIAL PRIMARY KEY, lang TEXT NOT NULL, ytid TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', UNIQUE (lang, ytid))",
@@ -1878,15 +1886,22 @@ module.exports = async (req, res) => {
           extraPhotos.push(t);
         }
       }
+      // Thumbnail sirf photo ka link ho sakta hai (Neon wali
+      // photo ya surakshit photo link), video link nahi.
+      const thumbnail = typeof body.thumbnail === "string" ? body.thumbnail.trim() : "";
+      if (thumbnail && (thumbnail.length > 2000 || !isSafePhotoUrl(thumbnail))) {
+        send(res, 400, { ok: false, error: "bad_thumbnail_link" });
+        return;
+      }
       const rows = await neonQuery(
         connString,
-        "INSERT INTO user_products (name, price, photo, photos) VALUES ($1,$2,$3,$4) RETURNING id, name, price, photo, photos, created_at",
-        [name, price, photo, JSON.stringify(extraPhotos)]
+        "INSERT INTO user_products (name, price, photo, photos, thumbnail) VALUES ($1,$2,$3,$4,$5) RETURNING id, name, price, photo, photos, thumbnail, created_at",
+        [name, price, photo, JSON.stringify(extraPhotos), thumbnail]
       );
       const p = rows[0];
       send(res, 200, {
         ok: true,
-        product: { id: "u-" + p.id, name: p.name, price: p.price, photo: p.photo, photos: extraPhotos, created_at: p.created_at },
+        product: { id: "u-" + p.id, name: p.name, price: p.price, photo: p.photo, photos: extraPhotos, thumbnail: p.thumbnail || "", created_at: p.created_at },
       });
       return;
     }
@@ -1895,14 +1910,14 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "") {
       const rows = await neonQuery(
         connString,
-        "SELECT id, name, price, photo, photos, created_at FROM user_products ORDER BY id DESC",
+        "SELECT id, name, price, photo, photos, thumbnail, created_at FROM user_products ORDER BY id DESC",
         []
       );
       const products = rows.map(function (r) {
         let extra = [];
         try { extra = JSON.parse(r.photos || "[]"); } catch (e) { extra = []; }
         if (!Array.isArray(extra)) extra = [];
-        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), created_at: r.created_at };
+        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), thumbnail: r.thumbnail || "", created_at: r.created_at };
       });
       send(res, 200, { ok: true, products: products });
       return;

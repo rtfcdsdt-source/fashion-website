@@ -3345,19 +3345,29 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(u) ||
           /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(u);
       }
+      /* Video ki thumbnail photo sirf link se banti hai:
+         Cloudinary video link me so_0,f_jpg lagane se video ki
+         pehli photo milti hai (f_jpg zaroori hai, bina iske
+         Cloudinary .jpg par bhi video file bhejta tha aur card
+         kaala dikhta tha). Shiva ne apni photo chuni ho to wahi
+         link (custom) dikhta hai. Dukaan me direct photo ya
+         bhari data kabhi nahi, sirf link. */
       function videoPoster(u){
         u = String(u || "");
         if (u.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
-          return u.replace("/video/upload/", "/video/upload/so_0/").replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+          return u.replace("/video/upload/", "/video/upload/so_0,f_jpg/").replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
         }
         return u;
+      }
+      function mediaThumb(u, custom){
+        return isVideoLink(u) ? (custom || videoPoster(u)) : u;
       }
       function prodCardHTML(p){
         var name = escHTML(p[1]);
         var isVideo = isVideoLink(p[3]);
         return '<article class="pcard">' +
           '<button class="pcard-photo" data-open="' + prodIdOf(p) + '" aria-label="View ' + name + '">' +
-            '<img src="' + (isVideo ? videoPoster(p[3]) : p[3]) + '" alt="' + name + '" loading="lazy" />' +
+            '<img src="' + mediaThumb(p[3], p[6]) + '" alt="' + name + '" loading="lazy" />' +
             (isVideo ? '<span class="pcard-play" aria-hidden="true">▶</span>' : '') +
           '</button>' +
           '<button class="pcard-shop" data-open="' + prodIdOf(p) + '" aria-label="Shop — view ' + name + '">Shop</button>' +
@@ -3400,7 +3410,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return {
           id:prodIdOf(p), title:p[1], img:p[3], alt:p[1],
           desc:(typeof p[0] === "string" && p[0].indexOf("u-") === 0) ? "" : ("Hoodie" + (colours.length === 1 ? " · " + colours[0] : "")),
-          price:p[2], colours:colours, gal:(Array.isArray(p[5]) ? p[5] : [])
+          price:p[2], colours:colours, gal:(Array.isArray(p[5]) ? p[5] : []), thumb:(typeof p[6] === "string" ? p[6] : "")
         };
       }
 
@@ -3435,7 +3445,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               if (id.indexOf("u-") !== 0 || !name || !photo || !(price > 0)) return;
               for (var k = 0; k < SHOP_PRODUCTS.length; k++){ if (SHOP_PRODUCTS[k][0] === id) return; }
               var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 19);
-              rows.push([id, name, price, photo, [], extra]);
+              var thumb = String(u.thumbnail || "").trim();
+              rows.push([id, name, price, photo, [], extra, thumb]);
             });
             if (!rows.length) return;
             /* newest first at the head of the catalogue, ahead of
@@ -3597,7 +3608,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         box.innerHTML = list.map(function(id){
           var it = itemById(id);
           if (!it) return "";
-          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + it.img + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹' + Number(it.price || 700).toLocaleString("en-IN") + '</span></button>';
+          return '<button type="button" class="wish-item" data-wish-open="' + id + '"><img src="' + mediaThumb(it.img, it.thumb) + '" alt="" /><span class="w-name">' + escHTML(it.title) + '</span><span class="w-price">₹' + Number(it.price || 700).toLocaleString("en-IN") + '</span></button>';
         }).join("");
         if (empty) empty.style.display = list.length ? "none" : "block";
         box.querySelectorAll("[data-wish-open]").forEach(function(el){
@@ -3845,7 +3856,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           try { when = new Date(o.time).toLocaleString("en-IN", { day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit" }); } catch(e){}
           var rows = (o.items || []).map(function(c){
             return '<div class="fg-cart-row">' +
-              (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+              (c.img ? '<img src="' + mediaThumb(c.img) + '" alt="" />' : '') +
               '<div class="fg-cart-info"><b>' + escHTML(c.name || "") + '</b>' +
               '<span>Size: ' + escHTML(c.size || "") + (c.colour ? ' · Colour: ' + escHTML(c.colour) : '') +
               ' · ' + (c.qty || 1) + ' piece<br>₹' + Number(c.price || 0).toLocaleString("en-IN") + '</span></div></div>';
@@ -3980,7 +3991,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (order){
           rows = (order.items || []).map(function(c){
             return '<div class="fg-cart-row">' +
-              (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+              (c.img ? '<img src="' + mediaThumb(c.img) + '" alt="" />' : '') +
               '<div class="fg-cart-info"><b>' + escHTML(c.name || "") + '</b>' +
               '<span>Size: ' + escHTML(c.size || "") + (c.colour ? ' \u00b7 Colour: ' + escHTML(c.colour) : '') +
               ' \u00b7 ' + (c.qty || 1) + ' piece<br>\u20b9' + Number(c.price || 0).toLocaleString("en-IN") + '</span></div></div>';
@@ -4265,7 +4276,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var found = null;
         fgCart.forEach(function(c){ if (c.key === key) found = c; });
         if (found) found.qty = Math.min(found.qty + 1, 10);
-        else fgCart.push({ key:key, id:id, name:it.title, price:Number(it.price) || 700, size:size, colour:colour, qty:1, img:it.img || "" });
+        else fgCart.push({ key:key, id:id, name:it.title, price:Number(it.price) || 700, size:size, colour:colour, qty:1, img:mediaThumb(it.img, it.thumb) || "" });
         fgCartSave();
         toast("Added to cart ✓");
       }
@@ -4278,7 +4289,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         } else {
           box.innerHTML = fgCart.map(function(c, i){
             return '<div class="fg-cart-row">' +
-              (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+              (c.img ? '<img src="' + mediaThumb(c.img) + '" alt="" />' : '') +
               '<div class="fg-cart-info"><b>' + escHTML(c.name) + '</b>' +
               '<span>Size: ' + escHTML(c.size) + (c.colour ? ' · Colour: ' + escHTML(c.colour) : '') + '<br>₹' + Number(c.price).toLocaleString("en-IN") + '</span></div>' +
               '<div class="fg-cart-qty"><button type="button" data-cart-minus="' + i + '" aria-label="Decrease quantity">−</button><b>' + c.qty + '</b><button type="button" data-cart-plus="' + i + '" aria-label="Increase quantity">+</button></div>' +
@@ -4509,7 +4520,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var payLine = isCod ? "Cash on Delivery" : "Paid online (Razorpay)";
         var rows = (items || []).map(function(c){
           return '<div class="fg-cart-row">' +
-            (c.img ? '<img src="' + c.img + '" alt="" />' : '') +
+            (c.img ? '<img src="' + mediaThumb(c.img) + '" alt="" />' : '') +
             '<div class="fg-cart-info"><b>' + escHTML(c.name || "") + '</b>' +
             '<span>Size: ' + escHTML(c.size || "") + (c.colour ? ' · Colour: ' + escHTML(c.colour) : '') +
             ' · ' + (c.qty || 1) + ' piece</span></div>' +
@@ -5530,16 +5541,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var mainIsVideo = isVideoLink(it.img);
         var photoHTML = '<div class="m-photo loading' + (isFeat || mainIsVideo ? '' : ' crop-wm') + '" style="aspect-ratio:' + dims[0] + ' / ' + dims[1] + '"><span class="m-shimmer" aria-hidden="true"><span></span></span>' +
             (mainIsVideo
-              ? '<video src="' + it.img + '" controls playsinline preload="metadata"></video>'
+              ? '<video src="' + it.img + '" poster="' + mediaThumb(it.img, it.thumb) + '" controls playsinline preload="metadata"></video>'
               : '<img src="' + it.img + '" alt="' + it.alt + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />') +
           '</div>';
         if (gal.length){
-          var thumbMedia = function(u){
-            return '<img src="' + (isVideoLink(u) ? videoPoster(u) : u) + '" alt="" loading="lazy" />' +
+          var thumbMedia = function(u, custom){
+            return '<img src="' + mediaThumb(u, custom) + '" alt="" loading="lazy" />' +
               (isVideoLink(u) ? '<span class="m-play" aria-hidden="true">▶</span>' : '');
           };
           var thumbs = '<div class="m-thumbs" role="group" aria-label="Product photos and videos">' +
-            '<button type="button" class="m-thumb sel" data-src="' + it.img + '" aria-label="' + (mainIsVideo ? 'Video' : 'Photo') + ' 1">' + thumbMedia(it.img) + '</button>';
+            '<button type="button" class="m-thumb sel" data-src="' + it.img + '" aria-label="' + (mainIsVideo ? 'Video' : 'Photo') + ' 1">' + thumbMedia(it.img, it.thumb) + '</button>';
           gal.forEach(function(g, gi){
             thumbs += '<button type="button" class="m-thumb" data-src="' + g + '" aria-label="' + (isVideoLink(g) ? 'Video' : 'Photo') + ' ' + (gi + 2) + '">' + thumbMedia(g) + '</button>';
           });

@@ -171,6 +171,14 @@
 #tab-add .prod .meta b { color: #17202b; }
 #tab-add .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 #tab-add a { color: #175cd3; font-weight: 600; text-decoration: none; }
+#tab-add .thumbBox { margin-top: 14px; background: #f8fafc; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; }
+#tab-add .thumbLabel { font-size: 14px; font-weight: 700; color: #17202b; margin-bottom: 10px; }
+#tab-add .thumbRow { display: flex; gap: 12px; align-items: center; }
+#tab-add .thumbPrev { position: relative; width: 76px; height: 76px; flex: 0 0 auto; }
+#tab-add .thumbPrev img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; border: 2px solid #d5dbe4; display: block; background: #eef2f7; }
+#tab-add .thumbBtn { display: inline-block; background: #fff; color: #17202b; border: 1.5px solid #d5dbe4; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 700; cursor: pointer; margin: 0; }
+#tab-add #ap-thumbInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+#tab-add .thumbNote { color: #667085; font-size: 13px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -283,6 +291,18 @@
       <img id="ap-photoPreview" alt="Photo preview">
       <video id="ap-videoPreview" controls playsinline preload="metadata"></video>
       <div class="apThumbs" id="ap-extraRow" style="display:none"></div>
+      <div class="thumbBox" id="ap-thumbBox" style="display:none">
+        <div class="thumbLabel">Video thumbnail</div>
+        <div class="thumbRow">
+          <div class="thumbPrev"><img id="ap-thumbImg" alt="Thumbnail preview"><span class="apPlay">▶</span></div>
+          <div>
+            <label class="thumbBtn" for="ap-thumbInput">Choose thumbnail</label>
+            <input type="file" id="ap-thumbInput" accept="image/*">
+            <button type="button" class="ghost small" id="ap-thumbRemove" style="display:none;margin-left:6px">Use video photo</button>
+            <div class="thumbNote" id="ap-thumbNote">Video photo will show in the shop.</div>
+          </div>
+        </div>
+      </div>
       <label for="ap-nameInput">Product name</label>
       <input type="text" id="ap-nameInput" placeholder="Example: Light Blue Ripped Jeans" autocomplete="off">
       <label for="ap-priceInput">Price (₹)</label>
@@ -986,9 +1006,18 @@
     }
     return '<img src="' + esc(p.previewUrl || p.dataUrl) + '" alt="">';
   }
+  // Video thumbnail photo sirf link se: Cloudinary link me
+  // so_0,f_jpg lagane se video ki pehli photo milti hai.
+  function videoPoster(u) {
+    u = String(u || "");
+    if (u.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
+      return u.replace("/video/upload/", "/video/upload/so_0,f_jpg/").replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+    }
+    return u;
+  }
   function uploadedThumbHTML(u) {
     if (isVideoLink(u)) {
-      return '<div class="upThumb"><video src="' + esc(u) + '" muted playsinline preload="metadata"></video><span class="slotPlay">▶</span></div>';
+      return '<div class="upThumb"><img src="' + esc(videoPoster(u)) + '" alt=""><span class="slotPlay">▶</span></div>';
     }
     return '<div class="upThumb"><img src="' + esc(u) + '" alt=""></div>';
   }
@@ -1312,6 +1341,12 @@
   var extraRow = document.getElementById("ap-extraRow");
   var extraPhotos = []; // chhoti photo ke link, kul 20 photo tak (badi mila kar)
   var selectedPhoto = 0; // badi photo me kaun si photo dikh rahi hai
+  var customThumb = null; // Shiva ki chuni thumbnail photo {dataUrl, mime}, Neon par jayegi
+  var thumbBox = document.getElementById("ap-thumbBox");
+  var thumbImg = document.getElementById("ap-thumbImg");
+  var thumbInput = document.getElementById("ap-thumbInput");
+  var thumbRemove = document.getElementById("ap-thumbRemove");
+  var thumbNote = document.getElementById("ap-thumbNote");
 
   function isPhotoLink(u) {
     return u && (u.indexOf("http://") === 0 || u.indexOf("https://") === 0);
@@ -1321,12 +1356,76 @@
     return /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(u) ||
       /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(u);
   }
+  // Video thumbnail photo sirf link se banti hai (so_0,f_jpg).
+  // Dukaan/panel me direct photo data nahi, sirf link.
+  function videoPoster(u) {
+    u = String(u || "");
+    if (u.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
+      return u.replace("/video/upload/", "/video/upload/so_0,f_jpg/").replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+    }
+    return u;
+  }
   function mediaThumbHTML(u, cls, playCls) {
     if (isVideoLink(u)) {
-      return '<video src="' + esc(u) + '" muted playsinline preload="metadata"></video><span class="' + playCls + '">▶</span>';
+      return '<img src="' + esc(videoPoster(u)) + '" alt="" loading="lazy"><span class="' + playCls + '">▶</span>';
     }
     return '<img src="' + esc(u) + '" alt="" loading="lazy">';
   }
+  // Thumbnail dabba: pehli cheez video ho to dikhta hai.
+  // Apne aap video ki photo, ya Shiva apni photo chun sakta hai.
+  function renderThumbBox() {
+    var list = allPhotoLinks();
+    if (!list.length || !isVideoLink(list[0])) {
+      thumbBox.style.display = "none";
+      return;
+    }
+    thumbBox.style.display = "block";
+    thumbImg.src = customThumb ? customThumb.dataUrl : videoPoster(list[0]);
+    thumbRemove.style.display = customThumb ? "inline-block" : "none";
+    thumbNote.textContent = customThumb
+      ? "Your photo will show in the shop."
+      : "Video photo will show in the shop.";
+  }
+  function shrinkThumb(f, done, fail) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width, h = img.height, maxW = 1024;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        var cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        done({ dataUrl: cv.toDataURL("image/jpeg", 0.8), mime: "image/jpeg" });
+      };
+      img.onerror = fail;
+      img.src = reader.result;
+    };
+    reader.onerror = fail;
+    reader.readAsDataURL(f);
+  }
+  thumbInput.addEventListener("change", function () {
+    var f = thumbInput.files && thumbInput.files[0];
+    thumbInput.value = "";
+    if (!f) return;
+    if (f.type.indexOf("image/") !== 0) {
+      addErr.style.display = "block";
+      addErr.textContent = "Choose only a photo for the thumbnail.";
+      return;
+    }
+    shrinkThumb(f, function (p) {
+      customThumb = p;
+      addErr.style.display = "none";
+      renderThumbBox();
+    }, function () {
+      addErr.style.display = "block";
+      addErr.textContent = "This photo is not opening. Choose another photo.";
+    });
+  });
+  thumbRemove.addEventListener("click", function () {
+    customThumb = null;
+    renderThumbBox();
+  });
   // Saari photo ek saath: pehli badi photo, uske baad baki.
   // Dohra link ek hi baar aata hai.
   function allPhotoLinks() {
@@ -1351,10 +1450,12 @@
       videoPreview.pause();
       videoPreview.removeAttribute("src");
       videoPreview.style.display = "none";
+      renderThumbBox();
       return;
     }
     if (isVideoLink(list[selectedPhoto])) {
       photoPreview.style.display = "none";
+      videoPreview.poster = videoPoster(list[selectedPhoto]);
       if (videoPreview.getAttribute("src") !== list[selectedPhoto]) videoPreview.src = list[selectedPhoto];
       videoPreview.style.display = "block";
     } else {
@@ -1377,6 +1478,7 @@
         renderExtras();
       });
     });
+    renderThumbBox();
     extraRow.querySelectorAll(".apThumbRm").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -1440,10 +1542,38 @@
     }
     addBtn.disabled = true;
     try {
+      // Shiva ne apni thumbnail photo chuni ho to wo pehle
+      // Neon par jati hai (photo Neon par hi, niyam), phir
+      // product ke saath sirf uska link save hota hai.
+      // Na chuni ho to thumbnail khaali rehta hai aur dukaan
+      // video link se apne aap photo bana leti hai.
+      var thumbnail = "";
+      if (customThumb && isVideoLink(photo)) {
+        var tr = await fetch("/api/photos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code, data: customThumb.dataUrl, mime: customThumb.mime })
+        });
+        var td = null; try { td = await tr.json(); } catch (e) {}
+        if (tr.status === 401) {
+          addErr.style.display = "block";
+          addErr.textContent = "Wrong code. Enter the code again.";
+          window.__fgShowLogin();
+          addBtn.disabled = false;
+          return;
+        }
+        if (!tr.ok || !td || !td.ok || !td.id) {
+          addErr.style.display = "block";
+          addErr.textContent = "Thumbnail photo could not upload. Try again.";
+          addBtn.disabled = false;
+          return;
+        }
+        thumbnail = location.origin + "/api/photo?id=" + td.id;
+      }
       var r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20) })
+        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
@@ -1457,6 +1587,7 @@
         videoPreview.removeAttribute("src");
         videoPreview.style.display = "none";
         extraPhotos = [];
+        customThumb = null;
         try { localStorage.removeItem("fg-last-photo-group"); } catch (e) {}
         selectedPhoto = 0;
         renderExtras();
@@ -1500,7 +1631,7 @@
       var numId = String(p.id || "").replace("u-", "");
       return '<div class="prod" data-id="' + esc(numId) + '">' +
         (isVideoLink(p.photo)
-          ? '<video src="' + esc(p.photo) + '" controls playsinline preload="metadata"></video>'
+          ? '<video src="' + esc(p.photo) + '" poster="' + esc(p.thumbnail || videoPoster(p.photo)) + '" controls playsinline preload="metadata"></video>'
           : '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy">') +
         (Array.isArray(p.photos) && p.photos.length ? '<div class="miniThumbs">' + p.photos.map(function (u) { return '<div class="miniThumb">' + mediaThumbHTML(u, "miniThumb", "miniPlay") + '</div>'; }).join("") + '</div>' : "") +
         '<div class="meta"><b>' + esc(p.name) + '</b> — ₹' + esc(p.price) + '<br><span class="muted">' + fmtDate(p.created_at) + '</span></div>' +
@@ -1573,6 +1704,7 @@
     loadProducts();
   };
   window.__fgPrefillPhoto = function (u, extras) {
+    customThumb = null;
     photoInput.value = u;
     extraPhotos = (Array.isArray(extras) ? extras : []).filter(function (x) {
       return isPhotoLink(String(x || "").trim()) && String(x).trim() !== String(u || "").trim();
