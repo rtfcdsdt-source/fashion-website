@@ -51,11 +51,8 @@
     <span class="pill">Fashion Goals</span>
   </div></div>
 <div class="wrap">
-  <p class="sub muted">Upload your product photo here. Every photo gets its own link. Paste that link when you add a product on Fashion Goals. Only you can upload, with the admin code.</p>
-
   <div class="card" id="loginCard">
     <h2>Enter admin code</h2>
-    <p class="muted">Same code used for dashboard / shared reels.</p>
     <div class="row">
       <input type="password" id="codeInput" placeholder="Admin code" autocomplete="off">
       <button id="loginBtn">Open</button>
@@ -66,11 +63,9 @@
   <div id="main" style="display:none">
     <div class="card">
       <h2>Upload photo</h2>
-      <p class="muted">Choose a photo from your phone. It will be made light (1024px) automatically so the website stays fast.</p>
       <label class="pick" for="fileInput">
         <span class="cam">📷</span>
         <span class="pickTitle">Tap to choose photo</span>
-        <span class="pickSub">Choose a product photo from your phone</span>
       </label>
       <input type="file" id="fileInput" accept="image/*">
       <img id="preview" alt="Selected photo preview">
@@ -81,7 +76,7 @@
       </div>
       <div class="err" id="upErr" style="display:none"></div>
       <div id="upResult" style="display:none">
-        <p class="ok">Photo uploaded! Copy this link and paste it into the product:</p>
+        <p class="ok">Photo uploaded!</p>
         <div class="linkbox">
           <input type="text" id="linkOut" readonly>
           <button class="small" id="copyNewBtn">Copy</button>
