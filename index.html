@@ -3610,6 +3610,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(u) ||
           /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(u);
       }
+      /* Video ek tap me chale (Shiva, 2026-12-27): card
+         dabate hi product khulta hai aur video apne aap
+         chalti hai, play dobara nahi dabana padta. Pehle
+         awaaz ke saath koshish; browser roke to bina awaaz
+         chal jati hai, customer controls se awaaz khol
+         sakta hai. */
+      function fgPlayVideo(v){
+        if (!v) return;
+        try {
+          var p = v.play();
+          if (p && p.catch) p.catch(function(){
+            try {
+              v.muted = true;
+              var p2 = v.play();
+              if (p2 && p2.catch) p2.catch(function(){});
+            } catch(e){}
+          });
+        } catch(e){}
+      }
       /* Video ki thumbnail photo sirf link se banti hai:
          Cloudinary video link me so_0,f_jpg lagane se video ki
          pehli photo milti hai (f_jpg zaroori hai, bina iske
@@ -5532,7 +5551,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var thumbsRow = sec.querySelector(".m-thumbs");
         if (thumbsRow){
           var showThumb = function(th){
-            if (!th || th.classList.contains("sel")) return;
+            if (!th) return;
+            if (th.classList.contains("sel")) {
+              /* chuni hui video wali chhoti photo dabane par
+                 bhi video chal jaye, ek tap me */
+              if (isVideoLink(th.getAttribute("data-src")) && mVideo && mVideo.paused) fgPlayVideo(mVideo);
+              return;
+            }
             thumbsRow.querySelectorAll(".m-thumb").forEach(function(x){ x.classList.remove("sel"); });
             th.classList.add("sel");
             var src = th.getAttribute("data-src");
@@ -5546,7 +5571,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 mVideo.disablePictureInPicture = true;
                 mVideo.addEventListener("contextmenu", function(e){ e.preventDefault(); });
                 mVideo.playsInline = true;
-                mVideo.preload = "metadata";
+                mVideo.preload = "auto";
                 mPhoto.appendChild(mVideo);
               }
               mVideo.hidden = false;
@@ -5561,6 +5586,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               mVideo.addEventListener("error", onVideoLoad);
               if (mVideo.getAttribute("src") !== src) mVideo.src = src;
               if (mVideo.readyState >= 2) onVideoLoad();
+              /* chhoti photo dabate hi video chal jaye */
+              fgPlayVideo(mVideo);
               return;
             }
             if (mVideo) { mVideo.pause(); mVideo.hidden = true; mVideo.classList.remove("loaded"); }
@@ -6239,7 +6266,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var mainIsVideo = isVideoLink(it.img);
         var photoHTML = '<div class="m-photo loading' + (isFeat || mainIsVideo ? '' : ' crop-wm') + '" style="aspect-ratio:' + dims[0] + ' / ' + dims[1] + '"><span class="m-shimmer" aria-hidden="true"><span></span></span>' +
             (mainIsVideo
-              ? '<video src="' + it.img + '" poster="' + mediaThumb(it.img, it.thumb) + '" controls controlslist="nodownload noplaybackrate nofullscreen" disablepictureinpicture oncontextmenu="return false" playsinline preload="metadata"></video>'
+              ? '<video src="' + it.img + '" poster="' + mediaThumb(it.img, it.thumb) + '" controls controlslist="nodownload noplaybackrate nofullscreen" disablepictureinpicture oncontextmenu="return false" playsinline preload="auto"></video>'
               : '<img src="' + it.img + '" alt="' + it.alt + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />') +
           '</div>';
         var lcHTML = '<div class="m-lc">' +
@@ -6409,6 +6436,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         backdrop.setAttribute("aria-hidden","false");
         document.body.style.overflow = "hidden";
         modalCard.scrollTop = 0;
+        /* video wala product: khulte hi video chal jaye,
+           ek hi tap me (Shiva, 2026-12-27) */
+        var fgMainVideo = modalCard.querySelector(".m-item .m-photo video");
+        if (fgMainVideo) fgPlayVideo(fgMainVideo);
         modalCard.addEventListener("scroll", onModalScroll);
         fgStickUpdate();
         requestAnimationFrame(fgStickUpdate);
