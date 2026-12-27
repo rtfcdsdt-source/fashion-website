@@ -120,6 +120,8 @@
 #tab-photos .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #tab-photos .slotRm { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: #17202b; color: #fff; border: 2px solid #fff; font-size: 13px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: none; align-items: center; justify-content: center; }
 #tab-photos .slotInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+#tab-photos .upThumbs { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+#tab-photos .upThumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 14px; border: 2px solid #d5dbe4; display: block; }
 #tab-photos .linkbox { display: flex; gap: 8px; margin-top: 10px; }
 #tab-photos .linkbox input { flex: 1; min-width: 0; font-size: 13px; }
 #tab-photos .photo { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
@@ -238,7 +240,8 @@
       </div>
       <div class="err" id="ph-upErr" style="display:none"></div>
       <div id="ph-upResult" style="display:none">
-        <p class="ok">Photo uploaded!</p>
+        <p class="ok" id="ph-upOkText">Photo uploaded!</p>
+        <div class="upThumbs" id="ph-upThumbs"></div>
         <div class="linkbox">
           <input type="text" id="ph-linkOut" readonly>
           <button class="small" id="ph-copyNewBtn">Copy</button>
@@ -806,6 +809,25 @@
   var uploadedExtras = []; // upload ke baad chhoti photo ke link
   var slotsEl = document.getElementById("ph-slots");
 
+  // Ek saath upload ki gayi saari photo ek group me yaad rehti
+  // hain (phone par save), taaki "Your photos" list se ya page
+  // dobara khulne ke baad bhi Add Price and Name dabane par
+  // saari photo Add Product me aayen, sirf ek nahi.
+  function savePhotoGroup(mainUrl, extraUrls) {
+    try {
+      localStorage.setItem("fg-last-photo-group", JSON.stringify({
+        main: mainUrl, extras: extraUrls, at: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function readPhotoGroup() {
+    try {
+      var g = JSON.parse(localStorage.getItem("fg-last-photo-group") || "null");
+      if (g && g.main) return { main: g.main, extras: Array.isArray(g.extras) ? g.extras : [], at: g.at || 0 };
+    } catch (e) {}
+    return null;
+  }
+
   function showMsg(t, isErr) {
     msgEl.style.display = "block";
     msgEl.className = isErr ? "err" : "ok";
@@ -975,16 +997,30 @@
       // product me dohra link nahi jata. Pehla dabba badal diya ho
       // to wo nayi photo upload hoti hai.
       uploadedExtras = [];
+      var failedExtras = 0;
       var seenData = [picked.dataUrl];
       for (var i = 0; i < extras.length; i++) {
         if (!extras[i] || seenData.indexOf(extras[i].dataUrl) !== -1) continue;
         seenData.push(extras[i].dataUrl);
         var r2 = await uploadOne(extras[i]);
         if (r2.ok && r2.d && r2.d.ok) uploadedExtras.push(fullUrl(r2.d.id));
+        else failedExtras++;
       }
       linkOut.value = fullUrl(main.d.id);
+      savePhotoGroup(linkOut.value, uploadedExtras.slice());
+      var totalPhotos = 1 + uploadedExtras.length;
+      document.getElementById("ph-upOkText").textContent =
+        totalPhotos === 1 ? "Photo uploaded!" : totalPhotos + " photos uploaded!";
+      document.getElementById("ph-upThumbs").innerHTML =
+        [linkOut.value].concat(uploadedExtras).map(function (u) {
+          return '<img src="' + esc(u) + '" alt="">';
+        }).join("");
       upResult.style.display = "block";
-      showMsg("Photo uploaded.");
+      if (failedExtras) {
+        upErr.style.display = "block";
+        upErr.textContent = failedExtras + " photo could not upload. Add it again from Photos.";
+      }
+      showMsg(totalPhotos === 1 ? "Photo uploaded." : totalPhotos + " photos uploaded.");
       fileInput.value = "";
       picked = null;
       extras = [];
@@ -1050,7 +1086,15 @@
         copyText(input.value, this);
       });
       card.querySelector(".addBtn").addEventListener("click", function () {
-        window.__fgGoAdd(input.value.trim());
+        // Ye photo ek saath upload kiye group ki hai to saari
+        // photo Add Product me jayengi, sirf ye ek nahi.
+        var u = input.value.trim();
+        var g = readPhotoGroup();
+        if (g && (g.main === u || g.extras.indexOf(u) !== -1)) {
+          window.__fgGoAdd(g.main, g.extras.slice());
+        } else {
+          window.__fgGoAdd(u);
+        }
       });
       card.querySelector(".delBtn").addEventListener("click", function () {
         if (!confirm("Delete this photo? Its link will also stop working.")) return;
@@ -1223,6 +1267,7 @@
         priceInput.value = "";
         photoPreview.style.display = "none";
         extraPhotos = [];
+        try { localStorage.removeItem("fg-last-photo-group"); } catch (e) {}
         selectedPhoto = 0;
         renderExtras();
         loadProducts();
@@ -1315,7 +1360,22 @@
   document.getElementById("ap-logoutBtn").addEventListener("click", function () { window.__fgLogout(); });
 
 
-  window.__fgStartAdd = function () { code = window.__fgCode || ""; prefillFromUrl(); loadProducts(); };
+  window.__fgStartAdd = function () {
+    code = window.__fgCode || "";
+    prefillFromUrl();
+    // Page dobara khula ho aur aakhri upload ki photo abhi
+    // product me na gayi hon (24 ghante ke andar), to saari
+    // photo yahan pehle se bhari milen.
+    if (!photoInput.value.trim()) {
+      try {
+        var g = JSON.parse(localStorage.getItem("fg-last-photo-group") || "null");
+        if (g && g.main && Date.now() - (g.at || 0) < 24 * 60 * 60 * 1000) {
+          window.__fgPrefillPhoto(g.main, Array.isArray(g.extras) ? g.extras : []);
+        }
+      } catch (e) {}
+    }
+    loadProducts();
+  };
   window.__fgPrefillPhoto = function (u, extras) {
     photoInput.value = u;
     extraPhotos = (Array.isArray(extras) ? extras : []).filter(function (x) {
