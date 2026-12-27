@@ -1854,10 +1854,11 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_product" });
         return;
       }
-      // Teen chhoti photo ke link (optional, zyada se zyada 3).
+      // Chhoti photo ke link (optional). Kul had 20 photo, badi mila kar,
+      // isliye extra zyada se zyada 19.
       const extraPhotos = [];
       if (Array.isArray(body.photos)) {
-        for (const u of body.photos.slice(0, 3)) {
+        for (const u of body.photos.slice(0, 19)) {
           const t = typeof u === "string" ? u.trim() : "";
           if (!t || t === photo || extraPhotos.indexOf(t) !== -1) continue;
           if (t.length > 2000 || !isSafePhotoUrl(t)) {
@@ -1891,7 +1892,7 @@ module.exports = async (req, res) => {
         let extra = [];
         try { extra = JSON.parse(r.photos || "[]"); } catch (e) { extra = []; }
         if (!Array.isArray(extra)) extra = [];
-        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 3), created_at: r.created_at };
+        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), created_at: r.created_at };
       });
       send(res, 200, { ok: true, products: products });
       return;

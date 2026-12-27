@@ -3417,7 +3417,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               var price = Number(u.price);
               if (id.indexOf("u-") !== 0 || !name || !photo || !(price > 0)) return;
               for (var k = 0; k < SHOP_PRODUCTS.length; k++){ if (SHOP_PRODUCTS[k][0] === id) return; }
-              var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 3);
+              var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 19);
               rows.push([id, name, price, photo, [], extra]);
             });
             if (!rows.length) return;

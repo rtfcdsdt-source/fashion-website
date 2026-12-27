@@ -113,7 +113,7 @@
 #tab-photos .pick .pickSub { font-size: 13px; color: #667085; }
 #tab-photos #ph-fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 #tab-photos #ph-preview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
-#tab-photos .slots { display: flex; gap: 10px; margin-top: 12px; }
+#tab-photos .slots { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 #tab-photos .slotWrap { position: relative; width: 76px; height: 76px; flex: 0 0 auto; }
 #tab-photos .slot { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border: 2px dashed #c4cedb; border-radius: 14px; background: #f8fafc; color: #98a2b3; font-size: 30px; font-weight: 400; cursor: pointer; overflow: hidden; }
 #tab-photos .slot.filled { border-style: solid; border-color: #d5dbe4; padding: 0; }
@@ -147,11 +147,11 @@
 #tab-add .ok { color: #067647; font-size: 14px; margin-top: 8px; font-weight: 600; }
 #tab-add .empty { text-align: center; color: #667085; padding: 30px 10px; }
 #tab-add #ap-photoPreview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
-#tab-add .apThumbs { display: flex; gap: 10px; margin-top: 10px; }
+#tab-add .apThumbs { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 #tab-add .apThumb { position: relative; width: 64px; height: 64px; flex: 0 0 auto; }
 #tab-add .apThumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid #d5dbe4; display: block; }
 #tab-add .apThumbRm { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; background: #17202b; color: #fff; border: 2px solid #fff; font-size: 12px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-#tab-add .prod .miniThumbs { display: flex; gap: 6px; margin-top: 8px; }
+#tab-add .prod .miniThumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 #tab-add .prod .miniThumbs img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e8ef; }
 #tab-add .prod { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
 #tab-add .prod img { width: 100%; border-radius: 10px; display: block; }
@@ -800,7 +800,8 @@
   var msgEl = document.getElementById("ph-msg");
 
   var picked = null; // {dataUrl, mime} — badi photo
-  var extras = [null, null, null]; // teen chhoti photo {dataUrl, mime}
+  var MAX_PHOTOS = 20; // kul photo ki had, badi photo mila kar
+  var extras = []; // chhote dabbe {dataUrl, mime} ya null (khali dabba)
   var uploadedExtras = []; // upload ke baad chhoti photo ke link
   var slotsEl = document.getElementById("ph-slots");
 
@@ -856,10 +857,18 @@
     reader.readAsDataURL(f);
   }
 
-  // Teen dabbe badi photo ke neeche. Pehle dabbe me badi photo
-  // apne aap aa jati hai, baki do khali rehte hain. Khali dabbe
-  // par + hai, dabane se gallery khulti hai. Bhare dabbe par
-  // dabane se photo badalti hai, upar ke ✕ se hat jati hai.
+  // Chhote dabbe badi photo ke neeche, jitni marzi photo.
+  // Pehle dabbe me badi photo apne aap aa jati hai, uske baad ek
+  // khali dabba rehta hai. Khali dabbe me photo lagte hi agla
+  // khali dabba apne aap aa jata hai. Bhare dabbe par dabane se
+  // photo badalti hai, upar ke ✕ se hat jati hai. Kul had
+  // MAX_PHOTOS photo, badi photo mila kar.
+  function normalizeSlots() {
+    while (extras.length && !extras[extras.length - 1]) extras.pop();
+    var filled = extras.filter(Boolean).length;
+    if (filled && filled < MAX_PHOTOS) extras.push(null);
+    if (!filled && picked) extras = [null];
+  }
   function renderSlots() {
     slotsEl.innerHTML = extras.map(function (ex, i) {
       return '<div class="slotWrap">' +
@@ -881,7 +890,7 @@
           return;
         }
         upErr.style.display = "none";
-        shrinkPhoto(f, function (p) { extras[i] = p; renderSlots(); }, function () {
+        shrinkPhoto(f, function (p) { extras[i] = p; normalizeSlots(); renderSlots(); }, function () {
           upErr.style.display = "block";
           upErr.textContent = "This photo is not opening. Choose another photo.";
         });
@@ -890,6 +899,7 @@
     slotsEl.querySelectorAll(".slotRm").forEach(function (b) {
       b.addEventListener("click", function () {
         extras[Number(b.getAttribute("data-i"))] = null;
+        normalizeSlots();
         renderSlots();
       });
     });
@@ -912,8 +922,8 @@
       picked = p;
       preview.src = p.dataUrl;
       preview.style.display = "block";
-      // Pehle dabbe me badi photo apne aap, baki do khali.
-      extras = [p, null, null];
+      // Pehle dabbe me badi photo apne aap, phir ek khali dabba.
+      extras = [p, null];
       renderSlots();
       slotsEl.style.display = "flex";
       uploadBtn.disabled = false;
@@ -976,7 +986,7 @@
       showMsg("Photo uploaded.");
       fileInput.value = "";
       picked = null;
-      extras = [null, null, null];
+      extras = [];
       renderSlots();
       slotsEl.style.display = "none";
       preview.style.display = "none";
@@ -1091,7 +1101,7 @@
   var listEl = document.getElementById("ap-list");
   var msgEl = document.getElementById("ap-msg");
   var extraRow = document.getElementById("ap-extraRow");
-  var extraPhotos = []; // teen chhoti photo ke link
+  var extraPhotos = []; // chhoti photo ke link, kul 20 photo tak (badi mila kar)
 
   function renderExtras() {
     extraRow.style.display = extraPhotos.length ? "flex" : "none";
@@ -1164,7 +1174,7 @@
       var r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: extraPhotos.slice(0, 3) })
+        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: extraPhotos.slice(0, 19) })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
@@ -1273,7 +1283,7 @@
     photoPreview.src = u;
     photoPreview.style.display = "block";
     photoPreview.onerror = function () { photoPreview.style.display = "none"; };
-    extraPhotos = (Array.isArray(extras) ? extras : []).slice(0, 3);
+    extraPhotos = (Array.isArray(extras) ? extras : []).slice(0, 19);
     renderExtras();
   };
 })();
