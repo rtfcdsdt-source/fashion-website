@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="/api/photo?panelicon=192">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overflow-x: clip; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f3f6; color: #17202b; }
   .topbar { background: rgba(255,255,255,.92); color: #17202b; position: sticky; top: 0; z-index: 30; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .tabs { max-width: 760px; margin: 0 auto; padding: 12px; display: flex; gap: 4px; }
@@ -186,6 +187,7 @@
 #tab-add #ap-thumbInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 #tab-add .thumbNote { color: #667085; font-size: 13px; margin-top: 8px; }
 
+#tab-shop, #tab-shop .card { min-width: 0; max-width: 100%; }
 #tab-shop .card { background: #fff; border-radius: 20px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 8px 26px rgba(20,30,45,.08); }
 #tab-shop .card h2 { margin: 0 0 10px; font-size: 17px; }
 #tab-shop input, #tab-shop select, #tab-shop button { font-size: 15px; font-family: inherit; }
@@ -196,9 +198,12 @@
 #tab-shop button.small { padding: 9px 13px; font-size: 14px; }
 #tab-shop button.del { background: #fff5f4; color: #b42318; border: 0; box-shadow: none; }
 #tab-shop button:disabled { opacity: .45; cursor: default; }
-#tab-shop .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-#tab-shop .row input { flex: 1; }
-#tab-shop .line { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid #eef2f7; }
+#tab-shop .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-width: 0; }
+#tab-shop .row input { flex: 1 1 0; min-width: 0; }
+#tab-shop .row select { flex: 1 1 0; min-width: 0; }
+#tab-shop .row button, #tab-shop .row .fileLbl { flex: 0 0 auto; }
+#tab-shop .line { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid #eef2f7; min-width: 0; }
+#tab-shop .line button { flex: 0 0 auto; }
 #tab-shop .line:first-child { border-top: 0; }
 #tab-shop .line .grow { flex: 1; min-width: 0; }
 #tab-shop .line .grow b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -206,22 +211,24 @@
 #tab-shop .empty { text-align: center; color: #667085; padding: 24px 10px; }
 #tab-shop .err { color: #b42318; font-size: 14px; margin-top: 8px; font-weight: 600; }
 #tab-shop .ok { color: #067647; font-size: 14px; margin-top: 8px; font-weight: 600; }
-#tab-shop .prod { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #eef2f7; }
+#tab-shop .prod { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; padding: 12px 0; border-top: 1px solid #eef2f7; min-width: 0; max-width: 100%; }
 #tab-shop .prod:first-child { border-top: 0; }
 #tab-shop .prod .thumb { position: relative; width: 64px; height: 80px; flex: 0 0 auto; }
 #tab-shop .prod .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid #e3e8ef; display: block; background: #eef2f7; }
 #tab-shop .prod .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 26px; height: 26px; border-radius: 50%; background: rgba(17,24,39,.72); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; padding-left: 2px; pointer-events: none; }
-#tab-shop .prod .fields { flex: 1; min-width: 0; display: grid; gap: 8px; }
-#tab-shop .prod .fields .two { display: flex; gap: 8px; }
-#tab-shop .prod .fields .two input { width: 110px; flex: 0 0 auto; }
-#tab-shop .prod .fields .two select { flex: 1; }
-#tab-shop .prod .fields .acts { display: flex; gap: 8px; }
+#tab-shop .prod .fields { grid-column: 2; grid-row: 1 / span 2; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+#tab-shop .prod .fields > input { width: 100%; min-width: 0; }
+#tab-shop .prod .fields .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
+#tab-shop .prod .fields .two input { width: 100%; min-width: 0; }
+#tab-shop .prod .fields .two select { grid-column: 1 / -1; width: 100%; min-width: 0; }
+#tab-shop .prod .fields .acts { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
+#tab-shop .prod .fields .acts button, #tab-shop .prod .fields .acts .fileLbl { flex: 1 1 auto; text-align: center; white-space: nowrap; }
 #tab-shop .count { color: #667085; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
 #tab-shop .lbl { display: block; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #8a94a3; margin: 14px 0 7px; }
 #tab-shop .lbl:first-of-type { margin-top: 0; }
 #tab-shop textarea { width: 100%; }
-#tab-shop .switchRow { display: flex; align-items: center; gap: 12px; }
-#tab-shop .switchRow .grow { flex: 1; }
+#tab-shop .switchRow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#tab-shop .switchRow .grow { flex: 1; min-width: 0; }
 #tab-shop .switchRow b { font-size: 16px; }
 #tab-shop .switchRow span { display: block; color: #667085; font-size: 13px; margin-top: 2px; }
 #tab-shop .pillBtn { min-width: 92px; }
@@ -229,8 +236,8 @@
 #tab-shop .bannerPrev { width: 100%; height: 120px; object-fit: cover; border-radius: 14px; display: none; margin-bottom: 10px; background: #eef2f7; }
 #tab-shop .fileLbl { display: inline-block; background: #fff; color: #344054; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(20,30,45,.10); }
 #tab-shop .prod .sold { color: #067647; font-size: 12.5px; font-weight: 800; }
-#tab-shop .prod .moveBtns { display: flex; flex-direction: column; gap: 6px; }
-#tab-shop .prod .moveBtns button { padding: 7px 11px; font-size: 13px; }
+#tab-shop .prod .moveBtns { grid-column: 1; grid-row: 2; align-self: start; display: flex; flex-direction: row; gap: 6px; }
+#tab-shop .prod .moveBtns button { flex: 1; padding: 7px 0; font-size: 13px; }
 #tab-shop button.outOn { background: #171717; box-shadow: none; }
 #tab-add select { width: 100%; padding: 13px 12px; border-radius: 10px; border: 1.5px solid #d5dbe4; background: #fff; color: #17202b; font-size: 16px; font-family: inherit; }
 
