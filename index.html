@@ -5307,6 +5307,63 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       fgCartSave();
       fgMyOrdersSave();
 
+      /* Scroll par bina dabaye (Shiva, 2026-12-27): product
+         feed me scroll karte jao to agli badi photo/video
+         seedha saamne aaye. Isliye "View all products" wala
+         chhota grid har product ke beech me nahi, feed ke
+         aakhir me ek baar aata hai; aur video saamne aane
+         par bina awaaz apne aap chalta hai, hatne par ruk
+         jata hai (awaaz customer khud khol sakta hai). */
+      var fgVideoObs = null;
+      function fgObserveVideo(v){
+        if (!v || v.dataset.fgObs) return;
+        v.dataset.fgObs = "1";
+        v.muted = true;
+        v.loop = true;
+        if (!("IntersectionObserver" in window)) return;
+        if (!fgVideoObs){
+          fgVideoObs = new IntersectionObserver(function(entries){
+            entries.forEach(function(en){
+              var vid = en.target;
+              if (vid.hidden) { try { vid.pause(); } catch(e){} return; }
+              if (en.isIntersecting && en.intersectionRatio >= 0.5){
+                vid.muted = true;
+                var pr = vid.play();
+                if (pr && pr.catch) pr.catch(function(){});
+              } else {
+                try { vid.pause(); } catch(e){}
+              }
+            });
+          }, { root: modalCard, threshold: [0, 0.5] });
+        }
+        fgVideoObs.observe(v);
+      }
+      function wireMoreFeed(feedBox){
+        if (!feedBox || feedBox.dataset.fgWired) return;
+        feedBox.dataset.fgWired = "1";
+        feedBox.addEventListener("click", function(e){
+          var b = e.target && e.target.closest ? e.target.closest("[data-open]") : null;
+          if (b) openModal(b.getAttribute("data-open"));
+        });
+        var feedProdGrid = feedBox.querySelector(".m-moreprod");
+        var feedMoreBtn = feedBox.querySelector(".m-morebtn");
+        if (feedProdGrid && feedMoreBtn){
+          var feedShown = feedProdGrid.querySelectorAll(".pcard").length;
+          feedMoreBtn.addEventListener("click", function(){
+            var next = SHOP_PRODUCTS.slice(feedShown, feedShown + MORE_CHUNK);
+            if (next.length){
+              feedProdGrid.insertAdjacentHTML("beforeend", next.map(prodCardHTML).join(""));
+              feedShown += next.length;
+            }
+            if (feedShown >= SHOP_PRODUCTS.length) feedMoreBtn.parentNode.style.display = "none";
+          });
+        }
+      }
+      function appendMoreFeedOnce(){
+        if (modalCard.querySelector(".m-morefeed")) return;
+        modalCard.insertAdjacentHTML("beforeend", moreFeedHTML());
+        wireMoreFeed(modalCard.querySelector(".m-morefeed"));
+      }
       function wireModalSection(sec){
         var mPhoto = sec.querySelector(".m-photo");
         var mImg = mPhoto.querySelector("img");
@@ -5339,26 +5396,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            the shop grid itself. Load more appends the next chunk
            of the catalogue (60 at a time, like the shop page)
            until every product stands in the feed. */
-        var feedBox = sec.querySelector(".m-morefeed");
-        if (feedBox){
-          feedBox.addEventListener("click", function(e){
-            var b = e.target && e.target.closest ? e.target.closest("[data-open]") : null;
-            if (b) openModal(b.getAttribute("data-open"));
-          });
-          var feedProdGrid = feedBox.querySelector(".m-moreprod");
-          var feedMoreBtn = feedBox.querySelector(".m-morebtn");
-          if (feedProdGrid && feedMoreBtn){
-            var feedShown = feedProdGrid.querySelectorAll(".pcard").length;
-            feedMoreBtn.addEventListener("click", function(){
-              var next = SHOP_PRODUCTS.slice(feedShown, feedShown + MORE_CHUNK);
-              if (next.length){
-                feedProdGrid.insertAdjacentHTML("beforeend", next.map(prodCardHTML).join(""));
-                feedShown += next.length;
-              }
-              if (feedShown >= SHOP_PRODUCTS.length) feedMoreBtn.parentNode.style.display = "none";
-            });
-          }
-        }
+        if (mVideo) fgObserveVideo(mVideo);
+        wireMoreFeed(sec.querySelector(".m-morefeed"));
         var shareBtn = sec.querySelector(".m-share");
         if (shareBtn){
           shareBtn.addEventListener("click", function(){
@@ -5453,6 +5492,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 mVideo.playsInline = true;
                 mVideo.preload = "metadata";
                 mPhoto.appendChild(mVideo);
+                fgObserveVideo(mVideo);
               }
               mVideo.hidden = false;
               mVideo.classList.remove("loaded");
@@ -6043,6 +6083,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           setupDescToggles(secs[i]);
         }
         modalRenderedCount = secs.length;
+        if (!modalPendingIds.length) appendMoreFeedOnce();
       }
       /* Like/Comment apni jagah se na hile (Shiva, 2026-12-27):
          patti chhoti photo ke bagal me hi rehti hai aur scroll
@@ -6263,15 +6304,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<div class="m-congrats" hidden><span class="cg-confetti" aria-hidden="true"><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i><i class="cg-piece confetti-piece"></i></span><button type="button" class="m-congrats-close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span class="cg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14.5 27l8 8L38 18"/></svg></span><p class="m-congrats-head">🎉 Congratulations! Your order has been placed</p><p class="m-congrats-line cg-name"></p><p class="m-congrats-line cg-size"></p><p class="m-congrats-line cg-colour" hidden></p><p class="m-congrats-line cg-price">Price: ₹' + it.price + '</p><p class="m-congrats-line cg-oid"></p><p class="m-congrats-line">Shiva will confirm your order soon.</p><button type="button" class="fg-orders-btn">📦 View in My Orders</button></div>') + reviewHTML +
             '<button class="desc-toggle" type="button" aria-expanded="false" hidden>Read more <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
           '</div>' +
-          /* EVERY section: below the review form, fitted right
-             under the "Review bhejein" button, the Shop page's
-             full product feed — the 6 featured photos with their
-             red Shop pills plus the whole catalogue (all 215
-             hoodies, chunk-loaded with Load more) — so whichever
-             product is opened, featured or hoodie, the same main
-             feed stands below its review and the visitor can jump
-             straight to any product */
-          moreFeedHTML() + cartHTML +
+          /* "View all products" grid har section ke beech me
+             nahi hai (Shiva, 2026-12-27): scroll karte jane par
+             agli badi photo/video bina dabaye saamne aaye,
+             isliye grid feed ke aakhir me ek baar aata hai
+             (appendMoreFeedOnce) */
+          cartHTML +
         '</section>';
       }
 
@@ -6319,6 +6357,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           wireModalSection(sec);
         });
         modalRenderedCount = modalCard.querySelectorAll(".m-item").length;
+        if (!modalPendingIds.length) appendMoreFeedOnce();
         /* the X button needs no per-open listener: one delegated
            handler on the card (registered once, below closeModal)
            catches its clicks no matter how often the viewer's
