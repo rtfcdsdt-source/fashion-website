@@ -153,6 +153,7 @@
 #tab-add input:focus { outline: 2px solid #E7000C; outline-offset: 0; border-color: #E7000C; }
 #tab-add button { background: #E7000C; color: #fff; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 700; cursor: pointer; }
 #tab-add button.ghost { background: #fff; color: #17202b; border: 1.5px solid #d5dbe4; }
+#tab-add button.nosizeOn { background: #171717; color: #fff; border-color: #171717; }
 #tab-add button.small { padding: 9px 13px; font-size: 14px; }
 #tab-add button:disabled { opacity: .45; cursor: default; }
 #tab-add #ap-addBtn { flex: 1; min-width: 150px; padding: 14px 18px; font-size: 17px; }
@@ -396,6 +397,8 @@
       <input type="number" id="ap-priceInput" placeholder="Example: 700" min="1" step="1" inputmode="numeric">
       <label for="ap-catSelect">Category</label>
       <select id="ap-catSelect"><option value="">All</option></select>
+      <label>Size</label>
+      <button type="button" class="ghost small" id="ap-nosizeBtn" aria-pressed="false">No size</button>
       <div class="row" style="margin-top:14px">
         <button id="ap-addBtn">Add Product</button>
         <button class="ghost small" id="ap-logoutBtn">Change code</button>
@@ -1568,6 +1571,14 @@
   var photoPreview = document.getElementById("ap-photoPreview");
   var videoPreview = document.getElementById("ap-videoPreview");
   var addBtn = document.getElementById("ap-addBtn");
+  var nosizeBtn = document.getElementById("ap-nosizeBtn");
+  var apNoSize = false;
+  if (nosizeBtn) nosizeBtn.addEventListener("click", function () {
+    apNoSize = !apNoSize;
+    nosizeBtn.textContent = apNoSize ? "No size \u2713" : "No size";
+    nosizeBtn.classList.toggle("nosizeOn", apNoSize);
+    nosizeBtn.setAttribute("aria-pressed", String(apNoSize));
+  });
   var addErr = document.getElementById("ap-addErr");
   var addOk = document.getElementById("ap-addOk");
   var listEl = document.getElementById("ap-list");
@@ -1807,7 +1818,7 @@
       var r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail, cat: (document.getElementById("ap-catSelect") || {}).value || "" })
+        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail, cat: (document.getElementById("ap-catSelect") || {}).value || "", nosize: apNoSize })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
@@ -1816,6 +1827,8 @@
         photoInput.value = "";
         nameInput.value = "";
         priceInput.value = "";
+        apNoSize = false;
+        if (nosizeBtn) { nosizeBtn.textContent = "No size"; nosizeBtn.classList.remove("nosizeOn"); nosizeBtn.setAttribute("aria-pressed", "false"); }
         photoPreview.style.display = "none";
         videoPreview.pause();
         videoPreview.removeAttribute("src");
@@ -2301,6 +2314,7 @@
         '<div class="acts" style="flex-wrap:wrap">' +
         '<button class="small sh-save">Save</button>' +
         '<button class="small ghost sh-out' + (p.out ? ' outOn' : '') + '">' + (p.out ? 'Out of stock ✓' : 'Out of stock') + '</button>' +
+        '<button class="small ghost sh-nosize' + (p.nosize ? ' outOn' : '') + '">' + (p.nosize ? 'No size ✓' : 'No size') + '</button>' +
         '<label class="fileLbl sh-photoLbl">Change photo<input type="file" class="sh-photoInput" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>' +
         '<button class="small del sh-del">Delete</button>' +
         '</div>' +
@@ -2326,7 +2340,7 @@
         this.disabled = true;
         this.textContent = "Saving…";
         try {
-          var r = await post("shop-update", { kind: p.kind, id: p.id, name: name, price: price, cat: cat, mrp: mrp, out: !!p.out, photo: p.newPhoto || "" });
+          var r = await post("shop-update", { kind: p.kind, id: p.id, name: name, price: price, cat: cat, mrp: mrp, out: !!p.out, nosize: !!p.nosize, photo: p.newPhoto || "" });
           if (r.ok) { showMsg("Saved. It will show in the shop."); loadShop(); }
           else showErr("sh-prodErr", "Not saved. Try again.");
         } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
@@ -2338,6 +2352,12 @@
         this.textContent = p.out ? "Out of stock ✓" : "Out of stock";
         this.classList.toggle("outOn", !!p.out);
         showMsg(p.out ? "Tap Save to make it out of stock." : "Tap Save to bring it back in stock.");
+      });
+      row.querySelector(".sh-nosize").addEventListener("click", function () {
+        p.nosize = !p.nosize;
+        this.textContent = p.nosize ? "No size ✓" : "No size";
+        this.classList.toggle("outOn", !!p.nosize);
+        showMsg(p.nosize ? "Tap Save to remove size from this product." : "Tap Save to show size again.");
       });
       row.querySelector(".sh-photoInput").addEventListener("change", function () {
         var f = this.files && this.files[0];
@@ -2439,13 +2459,13 @@
       if (res[2]) renderLogo(res[2].logo || "");
       products = [];
       if (res[3]) (res[3].items || []).forEach(function (it) {
-        products.push({ kind: "featured", id: it.id, name: it.title, price: it.price, photo: it.img, cat: it.cat || "", thumbnail: "", mrp: it.mrp || 0, out: !!it.out, sort: it.sort || 0 });
+        products.push({ kind: "featured", id: it.id, name: it.title, price: it.price, photo: it.img, cat: it.cat || "", thumbnail: "", mrp: it.mrp || 0, out: !!it.out, sort: it.sort || 0, nosize: !!it.nosize });
       });
       if (res[5]) (res[5].products || []).forEach(function (u) {
-        products.push({ kind: "user", id: u.id, name: u.name, price: u.price, photo: u.photo, cat: u.cat || "", thumbnail: u.thumbnail || "", mrp: u.mrp || 0, out: !!u.out, sort: u.sort || 0 });
+        products.push({ kind: "user", id: u.id, name: u.name, price: u.price, photo: u.photo, cat: u.cat || "", thumbnail: u.thumbnail || "", mrp: u.mrp || 0, out: !!u.out, sort: u.sort || 0, nosize: !!u.nosize });
       });
       if (res[4]) (res[4].products || []).forEach(function (r) {
-        products.push({ kind: "shop", id: "h-" + r[0], name: r[1], price: r[2], photo: r[3], cat: r[7] || "hoodies", thumbnail: "", mrp: r[8] || 0, out: !!r[9], sort: r[10] || 0 });
+        products.push({ kind: "shop", id: "h-" + r[0], name: r[1], price: r[2], photo: r[3], cat: r[7] || "hoodies", thumbnail: "", mrp: r[8] || 0, out: !!r[9], sort: r[10] || 0, nosize: !!r[11] });
       });
       if (products.some(function (x) { return x.sort > 0; })) {
         products.sort(function (a, b) { return (a.sort || 99999) - (b.sort || 99999); });
