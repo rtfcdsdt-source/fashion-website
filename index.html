@@ -229,6 +229,7 @@
         border:2px solid #dc2626;padding:2px 7px 4px;letter-spacing:.02em;
       }
       .brand .name{font-weight:800;letter-spacing:.14em;font-size:13px;text-transform:uppercase}
+      .brand .mark img{display:block;height:32px;width:auto;max-width:110px;object-fit:contain}
       .brand .name small{display:block;letter-spacing:.22em;font-size:9px;color:var(--ink-soft);font-weight:600}
       .search{
         flex:1;display:flex;align-items:stretch;min-width:0;overflow:hidden;
@@ -410,6 +411,49 @@
       }
       .chip.active{background:#000;border-color:#000;box-shadow:inset 0 0 0 2px #fff}
       .filterbar .spacer{flex:1}
+      /* Panel shop control (2026-12-27): upar line, banner, band
+         strip, out of stock, kata daam, size chart, coupon.
+         Sab band haal me rahte hain, panel se lagane par dikhte. */
+      .fg-topline{display:none;text-align:center;background:#dc2626;color:#fff;
+        font-weight:700;font-size:13.5px;padding:8px 14px;letter-spacing:.01em}
+      .fg-topline.show{display:block}
+      .fg-closed{display:none;max-width:1440px;margin:14px auto 0;padding:0 clamp(14px,3vw,28px)}
+      .fg-closed.show{display:block}
+      .fg-closed .box{background:#171717;color:#fff;border-radius:16px;
+        padding:16px 18px;font-weight:800;font-size:17px;text-align:center;
+        box-shadow:0 10px 28px rgba(0,0,0,.18)}
+      .fg-closed .box small{display:block;font-weight:600;font-size:13.5px;color:rgba(255,255,255,.75);margin-top:4px}
+      .fg-banner{display:none;max-width:1440px;margin:0 auto;padding:14px clamp(14px,3vw,28px) 2px}
+      .fg-banner.show{display:block}
+      .fg-banner .frame{border-radius:16px;overflow:hidden;background:#17140f;
+        box-shadow:0 12px 32px rgba(0,0,0,.16)}
+      .fg-banner img,.fg-banner video{display:block;width:100%;height:clamp(200px,27vw,330px);object-fit:cover}
+      @media (max-width:560px){.fg-banner img,.fg-banner video{height:215px}}
+      .fg-outbadge{position:absolute;top:10px;left:10px;z-index:3;background:rgba(17,17,17,.88);
+        color:#fff;font-weight:800;font-size:12px;padding:6px 11px;border-radius:999px;letter-spacing:.02em}
+      .scard,.pcard{position:relative}
+      .m-price .mrp{color:#9a9a9a;text-decoration:line-through;font-weight:700;font-size:17px;margin-right:8px}
+      .m-price .off{color:#15803d;font-weight:800;font-size:14px;margin-left:8px}
+      .m-outline{color:#dc2626;font-weight:800;font-size:15px;margin:2px 0 10px}
+      .m-sizechart{margin:12px 0 4px}
+      .m-sizechart button{border:1.5px solid #d5dbe4;background:#fff;border-radius:999px;
+        padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;
+        box-shadow:0 2px 8px rgba(0,0,0,.05)}
+      .m-sizechart .body{margin-top:10px;border:1px solid #e5e9ef;border-radius:16px;
+        padding:14px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+      .m-sizechart img{width:100%;border-radius:12px;display:block}
+      .m-sizechart pre{white-space:pre-wrap;font:inherit;font-size:14.5px;margin:0;line-height:1.6}
+      .fg-coupon{display:flex;gap:8px;margin:12px 0 2px}
+      .fg-coupon input{flex:1;min-width:0;border:1.5px solid #d5dbe4;border-radius:12px;
+        padding:12px 14px;font:inherit;font-size:15px;text-transform:uppercase;background:#fff}
+      .fg-coupon button{border:0;background:#171717;color:#fff;border-radius:12px;
+        padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer}
+      .fg-coupon-msg{font-size:13.5px;font-weight:700;margin:7px 0 0;display:none}
+      .fg-coupon-msg.ok{display:block;color:#15803d}
+      .fg-coupon-msg.err{display:block;color:#dc2626}
+      .fg-cart-line{display:flex;justify-content:space-between;font-size:14.5px;
+        font-weight:600;color:#444;padding:3px 0}
+      .fg-cart-line .minus{color:#15803d;font-weight:800}
 
       /* ---------- shop grid: tall scene cards ----------
          The Shop grid works like the Trailers grid: even columns
@@ -2336,7 +2380,7 @@
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <a class="brand" href="#" aria-label="Fashion Goals home">
-        <span class="mark">FG</span>
+        <span class="mark" id="brandMark">FG</span>
         <span class="name">Fashion Goals<small>The Style Board</small></span>
       </a>
       <div class="search">
@@ -2358,6 +2402,10 @@
       <button class="fg-install-btn" type="button">📲 Install App</button>
       <button class="fg-install-x" type="button" aria-label="Close install offer">✕</button>
     </div>
+
+    <div class="fg-topline" id="fgTopLine"></div>
+    <div class="fg-closed" id="fgClosed"><div class="box">Shop is closed<small>Please come back later.</small></div></div>
+    <div class="fg-banner" id="fgBanner"><div class="frame" id="fgBannerFrame"></div></div>
 
     <div class="filterbar" id="feed">
       <div id="chips" style="display:contents"></div>
@@ -3043,29 +3091,34 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       /* ----- shop categories: All / Hoodies / Shirts / Jeans -----
          Hoodies are the catalogue products below (SHOP_PRODUCTS);
          Shirts and Jeans are the featured photos (ITEMS). */
+      /* Panel shop control (2026-12-27, Shiva): hisse (category)
+         panel se jode/hataye ja sakte hain. Pehle purane hisse
+         dikhte hain, phir server wale aa jate hain — dikhna
+         bilkul waisa hi rehta hai. */
       var CATS = [
         { id:"all", name:"All" },
         { id:"hoodies", name:"Hoodies" },
         { id:"shirts", name:"Shirts" },
         { id:"jeans", name:"Jeans" }
       ];
+      /* Panel wali setting (band/chalu, delivery, size chart):
+         pehle purani haal, server se aane par badal jati hai. */
+      window.__fgShop = { open:true, delivery:0, sizeChart:"", sizeChartText:"" };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
       var chipsWrap = document.getElementById("chips");
-      var chipDefs = CATS.filter(function(c){
-        /* Hoodies live in the catalogue (SHOP_PRODUCTS), not in the
-           featured ITEMS, so that chip always stands — the catalogue
-           holds the 215 hoodies. */
-        return c.id === "all" || c.id === "hoodies" || visibleItems().some(function(it){ return it.cat===c.id; });
-      });
-      chipDefs.forEach(function(c){
-        var b = document.createElement("button");
-        b.className = "chip" + (c.id==="all" ? " active" : "");
-        b.dataset.chip = c.id; b.textContent = c.name;
-        b.addEventListener("click", function(){ setBoard(c.id); });
-        chipsWrap.appendChild(b);
-      });
+      function renderChips(){
+        chipsWrap.innerHTML = "";
+        CATS.forEach(function(c){
+          var b = document.createElement("button");
+          b.className = "chip" + (state.board===c.id ? " active" : "");
+          b.dataset.chip = c.id; b.textContent = c.name;
+          b.addEventListener("click", function(){ setBoard(c.id); });
+          chipsWrap.appendChild(b);
+        });
+      }
+      renderChips();
 
       /* Back button (Shiva, 2026-12-26): banda kitna bhi aage
          jaye, back dabane par ek-ek step peeche aaye — jo hissa
@@ -3159,23 +3212,161 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var menuPanel = document.getElementById("menuPanel");
       var menuHTML = '<button type="button" class="menu-close" id="menuClose" aria-label="Close menu">✕</button>';
       CATS.forEach(function(c){
-        if (c.id !== "all" && !visibleItems().some(function(it){ return it.cat===c.id; })) return;
         menuHTML += '<button type="button" data-menu-board="' + c.id + '">' + (c.id === "all" ? "All photos" : c.name) + '</button>';
       });
-      menuHTML += '<div class="sep"></div>' +
-        '<a href="https://in.pinterest.com/Fashiongoalsshivly/" target="_blank" rel="noopener">Pinterest</a>' +
-        '<a href="https://www.instagram.com/wolf.7588197/" target="_blank" rel="noopener">Instagram</a>' +
-        '<a href="https://fashiongoalsblog.blogspot.com/" target="_blank" rel="noopener">Fashion Blog</a>' +
-        '<div class="sep"></div>' +
+      menuHTML += '<div class="sep" id="menuSep1"></div>' +
+        '<a href="https://in.pinterest.com/Fashiongoalsshivly/" target="_blank" rel="noopener" data-menu-key="pinterest">Pinterest</a>' +
+        '<a href="https://www.instagram.com/wolf.7588197/" target="_blank" rel="noopener" data-menu-key="instagram">Instagram</a>' +
+        '<a href="https://fashiongoalsblog.blogspot.com/" target="_blank" rel="noopener" data-menu-key="blog">Fashion Blog</a>' +
+        '<div class="sep" id="menuSep2"></div>' +
         /* Shiva 2026-12-25: header wale cart + dil ab menu ke andar */
-        '<button type="button" id="cartBtn" aria-label="Open cart">🛒 Cart <span id="cartCount">0</span></button>' +
-        '<button type="button" id="wishBtn" aria-label="Open wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> Wishlist <span id="wishCount">0</span></button>' +
-        '<button type="button" id="myOrdersBtn" aria-label="My Orders">📦 My Orders <span id="myOrdersCount">0</span></button>' +
-        '<button type="button" id="myAddressBtn" aria-label="My Address">📍 My Address</button>' +
+        '<button type="button" id="cartBtn" aria-label="Open cart" data-menu-key="cart">🛒 <span class="menuLabel">Cart</span> <span id="cartCount">0</span></button>' +
+        '<button type="button" id="wishBtn" aria-label="Open wishlist" data-menu-key="wishlist"><span style="color:#E7000C" aria-hidden="true">♥</span> <span class="menuLabel">Wishlist</span> <span id="wishCount">0</span></button>' +
+        '<button type="button" id="myOrdersBtn" aria-label="My Orders" data-menu-key="orders">📦 <span class="menuLabel">My Orders</span> <span id="myOrdersCount">0</span></button>' +
+        '<button type="button" id="myAddressBtn" aria-label="My Address" data-menu-key="address">📍 <span class="menuLabel">My Address</span></button>' +
         /* Shiva 2026-12-26: policy page ke chhote link menu ke neeche */
-        '<div class="sep"></div>' +
+        '<div class="sep" id="menuSep3"></div>' +
         '<div class="policy-links"><a href="/privacy.html">Privacy</a> | <a href="/return.html">Return</a> | <a href="/terms.html">Terms</a> | <a href="/contact.html">Contact</a></div>';
       menuPanel.innerHTML = menuHTML;
+      /* Panel se hisse badle to chips + menu ke hisse dobara banein.
+         Menu ki baki line (Cart, Wishlist...) waisi hi rehti hain,
+         unke button/count nahi tootte. */
+      function bindMenuBoards(){
+        menuPanel.querySelectorAll("[data-menu-board]").forEach(function(el){
+          el.addEventListener("click", function(){
+            closeMenu();
+            if (document.body.classList.contains("product-open") && typeof closeModal === "function") closeModal();
+            setBoard(el.dataset.menuBoard);
+            document.getElementById("feed").scrollIntoView({ behavior:"smooth", block:"start" });
+          });
+        });
+      }
+      function renderMenuCats(){
+        menuPanel.querySelectorAll("[data-menu-board]").forEach(function(el){ el.remove(); });
+        var sep = document.getElementById("menuSep1");
+        CATS.forEach(function(c){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("data-menu-board", c.id);
+          b.textContent = c.id === "all" ? "All photos" : c.name;
+          menuPanel.insertBefore(b, sep);
+        });
+        bindMenuBoards();
+      }
+      /* Panel wali menu line lagao: jo hati wo gayab, naam badla
+         wo badla, nayi line policy wali line se pehle jud gayi. */
+      function applyMenuConfig(items){
+        if (!Array.isArray(items)) return;
+        var byKey = {};
+        items.forEach(function(it){ if (it && it.key) byKey[it.key] = it; });
+        ["pinterest","instagram","blog","cart","wishlist","orders","address"].forEach(function(k){
+          var el = menuPanel.querySelector('[data-menu-key="' + k + '"]');
+          if (!el) return;
+          var it = byKey[k];
+          if (!it) { el.remove(); return; }
+          if (it.kind === "link") {
+            el.textContent = it.label;
+            if (it.url) el.setAttribute("href", it.url);
+          } else {
+            var lab = el.querySelector(".menuLabel");
+            if (lab) lab.textContent = it.label;
+          }
+        });
+        var sep3 = document.getElementById("menuSep3");
+        items.forEach(function(it){
+          if (!it || it.key || it.kind !== "link" || !it.label || !it.url) return;
+          var a = document.createElement("a");
+          a.href = it.url; a.target = "_blank"; a.rel = "noopener";
+          a.textContent = it.label;
+          menuPanel.insertBefore(a, sep3);
+        });
+      }
+      (function loadShopConfig(){
+        try {
+          fetch("/api/products?action=categories", { cache:"no-store" }).then(function(r){
+            return r.ok ? r.json() : null;
+          }).then(function(data){
+            if (!data || !data.ok || !Array.isArray(data.categories)) return;
+            CATS = [{ id:"all", name:"All" }].concat(data.categories.filter(function(c){
+              return c && c.id && c.id !== "all" && c.name;
+            }));
+            if (!CATS.some(function(c){ return c.id === state.board; })) state.board = "all";
+            renderChips();
+            renderMenuCats();
+            render();
+          }).catch(function(){});
+          fetch("/api/products?action=menu", { cache:"no-store" }).then(function(r){
+            return r.ok ? r.json() : null;
+          }).then(function(data){
+            if (data && data.ok) applyMenuConfig(data.items);
+          }).catch(function(){});
+          fetch("/api/products?action=settings", { cache:"no-store" }).then(function(r){
+            return r.ok ? r.json() : null;
+          }).then(function(data){
+            if (!data || !data.ok) return;
+            window.__fgShop = {
+              open: data.shopOpen !== false,
+              delivery: Number(data.delivery) || 0,
+              sizeChart: data.sizeChart || "",
+              sizeChartText: data.sizeChartText || ""
+            };
+            if (data.topLine) {
+              var tl = document.getElementById("fgTopLine");
+              if (tl) { tl.textContent = data.topLine; tl.classList.add("show"); }
+            }
+            if (!window.__fgShop.open) {
+              var cl = document.getElementById("fgClosed");
+              if (cl) cl.classList.add("show");
+            }
+            if (data.banner) {
+              var bw = document.getElementById("fgBanner");
+              var bf = document.getElementById("fgBannerFrame");
+              if (bw && bf) {
+                bf.innerHTML = "";
+                var isVid = /res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(data.banner) ||
+                  /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(data.banner);
+                if (isVid) {
+                  var v = document.createElement("video");
+                  v.src = data.banner; v.muted = true; v.loop = true;
+                  v.autoplay = true; v.playsInline = true;
+                  v.setAttribute("playsinline", "");
+                  bf.appendChild(v);
+                  var pp = v.play(); if (pp && pp.catch) pp.catch(function(){});
+                } else {
+                  var im = document.createElement("img");
+                  im.src = data.banner; im.alt = "";
+                  bf.appendChild(im);
+                }
+                bw.classList.add("show");
+              }
+            }
+            if (data.searchWords) {
+              var words = String(data.searchWords).split(",")
+                .map(function(w){ return w.trim(); }).filter(Boolean).slice(0, 12);
+              var si = document.getElementById("searchInput");
+              if (si && words.length) {
+                var wi = 0;
+                si.placeholder = "Search " + words[0] + "…";
+                if (words.length > 1) setInterval(function(){
+                  if (document.activeElement === si || si.value) return;
+                  wi = (wi + 1) % words.length;
+                  si.placeholder = "Search " + words[wi] + "…";
+                }, 2600);
+              }
+            }
+            if (!data.logo) return;
+            var mark = document.getElementById("brandMark");
+            if (!mark) return;
+            var img = document.createElement("img");
+            img.src = data.logo; img.alt = "Fashion Goals";
+            mark.textContent = "";
+            mark.appendChild(img);
+            mark.style.background = "transparent";
+            mark.style.border = "0";
+            mark.style.padding = "0";
+          }).catch(function(){});
+        } catch(e){}
+      })();
       function closeMenu(){
         if (!menuPanel.classList.contains("open")){
           menuBtn.setAttribute("aria-expanded","false");
@@ -3193,14 +3384,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (open) fgBackOpen("menu", closeMenu);
         else fgBackClosed("menu");
       });
-      menuPanel.querySelectorAll("[data-menu-board]").forEach(function(el){
-        el.addEventListener("click", function(){
-          closeMenu();
-          if (document.body.classList.contains("product-open") && typeof closeModal === "function") closeModal();
-          setBoard(el.dataset.menuBoard);
-          document.getElementById("feed").scrollIntoView({ behavior:"smooth", block:"start" });
-        });
-      });
+      bindMenuBoards();
       document.addEventListener("click", function(e){
         if (!menuPanel.contains(e.target) && !menuBtn.contains(e.target)) closeMenu();
       });
@@ -3276,6 +3460,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<button class="scard-photo" data-open="' + it.id + '" aria-label="View ' + it.title + '">' +
               '<img src="' + it.img + '" alt="' + it.alt + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
+            (it.out ? '<span class="fg-outbadge">Out of stock</span>' : '') +
             '<button class="scard-shop" data-open="' + it.id + '" aria-label="Shop — view ' + it.title + '">Shop</button>' +
           '</article>';
         }).join("");
@@ -3283,7 +3468,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* On the Hoodies filter the featured grid is empty by
            design — the hoodies in the catalogue below ARE the
            content — so the empty note stays hidden there. */
-        var showEmpty = !list.length && !(state.board === "hoodies" && prodList().length);
+        var showEmpty = !list.length && !prodList().length;
         emptyState.style.display = showEmpty ? "block" : "none";
         if (showEmpty){
           document.getElementById("emptyText").textContent = "Try a different search, or clear the category filter to see every photo again.";
@@ -3318,7 +3503,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
       function prodMatch(p, board){
-        return true;
+        if (!board || board === "all") return true;
+        var cat = (typeof p[7] === "string" && p[7]) ? p[7]
+          : ((typeof p[0] === "string" && p[0].indexOf("u-") === 0) ? "" : "hoodies");
+        return cat === board;
       }
       function prodList(){
         return SHOP_PRODUCTS.filter(function(p){ return prodMatch(p, state.board); });
@@ -3370,6 +3558,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<img src="' + mediaThumb(p[3], p[6]) + '" alt="' + name + '" loading="lazy" />' +
             (isVideo ? '<span class="pcard-play" aria-hidden="true">▶</span>' : '') +
           '</button>' +
+          (p[9] ? '<span class="fg-outbadge">Out of stock</span>' : '') +
           '<button class="pcard-shop" data-open="' + prodIdOf(p) + '" aria-label="Shop — view ' + name + '">Shop</button>' +
         '</article>';
       }
@@ -3410,7 +3599,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return {
           id:prodIdOf(p), title:p[1], img:p[3], alt:p[1],
           desc:(typeof p[0] === "string" && p[0].indexOf("u-") === 0) ? "" : ("Hoodie" + (colours.length === 1 ? " · " + colours[0] : "")),
-          price:p[2], colours:colours, gal:(Array.isArray(p[5]) ? p[5] : []), thumb:(typeof p[6] === "string" ? p[6] : "")
+          price:p[2], colours:colours, gal:(Array.isArray(p[5]) ? p[5] : []), thumb:(typeof p[6] === "string" ? p[6] : ""),
+          mrp:Number(p[8]) || 0, out:!!p[9]
         };
       }
 
@@ -3446,12 +3636,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               for (var k = 0; k < SHOP_PRODUCTS.length; k++){ if (SHOP_PRODUCTS[k][0] === id) return; }
               var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 19);
               var thumb = String(u.thumbnail || "").trim();
-              rows.push([id, name, price, photo, [], extra, thumb]);
+              rows.push([id, name, price, photo, [], extra, thumb, String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0]);
             });
             if (!rows.length) return;
             /* newest first at the head of the catalogue, ahead of
                the shuffled hoodies */
             for (var ri = rows.length - 1; ri >= 0; ri--) SHOP_PRODUCTS.unshift(rows[ri]);
+            /* panel wala kram laga ho to wahi, warna purana */
+            if (SHOP_PRODUCTS.some(function(r){ return Number(r[10]) > 0; })) {
+              SHOP_PRODUCTS.sort(function(a, b){
+                return (Number(a[10]) || 99999) - (Number(b[10]) || 99999);
+              });
+            }
             /* rebuild the shop grid + viewer order with the new
                rows in place: reset the chunked product grid, then
                render() re-deals the featured photos and syncs the
@@ -3483,11 +3679,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }).then(function(data){
             if (!data || !data.ok || !Array.isArray(data.products) || !data.products.length) return;
             var rows = data.products.slice();
-            for (var i = rows.length - 1; i > 0; i--){
-              var j = Math.floor(Math.random() * (i + 1));
-              var t = rows[i]; rows[i] = rows[j]; rows[j] = t;
+            var hasOrder = rows.some(function(r){ return Number(r[10]) > 0; }) ||
+              SHOP_PRODUCTS.some(function(r){ return Number(r[10]) > 0; });
+            if (!hasOrder) {
+              for (var i = rows.length - 1; i > 0; i--){
+                var j = Math.floor(Math.random() * (i + 1));
+                var t = rows[i]; rows[i] = rows[j]; rows[j] = t;
+              }
             }
             SHOP_PRODUCTS = SHOP_PRODUCTS.concat(rows);
+            if (hasOrder) {
+              SHOP_PRODUCTS.sort(function(a, b){
+                return (Number(a[10]) || 99999) - (Number(b[10]) || 99999);
+              });
+            }
             shopCatalogueLoaded = true;
             prodShown = 0;
             prodGrid.innerHTML = "";
@@ -3515,6 +3720,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }).then(function(data){
             if (!data || !data.ok || !Array.isArray(data.items) || !data.items.length) return;
             ITEMS = data.items;
+            if (ITEMS.some(function(it){ return Number(it.sort) > 0; })) {
+              ITEMS = ITEMS.slice().sort(function(a, b){
+                return (Number(a.sort) || 99999) - (Number(b.sort) || 99999);
+              });
+            }
             GALLERY = data.gallery || {};
             featuredLoaded = true;
             prodShown = 0;
@@ -3651,7 +3861,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         wishBackdrop.setAttribute("aria-hidden", "true");
         fgBackClosed("wishlist");
       }
-      document.getElementById("wishBtn").addEventListener("click", function(){ closeMenu(); openWish(); });
+      var fgWishBtn = document.getElementById("wishBtn");
+      if (fgWishBtn) fgWishBtn.addEventListener("click", function(){ closeMenu(); openWish(); });
       document.getElementById("wishClose").addEventListener("click", closeWish);
       wishBackdrop.addEventListener("click", function(e){ if (e.target === wishBackdrop) closeWish(); });
       document.addEventListener("keydown", function(e){
@@ -3778,6 +3989,23 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var t = 0;
         fgCart.forEach(function(c){ t += c.price * c.qty; });
         return t;
+      }
+      /* Coupon + delivery (panel se): chhoot cart ke kul par,
+         delivery upar judti hai. Server bhi yahi jaanchta hai. */
+      var fgCoupon = { code:"", kind:"", value:0 };
+      function fgCouponDiscount(){
+        var t = fgCartTotal();
+        if (!fgCoupon.code || !t) return 0;
+        var d = fgCoupon.kind === "percent"
+          ? Math.floor(t * Math.min(100, fgCoupon.value) / 100)
+          : fgCoupon.value;
+        return Math.max(0, Math.min(d, t));
+      }
+      function fgDeliveryCharge(){
+        return fgCart.length && window.__fgShop ? (Number(window.__fgShop.delivery) || 0) : 0;
+      }
+      function fgCartPayable(){
+        return fgCartTotal() - fgCouponDiscount() + fgDeliveryCharge();
       }
       /* ----- My Orders (Shiva, 2026-12-25) -----
          Baki platform (Amazon/Meesho) jaisa: order pura hone par
@@ -4271,7 +4499,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function fgCartAdd(id, size, colour){
         var it = itemById(id);
-        if (!it) return;
+        if (!it) return false;
+        if (window.__fgShop && !window.__fgShop.open){ toast("Shop is closed"); return false; }
+        if (it.out){ toast("Out of stock"); return false; }
         var key = id + "|" + size + "|" + colour;
         var found = null;
         fgCart.forEach(function(c){ if (c.key === key) found = c; });
@@ -4279,6 +4509,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         else fgCart.push({ key:key, id:id, name:it.title, price:Number(it.price) || 700, size:size, colour:colour, qty:1, img:mediaThumb(it.img, it.thumb) || "" });
         fgCartSave();
         toast("Added to cart ✓");
+        return true;
       }
       var fgCartBackdrop = null, fgCartPay = "advance";
       function fgCartRender(){
@@ -4296,8 +4527,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '</div>';
           }).join("");
         }
+        var lines = document.getElementById("fgCartLines");
+        if (lines){
+          var lh = "";
+          if (fgCouponDiscount() > 0) lh += '<div class="fg-cart-line"><span>Coupon ' + escHTML(fgCoupon.code) + '</span><span class="minus">−₹' + fgCouponDiscount().toLocaleString("en-IN") + '</span></div>';
+          if (fgDeliveryCharge() > 0) lh += '<div class="fg-cart-line"><span>Delivery</span><span>₹' + fgDeliveryCharge().toLocaleString("en-IN") + '</span></div>';
+          lines.innerHTML = lh;
+        }
+        var couponRow = document.getElementById("fgCouponRow");
+        if (couponRow) couponRow.style.display = fgCart.length ? "" : "none";
         var tot = document.getElementById("fgCartTotal");
-        if (tot) tot.textContent = "₹" + fgCartTotal().toLocaleString("en-IN");
+        if (tot) tot.textContent = "₹" + fgCartPayable().toLocaleString("en-IN");
         var payRow = document.getElementById("fgCartPayRow");
         if (payRow) payRow.style.display = fgCart.length ? "" : "none";
         var addr = document.getElementById("fgCartAddr");
@@ -4399,6 +4639,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fgCartBackdrop.innerHTML = '<div class="fg-cart-sheet" role="dialog" aria-label="Your Cart">' +
             '<button type="button" class="fg-cart-close" id="fgCartClose" aria-label="Close">✕</button>' +
             '<h2>Your Cart</h2><div id="fgCartItems"></div>' +
+            '<div id="fgCouponRow"><div class="fg-coupon"><input type="text" id="fgCouponInput" placeholder="Coupon code" autocomplete="off" /><button type="button" id="fgCouponBtn">Apply</button></div><p class="fg-coupon-msg" id="fgCouponMsg"></p></div>' +
+            '<div id="fgCartLines"></div>' +
             '<div class="fg-cart-total"><b>Total</b><b id="fgCartTotal">₹0</b></div>' +
             '<div class="fg-cart-changeaddr" id="fgCartAddrBar" style="display:none"><span></span><button type="button" id="fgCartChangeAddr">Change address</button></div>' +
             '<div id="fgCartAddr">' +
@@ -4424,6 +4666,41 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (minus){ var j = Number(minus.getAttribute("data-cart-minus")); if (fgCart[j]){ fgCart[j].qty -= 1; if (fgCart[j].qty <= 0) fgCart.splice(j, 1); } fgCartSave(); fgCartRender(); }
           });
           document.getElementById("fgCartClose").addEventListener("click", fgCartClose);
+          document.getElementById("fgCouponBtn").addEventListener("click", function(){
+            var input = document.getElementById("fgCouponInput");
+            var msg = document.getElementById("fgCouponMsg");
+            var code = (input.value || "").trim().toUpperCase();
+            msg.className = "fg-coupon-msg"; msg.textContent = "";
+            if (!code){
+              msg.className = "fg-coupon-msg err";
+              msg.textContent = "Write the coupon code first.";
+              return;
+            }
+            this.disabled = true;
+            var btn = this;
+            fetch("/api/products?action=coupon-check", {
+              method:"POST", headers:{ "Content-Type":"application/json" },
+              body:JSON.stringify({ code:code, total:fgCartTotal() })
+            }).then(function(r){ return r.json().then(function(d){ return { ok:r.ok && d && d.ok, d:d }; }); })
+            .then(function(out){
+              btn.disabled = false;
+              if (!out.ok){
+                fgCoupon = { code:"", kind:"", value:0 };
+                msg.className = "fg-coupon-msg err";
+                msg.textContent = (out.d && out.d.message) || "This coupon code is not correct.";
+                fgCartRender();
+                return;
+              }
+              fgCoupon = { code:out.d.code, kind:out.d.kind, value:Number(out.d.value) || 0 };
+              msg.className = "fg-coupon-msg ok";
+              msg.textContent = "Coupon applied. You saved ₹" + fgCouponDiscount().toLocaleString("en-IN") + ".";
+              fgCartRender();
+            }).catch(function(){
+              btn.disabled = false;
+              msg.className = "fg-coupon-msg err";
+              msg.textContent = "No connection. Try again.";
+            });
+          });
           document.getElementById("fgCartCod").addEventListener("click", function(){
             var cod = document.getElementById("fgCartCod");
             var rzp = document.getElementById("fgCartRzp");
@@ -4642,9 +4919,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         fgAddressesSave();
         var items = fgCart.map(function(c){ return { productId:c.id, qty:c.qty, size:c.size, colour:c.colour }; });
-        var total = fgCartTotal();
+        var total = fgCartPayable();
         var saveCartOrder = function(oid, paymentLabel, rp){
-          var body = { orderId:oid, items:items, name:v.name, mobile:v.mobile, pincode:v.pin, address:v.addr, house:v.house, street:v.street, village:v.village, city:v.city, payment:paymentLabel };
+          var body = { orderId:oid, items:items, name:v.name, mobile:v.mobile, pincode:v.pin, address:v.addr, house:v.house, street:v.street, village:v.village, city:v.city, payment:paymentLabel, coupon:fgCoupon.code || "" };
           if (rp){ body.razorpay_order_id = rp.razorpay_order_id; body.razorpay_payment_id = rp.razorpay_payment_id; body.razorpay_signature = rp.razorpay_signature; }
           return fetch("/api/orders", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), keepalive:true })
             .then(function(r){ return r.json().then(function(d){ return { ok:!!(r.ok && d && d.ok), message:(d && d.message) || "", error:(d && d.error) || "" }; }).catch(function(){ return { ok:false, message:"", error:"" }; }); })
@@ -4661,6 +4938,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         });
         var done = function(oid, paymentLabel){
           fgMyOrderAdd(oid, cartSnapshot, total, paymentLabel);
+          fgCoupon = { code:"", kind:"", value:0 };
           fgCart = [];
           fgCartSave();
           fgCartRender();
@@ -4700,7 +4978,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rzpBtn.disabled = true;
         fgRzpSetLabel(rzpBtn, "Opening Razorpay…", false);
         var resetBtn = function(){ rzpBtn.disabled = false; fgRzpSetLabel(rzpBtn, "Pay with Razorpay (UPI / Card)", true); };
-        fetch("/api/razorpay-order", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ items:items }) })
+        fetch("/api/razorpay-order", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ items:items, coupon:fgCoupon.code || "" }) })
           .then(function(r){ return r.json(); })
           .then(function(d){
             if (!d || !d.ok){ resetBtn(); if (d && d.error === "india_only"){ fgIndiaShow(); return; } hint.textContent = (d && d.message) || (d && d.error) || "Order could not be created via Razorpay — try again."; hint.hidden = false; return; }
@@ -4750,6 +5028,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       /* product page ke do button: Add to cart cart me dalta hai,
          Buy Now seedha neeche Payment/address hisse par le jata hai */
       document.addEventListener("click", function(e){
+        var scBtn = e.target.closest ? e.target.closest(".m-scbtn") : null;
+        if (scBtn){
+          var scBody = scBtn.parentElement.querySelector(".body");
+          if (scBody){
+            scBody.hidden = !scBody.hidden;
+            scBtn.setAttribute("aria-expanded", String(!scBody.hidden));
+          }
+          return;
+        }
         var addBtn = e.target.closest ? e.target.closest(".m-addcart") : null;
         var buyBtn = e.target.closest ? e.target.closest(".m-buynow") : null;
         if (addBtn){
@@ -4767,8 +5054,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (!bsec) return;
           var bSize = bsec.querySelector(".size-chip.sel");
           var bColour = bsec.querySelector(".colour-chip.sel");
-          fgCartAdd(bsec.getAttribute("data-item"), bSize ? bSize.getAttribute("data-size") : "M", bColour ? bColour.getAttribute("data-colour") : "");
-          fgCartOpen();
+          if (fgCartAdd(bsec.getAttribute("data-item"), bSize ? bSize.getAttribute("data-size") : "M", bColour ? bColour.getAttribute("data-colour") : "")) fgCartOpen();
         }
       });
       var fgCartBtn = document.getElementById("cartBtn");
@@ -5523,6 +5809,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             '<button class="scard-photo" data-open="' + f.id + '" aria-label="View ' + f.title + '">' +
               '<img src="' + f.img + '" alt="' + f.alt + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
+            (f.out ? '<span class="fg-outbadge">Out of stock</span>' : '') +
             '<button class="scard-shop" data-open="' + f.id + '" aria-label="Shop — view ' + f.title + '">Shop</button>' +
           '</article>';
         }).join("");
@@ -5589,7 +5876,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           '<div class="m-body">' +
             '<h3>' + it.title + '</h3>' +
             '<p class="desc clamped">' + it.desc + '</p>' +
-            (it.price ? '<p class="m-price">₹' + Number(it.price).toLocaleString("en-IN") + '</p><p class="m-noreturn">No return. Exchange only if the product is damaged.</p>' : '') + ratingHTML + actHTML +
+            (it.price ? '<p class="m-price">' +
+              (Number(it.mrp) > Number(it.price)
+                ? '<span class="mrp">₹' + Number(it.mrp).toLocaleString("en-IN") + '</span>'
+                : '') +
+              '₹' + Number(it.price).toLocaleString("en-IN") +
+              (Number(it.mrp) > Number(it.price)
+                ? '<span class="off">' + Math.round((1 - Number(it.price) / Number(it.mrp)) * 100) + '% off</span>'
+                : '') +
+              '</p>' +
+              (it.out ? '<p class="m-outline">Out of stock</p>' : '') +
+              '<p class="m-noreturn">No return. Exchange only if the product is damaged.</p>' : '') + ratingHTML + actHTML +
+            ((window.__fgShop && (window.__fgShop.sizeChart || window.__fgShop.sizeChartText))
+              ? '<div class="m-sizechart"><button type="button" class="m-scbtn" aria-expanded="false">Size chart</button>' +
+                '<div class="body" hidden>' +
+                (window.__fgShop.sizeChart ? '<img src="' + escHTML(window.__fgShop.sizeChart) + '" alt="Size chart" loading="lazy" />' : '') +
+                (window.__fgShop.sizeChartText ? '<pre>' + escHTML(window.__fgShop.sizeChartText) + '</pre>' : '') +
+                '</div></div>'
+              : '') +
             /* EVERY product here sells direct — the 6 featured photos
                (₹700 each) and the 215 Meesho hoodies (each at its own
                selling price): a size selector (S/M/L/XL, M

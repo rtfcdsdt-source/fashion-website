@@ -873,6 +873,61 @@ module.exports = async (req, res) => {
       "CREATE TABLE IF NOT EXISTS featured_gallery (item_id TEXT NOT NULL, seq INT NOT NULL, photo_key TEXT NOT NULL, PRIMARY KEY (item_id, seq))",
       []
     );
+    // Panel shop control (2026-12-27, Shiva): dukaan ke hisse
+    // (category) aur menu ki line panel se jode/hataye ja sakte
+    // hain. Product kis hisse me hai ye cat column me rehta hai;
+    // khaali cat matlab sirf "All" me dikhega.
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS shop_categories (cid TEXT PRIMARY KEY, name TEXT NOT NULL, seq INT NOT NULL DEFAULT 0)", []);
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS shop_menu (id SERIAL PRIMARY KEY, mkey TEXT NOT NULL DEFAULT '', label TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'link', seq INT NOT NULL DEFAULT 0)", []);
+    await neonQuery(connString,
+      "ALTER TABLE shop_products ADD COLUMN IF NOT EXISTS cat TEXT NOT NULL DEFAULT 'hoodies'", []);
+    await neonQuery(connString,
+      "ALTER TABLE user_products ADD COLUMN IF NOT EXISTS cat TEXT NOT NULL DEFAULT ''", []);
+    // Panel shop control 2 (2026-12-27): kata daam (mrp), out of
+    // stock, aur panel se tay kram (sort_seq; 0 = purana kram).
+    for (const t of ["featured_items", "shop_products", "user_products"]) {
+      await neonQuery(connString,
+        "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS mrp INT NOT NULL DEFAULT 0", []);
+      await neonQuery(connString,
+        "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS stock_out BOOLEAN NOT NULL DEFAULT FALSE", []);
+      await neonQuery(connString,
+        "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS sort_seq INT NOT NULL DEFAULT 0", []);
+    }
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS shop_coupons (code TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'flat', value INT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE)", []);
+    // Pehli baar purane hisse + menu line bhar do. Seed sirf ek
+    // baar hota hai (log table), taaki Shiva jo hataye wo wapas
+    // apne aap na aa jaye.
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS shop_settings (skey TEXT PRIMARY KEY, sval TEXT NOT NULL DEFAULT '')", []);
+    await neonQuery(connString,
+      "CREATE TABLE IF NOT EXISTS shop_seed_log (seed TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
+    const seeded = await neonQuery(connString,
+      "SELECT seed FROM shop_seed_log WHERE seed = 'panel-shop-v1'", []);
+    if (!seeded.length) {
+      const defCats = [["hoodies", "Hoodies", 1], ["shirts", "Shirts", 2], ["jeans", "Jeans", 3]];
+      for (const c of defCats) {
+        await neonQuery(connString,
+          "INSERT INTO shop_categories (cid, name, seq) VALUES ($1,$2,$3) ON CONFLICT (cid) DO NOTHING", c);
+      }
+      const defMenu = [
+        ["pinterest", "Pinterest", "https://in.pinterest.com/Fashiongoalsshivly/", "link", 1],
+        ["instagram", "Instagram", "https://www.instagram.com/wolf.7588197/", "link", 2],
+        ["blog", "Fashion Blog", "https://fashiongoalsblog.blogspot.com/", "link", 3],
+        ["cart", "Cart", "", "cart", 4],
+        ["wishlist", "Wishlist", "", "wishlist", 5],
+        ["orders", "My Orders", "", "orders", 6],
+        ["address", "My Address", "", "address", 7],
+      ];
+      for (const m of defMenu) {
+        await neonQuery(connString,
+          "INSERT INTO shop_menu (mkey, label, url, kind, seq) VALUES ($1,$2,$3,$4,$5)", m);
+      }
+      await neonQuery(connString,
+        "INSERT INTO shop_seed_log (seed) VALUES ('panel-shop-v1') ON CONFLICT (seed) DO NOTHING", []);
+    }
     TABLES_READY = true;
     }
 
@@ -1678,7 +1733,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "shop") {
       const rows = await neonQuery(
         connString,
-        "SELECT pid, name, price, img, colors FROM shop_products ORDER BY seq ASC",
+        "SELECT pid, name, price, img, colors, cat, mrp, stock_out, sort_seq FROM shop_products ORDER BY seq ASC",
         []
       );
       send(res, 200, {
@@ -1687,7 +1742,7 @@ module.exports = async (req, res) => {
         products: rows.map(function (r) {
           let colors = [];
           try { colors = JSON.parse(r.colors || "[]"); } catch (e) { colors = []; }
-          return [r.pid, r.name, r.price, r.img, colors];
+          return [r.pid, r.name, r.price, r.img, colors, [], "", r.cat || "hoodies", r.mrp || 0, r.stock_out ? 1 : 0, r.sort_seq || 0];
         }),
       });
       return;
@@ -1744,7 +1799,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "featured") {
       const items = await neonQuery(
         connString,
-        "SELECT item_id, title, price, board, cat, img_key, alt, note, descr FROM featured_items ORDER BY seq ASC",
+        "SELECT item_id, title, price, board, cat, img_key, alt, note, descr, mrp, stock_out, sort_seq FROM featured_items ORDER BY seq ASC",
         []
       );
       const gal = await neonQuery(
@@ -1763,8 +1818,9 @@ module.exports = async (req, res) => {
         items: items.map(function (r) {
           return {
             id: r.item_id, title: r.title, price: r.price, board: r.board, cat: r.cat,
-            img: "/api/photo?feat=" + encodeURIComponent(r.img_key),
+            img: /^https?:\/\//.test(r.img_key || "") ? r.img_key : "/api/photo?feat=" + encodeURIComponent(r.img_key),
             alt: r.alt, note: r.note, desc: r.descr,
+            mrp: r.mrp || 0, out: r.stock_out ? 1 : 0, sort: r.sort_seq || 0,
           };
         }),
         gallery: gallery,
@@ -1893,15 +1949,20 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_thumbnail_link" });
         return;
       }
+      const cat = typeof body.cat === "string" ? body.cat.trim().toLowerCase().slice(0, 40) : "";
+      if (cat && !/^[a-z0-9][a-z0-9-]*$/.test(cat)) {
+        send(res, 400, { ok: false, error: "bad_category" });
+        return;
+      }
       const rows = await neonQuery(
         connString,
-        "INSERT INTO user_products (name, price, photo, photos, thumbnail) VALUES ($1,$2,$3,$4,$5) RETURNING id, name, price, photo, photos, thumbnail, created_at",
-        [name, price, photo, JSON.stringify(extraPhotos), thumbnail]
+        "INSERT INTO user_products (name, price, photo, photos, thumbnail, cat) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, name, price, photo, photos, thumbnail, cat, created_at",
+        [name, price, photo, JSON.stringify(extraPhotos), thumbnail, cat]
       );
       const p = rows[0];
       send(res, 200, {
         ok: true,
-        product: { id: "u-" + p.id, name: p.name, price: p.price, photo: p.photo, photos: extraPhotos, thumbnail: p.thumbnail || "", created_at: p.created_at },
+        product: { id: "u-" + p.id, name: p.name, price: p.price, photo: p.photo, photos: extraPhotos, thumbnail: p.thumbnail || "", cat: p.cat || "", created_at: p.created_at },
       });
       return;
     }
@@ -1910,14 +1971,14 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "") {
       const rows = await neonQuery(
         connString,
-        "SELECT id, name, price, photo, photos, thumbnail, created_at FROM user_products ORDER BY id DESC",
+        "SELECT id, name, price, photo, photos, thumbnail, cat, mrp, stock_out, sort_seq, created_at FROM user_products ORDER BY id DESC",
         []
       );
       const products = rows.map(function (r) {
         let extra = [];
         try { extra = JSON.parse(r.photos || "[]"); } catch (e) { extra = []; }
         if (!Array.isArray(extra)) extra = [];
-        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), thumbnail: r.thumbnail || "", created_at: r.created_at };
+        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), thumbnail: r.thumbnail || "", cat: r.cat || "", mrp: r.mrp || 0, out: r.stock_out ? 1 : 0, sort: r.sort_seq || 0, created_at: r.created_at };
       });
       send(res, 200, { ok: true, products: products });
       return;
@@ -1937,6 +1998,338 @@ module.exports = async (req, res) => {
         return;
       }
       await neonQuery(connString, "DELETE FROM user_products WHERE id = $1", [id]);
+      send(res, 200, { ok: true });
+      return;
+    }
+
+    // ---- Panel shop control (2026-12-27, Shiva) ----
+    // Dukaan ke hisse (category) aur menu ki line panel se.
+    if (req.method === "GET" && action === "categories") {
+      const rows = await neonQuery(connString,
+        "SELECT cid, name FROM shop_categories ORDER BY seq ASC, cid ASC", []);
+      send(res, 200, { ok: true, categories: rows.map(function (r) { return { id: r.cid, name: r.name }; }) });
+      return;
+    }
+    if (req.method === "GET" && action === "settings") {
+      const rows = await neonQuery(connString,
+        "SELECT skey, sval FROM shop_settings", []);
+      const m = {};
+      rows.forEach(function (r) { m[r.skey] = r.sval; });
+      send(res, 200, {
+        ok: true,
+        logo: m.logo_url || "",
+        banner: m.banner_url || "",
+        searchWords: m.search_words || "",
+        shopOpen: m.shop_open !== "0",
+        delivery: parseInt(m.delivery_charge, 10) || 0,
+        topLine: m.top_line || "",
+        sizeChart: m.size_chart_url || "",
+        sizeChartText: m.size_chart_text || "",
+      });
+      return;
+    }
+    // Coupon jaanch (customer): code sahi ho to chhoot kitni.
+    if (req.method === "POST" && action === "coupon-check") {
+      const body = await readBody(req);
+      const code = typeof body.code === "string" ? body.code.trim().toUpperCase().slice(0, 30) : "";
+      const total = parseInt(body.total, 10) || 0;
+      if (!code) { send(res, 400, { ok: false, error: "bad_coupon", message: "Write the coupon code first." }); return; }
+      const rows = await neonQuery(connString,
+        "SELECT code, kind, value FROM shop_coupons WHERE code = $1 AND active = TRUE", [code]);
+      if (!rows.length) {
+        send(res, 404, { ok: false, error: "bad_coupon", message: "This coupon code is not correct." });
+        return;
+      }
+      const c = rows[0];
+      let discount = c.kind === "percent"
+        ? Math.floor(total * Math.min(100, c.value) / 100)
+        : c.value;
+      if (discount > total) discount = total;
+      if (discount < 0) discount = 0;
+      send(res, 200, { ok: true, code: c.code, kind: c.kind, value: c.value, discount: discount });
+      return;
+    }
+    if (req.method === "GET" && action === "menu") {
+      const rows = await neonQuery(connString,
+        "SELECT id, mkey, label, url, kind FROM shop_menu ORDER BY seq ASC, id ASC", []);
+      send(res, 200, { ok: true, items: rows.map(function (r) {
+        return { id: r.id, key: r.mkey, label: r.label, url: r.url, kind: r.kind };
+      }) });
+      return;
+    }
+    if (req.method === "POST" && ["cat-add", "cat-delete", "menu-add", "menu-update", "menu-delete", "shop-update", "shop-delete", "logo-set", "settings-set", "coupon-add", "coupon-delete", "coupon-list", "review-list", "review-delete", "shop-order", "sales-list", "shop-delete-all"].indexOf(action) !== -1) {
+      const body = await readBody(req);
+      const auth = await checkAdmin(req, body);
+      if (!auth.ok) {
+        send(res, auth.status, { ok: false, error: auth.error, retryAfterSec: auth.retryAfterSec || undefined });
+        return;
+      }
+      if (action === "logo-set") {
+        // Logo photo Neon par, dukaan me sirf link. Khaali link
+        // matlab pehle wala FG logo wapas.
+        const url = typeof body.url === "string" ? body.url.trim().slice(0, 2000) : "";
+        if (url && !isSafePhotoUrl(url)) { send(res, 400, { ok: false, error: "bad_logo_link" }); return; }
+        await neonQuery(connString,
+          "INSERT INTO shop_settings (skey, sval) VALUES ('logo_url',$1) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval",
+          [url]);
+        send(res, 200, { ok: true, logo: url });
+        return;
+      }
+      if (action === "settings-set") {
+        // Banner/search shabd/dukaan band/delivery/upar line/size
+        // chart — jo bheja wahi badlega, baki waisa hi.
+        const sets = [];
+        if (typeof body.banner === "string") {
+          const v = body.banner.trim().slice(0, 2000);
+          if (v && !isSafePhotoUrl(v) && !/^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\/[^\s"'<>]+$/i.test(v)) {
+            send(res, 400, { ok: false, error: "bad_banner_link" }); return;
+          }
+          sets.push(["banner_url", v]);
+        }
+        if (typeof body.searchWords === "string") sets.push(["search_words", body.searchWords.trim().slice(0, 300)]);
+        if (typeof body.shopOpen === "boolean") sets.push(["shop_open", body.shopOpen ? "1" : "0"]);
+        if (body.delivery !== undefined) {
+          const d = parseInt(body.delivery, 10);
+          if (!(d >= 0) || d > 100000) { send(res, 400, { ok: false, error: "bad_delivery" }); return; }
+          sets.push(["delivery_charge", String(d)]);
+        }
+        if (typeof body.topLine === "string") sets.push(["top_line", body.topLine.trim().slice(0, 120)]);
+        if (typeof body.sizeChart === "string") {
+          const v = body.sizeChart.trim().slice(0, 2000);
+          if (v && !isSafePhotoUrl(v)) { send(res, 400, { ok: false, error: "bad_size_chart" }); return; }
+          sets.push(["size_chart_url", v]);
+        }
+        if (typeof body.sizeChartText === "string") sets.push(["size_chart_text", body.sizeChartText.trim().slice(0, 2000)]);
+        for (const kv of sets) {
+          await neonQuery(connString,
+            "INSERT INTO shop_settings (skey, sval) VALUES ($1,$2) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval", kv);
+        }
+        send(res, 200, { ok: true });
+        return;
+      }
+      if (action === "coupon-list") {
+        const rows = await neonQuery(connString,
+          "SELECT code, kind, value FROM shop_coupons WHERE active = TRUE ORDER BY code ASC", []);
+        send(res, 200, { ok: true, coupons: rows });
+        return;
+      }
+      if (action === "coupon-add") {
+        const code = typeof body.code === "string" ? body.code.trim().toUpperCase().replace(/\s+/g, "").slice(0, 30) : "";
+        const kind = body.kind === "percent" ? "percent" : "flat";
+        const value = parseInt(body.value, 10);
+        if (!code || !value || value <= 0 || (kind === "percent" && value > 100) || value > 1000000) {
+          send(res, 400, { ok: false, error: "bad_coupon" }); return;
+        }
+        await neonQuery(connString,
+          "INSERT INTO shop_coupons (code, kind, value, active) VALUES ($1,$2,$3,TRUE) ON CONFLICT (code) DO UPDATE SET kind = EXCLUDED.kind, value = EXCLUDED.value, active = TRUE",
+          [code, kind, value]);
+        send(res, 200, { ok: true, coupon: { code: code, kind: kind, value: value } });
+        return;
+      }
+      if (action === "coupon-delete") {
+        const code = typeof body.code === "string" ? body.code.trim().toUpperCase().slice(0, 30) : "";
+        if (!code) { send(res, 400, { ok: false, error: "bad_coupon" }); return; }
+        await neonQuery(connString, "DELETE FROM shop_coupons WHERE code = $1", [code]);
+        send(res, 200, { ok: true });
+        return;
+      }
+      if (action === "review-list") {
+        await neonQuery(connString,
+          "CREATE TABLE IF NOT EXISTS product_reviews (id SERIAL PRIMARY KEY, product_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', stars INT NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
+        const rows = await neonQuery(connString,
+          "SELECT id, product_id, name, stars, text, created_at FROM product_reviews ORDER BY id DESC LIMIT 200", []);
+        send(res, 200, { ok: true, reviews: rows });
+        return;
+      }
+      if (action === "review-delete") {
+        const id = parseInt(body.id, 10);
+        if (!id) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+        await neonQuery(connString, "DELETE FROM product_reviews WHERE id = $1", [id]);
+        send(res, 200, { ok: true });
+        return;
+      }
+      if (action === "shop-order") {
+        // Panel wala kram: [{kind,id}, ...] pehle se baad tak.
+        const list = Array.isArray(body.order) ? body.order.slice(0, 2000) : [];
+        let seq = 0;
+        for (const it of list) {
+          seq += 1;
+          const k = it && it.kind, pid = it && typeof it.id === "string" ? it.id.trim().slice(0, 80) : "";
+          if (!pid) continue;
+          if (k === "user") {
+            const uid = parseInt(pid.replace(/^u-/, ""), 10);
+            if (uid) await neonQuery(connString, "UPDATE user_products SET sort_seq = $1 WHERE id = $2", [seq, uid]);
+          } else if (k === "shop") {
+            await neonQuery(connString, "UPDATE shop_products SET sort_seq = $1 WHERE pid = $2", [seq, pid.replace(/^h-/, "")]);
+          } else if (k === "featured") {
+            await neonQuery(connString, "UPDATE featured_items SET sort_seq = $1 WHERE item_id = $2", [seq, pid]);
+          }
+        }
+        send(res, 200, { ok: true, count: seq });
+        return;
+      }
+      if (action === "sales-list") {
+        // Kaun sa product kitna bika: naye order items_json se,
+        // purane order product naam wali line se gin kar.
+        await neonQuery(connString,
+          "ALTER TABLE orders ADD COLUMN IF NOT EXISTS items_json TEXT NOT NULL DEFAULT ''", []).catch(function () {});
+        let rows = [];
+        try {
+          rows = await neonQuery(connString,
+            "SELECT product, items_json FROM orders WHERE status <> 'cancelled'", []);
+        } catch (e) { rows = []; }
+        const byId = {}, byName = {};
+        rows.forEach(function (r) {
+          let done = false;
+          try {
+            const items = JSON.parse(r.items_json || "[]");
+            if (Array.isArray(items) && items.length) {
+              items.forEach(function (it) {
+                const q = parseInt(it.qty, 10) || 1;
+                if (it.id) byId[it.id] = (byId[it.id] || 0) + q;
+                if (it.name) byName[it.name] = (byName[it.name] || 0) + q;
+              });
+              done = true;
+            }
+          } catch (e) {}
+          if (!done && r.product) {
+            String(r.product).split(";").forEach(function (part) {
+              const m = part.trim().match(/^(.*?) x(\d+)(?: \(.*\))?$/);
+              if (m) byName[m[1].trim()] = (byName[m[1].trim()] || 0) + parseInt(m[2], 10);
+              else if (part.trim()) byName[part.trim()] = (byName[part.trim()] || 0) + 1;
+            });
+          }
+        });
+        send(res, 200, { ok: true, byId: byId, byName: byName });
+        return;
+      }
+      if (action === "shop-delete-all") {
+        // Saari Meesho hoodies ek saath (Shiva, 2026-12-27).
+        // Featured aur Shiva ke apne product nahi hatte.
+        const rows = await neonQuery(connString,
+          "DELETE FROM shop_products RETURNING pid", []);
+        send(res, 200, { ok: true, deleted: rows.length });
+        return;
+      }
+      if (action === "cat-add") {
+        const name = typeof body.name === "string" ? body.name.trim().slice(0, 40) : "";
+        const cid = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+        if (!name || !cid || cid === "all") { send(res, 400, { ok: false, error: "bad_category" }); return; }
+        const mx = await neonQuery(connString, "SELECT COALESCE(MAX(seq),0)::int AS n FROM shop_categories", []);
+        await neonQuery(connString,
+          "INSERT INTO shop_categories (cid, name, seq) VALUES ($1,$2,$3) ON CONFLICT (cid) DO UPDATE SET name = EXCLUDED.name",
+          [cid, name, (mx.length ? mx[0].n : 0) + 1]);
+        send(res, 200, { ok: true, category: { id: cid, name: name } });
+        return;
+      }
+      if (action === "cat-delete") {
+        const cid = typeof body.id === "string" ? body.id.trim().toLowerCase().slice(0, 40) : "";
+        if (!cid || cid === "all") { send(res, 400, { ok: false, error: "bad_category" }); return; }
+        // Us hisse ke product "All" me rahenge, delete nahi honge.
+        await neonQuery(connString, "UPDATE featured_items SET cat = '' WHERE cat = $1", [cid]);
+        await neonQuery(connString, "UPDATE shop_products SET cat = '' WHERE cat = $1", [cid]);
+        await neonQuery(connString, "UPDATE user_products SET cat = '' WHERE cat = $1", [cid]);
+        await neonQuery(connString, "DELETE FROM shop_categories WHERE cid = $1", [cid]);
+        send(res, 200, { ok: true });
+        return;
+      }
+      if (action === "menu-add") {
+        const label = typeof body.label === "string" ? body.label.trim().slice(0, 60) : "";
+        const url = typeof body.url === "string" ? body.url.trim().slice(0, 500) : "";
+        if (!label || !/^https?:\/\/[^\s"'<>]+$/i.test(url)) { send(res, 400, { ok: false, error: "bad_menu_item" }); return; }
+        const mx = await neonQuery(connString, "SELECT COALESCE(MAX(seq),0)::int AS n FROM shop_menu", []);
+        const rows = await neonQuery(connString,
+          "INSERT INTO shop_menu (mkey, label, url, kind, seq) VALUES ('',$1,$2,'link',$3) RETURNING id",
+          [label, url, (mx.length ? mx[0].n : 0) + 1]);
+        send(res, 200, { ok: true, id: rows.length ? rows[0].id : null });
+        return;
+      }
+      if (action === "menu-update") {
+        const id = parseInt(body.id, 10);
+        const label = typeof body.label === "string" ? body.label.trim().slice(0, 60) : "";
+        const url = typeof body.url === "string" ? body.url.trim().slice(0, 500) : "";
+        if (!id || !label) { send(res, 400, { ok: false, error: "bad_menu_item" }); return; }
+        if (url && !/^https?:\/\/[^\s"'<>]+$/i.test(url)) { send(res, 400, { ok: false, error: "bad_menu_item" }); return; }
+        if (url) {
+          await neonQuery(connString, "UPDATE shop_menu SET label = $1, url = $2 WHERE id = $3", [label, url, id]);
+        } else {
+          await neonQuery(connString, "UPDATE shop_menu SET label = $1 WHERE id = $2", [label, id]);
+        }
+        send(res, 200, { ok: true });
+        return;
+      }
+      if (action === "menu-delete") {
+        const id = parseInt(body.id, 10);
+        if (!id) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+        await neonQuery(connString, "DELETE FROM shop_menu WHERE id = $1", [id]);
+        send(res, 200, { ok: true });
+        return;
+      }
+      // shop-update / shop-delete: teeno tarah ke product.
+      const kind = typeof body.kind === "string" ? body.kind : "";
+      const pid = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
+      if (["user", "shop", "featured"].indexOf(kind) === -1 || !pid) {
+        send(res, 400, { ok: false, error: "bad_product" });
+        return;
+      }
+      if (action === "shop-delete") {
+        if (kind === "user") {
+          const uid = parseInt(pid.replace(/^u-/, ""), 10);
+          if (!uid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+          await neonQuery(connString, "DELETE FROM user_products WHERE id = $1", [uid]);
+        } else if (kind === "shop") {
+          await neonQuery(connString, "DELETE FROM shop_products WHERE pid = $1", [pid.replace(/^h-/, "")]);
+        } else {
+          await neonQuery(connString, "DELETE FROM featured_gallery WHERE item_id = $1", [pid]);
+          await neonQuery(connString, "DELETE FROM featured_items WHERE item_id = $1", [pid]);
+        }
+        send(res, 200, { ok: true });
+        return;
+      }
+      // shop-update: naam, daam, hissa, kata daam, out of stock,
+      // aur chahe to nayi photo/video link (bina delete kiye).
+      const name = typeof body.name === "string" ? body.name.trim().slice(0, 200) : "";
+      const price = parseInt(body.price, 10);
+      const cat = typeof body.cat === "string" ? body.cat.trim().toLowerCase().slice(0, 40) : "";
+      let mrp = parseInt(body.mrp, 10) || 0;
+      if (mrp < 0 || mrp > 1000000) mrp = 0;
+      if (mrp && mrp <= price) mrp = 0;
+      const stockOut = body.out === true || body.out === 1;
+      const photo = typeof body.photo === "string" ? body.photo.trim().slice(0, 2000) : "";
+      if (!name || !price || price <= 0 || price > 1000000) { send(res, 400, { ok: false, error: "bad_product" }); return; }
+      if (cat && !/^[a-z0-9][a-z0-9-]*$/.test(cat)) { send(res, 400, { ok: false, error: "bad_category" }); return; }
+      if (photo && !isSafePhotoUrl(photo) && !/^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\/[^\s"'<>]+$/i.test(photo)) {
+        send(res, 400, { ok: false, error: "bad_photo_link" }); return;
+      }
+      let rows;
+      if (kind === "user") {
+        const uid = parseInt(pid.replace(/^u-/, ""), 10);
+        if (!uid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
+        rows = photo
+          ? await neonQuery(connString,
+            "UPDATE user_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, photo = $6, thumbnail = '' WHERE id = $7 RETURNING id",
+            [name, price, cat, mrp, stockOut, photo, uid])
+          : await neonQuery(connString,
+            "UPDATE user_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5 WHERE id = $6 RETURNING id",
+            [name, price, cat, mrp, stockOut, uid]);
+      } else if (kind === "shop") {
+        rows = photo
+          ? await neonQuery(connString,
+            "UPDATE shop_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, img = $6 WHERE pid = $7 RETURNING pid",
+            [name, price, cat, mrp, stockOut, photo, pid.replace(/^h-/, "")])
+          : await neonQuery(connString,
+            "UPDATE shop_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5 WHERE pid = $6 RETURNING pid",
+            [name, price, cat, mrp, stockOut, pid.replace(/^h-/, "")]);
+      } else {
+        rows = photo
+          ? await neonQuery(connString,
+            "UPDATE featured_items SET title = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, img_key = $6 WHERE item_id = $7 RETURNING item_id",
+            [name, price, cat, mrp, stockOut, photo, pid])
+          : await neonQuery(connString,
+            "UPDATE featured_items SET title = $1, price = $2, cat = $3, mrp = $4, stock_out = $5 WHERE item_id = $6 RETURNING item_id",
+            [name, price, cat, mrp, stockOut, pid]);
+      }
+      if (!rows.length) { send(res, 404, { ok: false, error: "not_found" }); return; }
       send(res, 200, { ok: true });
       return;
     }

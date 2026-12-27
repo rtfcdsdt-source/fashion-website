@@ -53,6 +53,28 @@ function send(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// Panel shop control (2026-12-27): featured/hoodie ka naam-daam
+// pehle Neon se, taaki panel se badla daam payment me bhi lage
+// aur hataya product kharida na ja sake. DB band ho tabhi purani
+// server list. Jawab: {name, paise} ya null (product nahi hai).
+async function dbPrice(productId) {
+  var conn = getConnString();
+  if (!conn || !productId) return undefined;
+  try {
+    if (FEATURED[productId]) {
+      var fr = await neonQuery(conn, "SELECT title, price, stock_out FROM featured_items WHERE item_id = $1", [productId]);
+      if (!fr.length) return null;
+      return { name: fr[0].title, paise: Math.round(Number(fr[0].price) * 100), out: !!fr[0].stock_out };
+    }
+    if (productId.indexOf("h-") === 0) {
+      var hr = await neonQuery(conn, "SELECT name, price, stock_out FROM shop_products WHERE pid = $1", [productId.slice(2)]);
+      if (!hr.length) return null;
+      return { name: hr[0].name, paise: Math.round(Number(hr[0].price) * 100), out: !!hr[0].stock_out };
+    }
+  } catch (e) { return undefined; }
+  return undefined;
+}
+
 module.exports = async function (req, res) {
   if (req.method !== "POST") {
     return send(res, 405, { ok: false, error: "Sirf POST allowed hai." });
@@ -69,6 +91,37 @@ module.exports = async function (req, res) {
     try { body = JSON.parse(body); } catch (e) { body = {}; }
   }
   body = body || {};
+  // Panel shop control (2026-12-27): dukaan band ho to Razorpay
+  // order bane hi na; delivery charge + coupon chhoot rakam me.
+  var shopCfg = { open: true, delivery: 0 };
+  try {
+    var cfgConn = getConnString();
+    if (cfgConn) {
+      var cfgRows = await neonQuery(cfgConn,
+        "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge')", []);
+      cfgRows.forEach(function (r) {
+        if (r.skey === "shop_open") shopCfg.open = r.sval !== "0";
+        if (r.skey === "delivery_charge") shopCfg.delivery = parseInt(r.sval, 10) || 0;
+      });
+    }
+  } catch (e) { /* table na ho to chalu, muft */ }
+  if (!shopCfg.open) {
+    return send(res, 403, { ok: false, error: "Shop is closed. Please come back later." });
+  }
+  async function couponPaise(itemsPaise) {
+    var code = typeof body.coupon === "string" ? body.coupon.trim().toUpperCase().slice(0, 30) : "";
+    if (!code) return { discount: 0 };
+    try {
+      var rows = await neonQuery(getConnString(),
+        "SELECT kind, value FROM shop_coupons WHERE code = $1 AND active = TRUE", [code]);
+      if (!rows.length) return { error: "This coupon code is not correct." };
+      var d = rows[0].kind === "percent"
+        ? Math.floor(itemsPaise * Math.min(100, rows[0].value) / 100)
+        : rows[0].value * 100;
+      if (d > itemsPaise) d = itemsPaise;
+      return { discount: Math.max(0, d) };
+    } catch (e) { return { discount: 0 }; }
+  }
   // Cart order (2026-12-25): items[] aaye to har item ka daam server
   // list se jod kar ek Razorpay order banta hai.
   if (Array.isArray(body.items) && body.items.length) {
@@ -81,22 +134,34 @@ module.exports = async function (req, res) {
       var cit = body.items[ci] || {};
       var cqty = Math.max(1, Math.min(10, parseInt(cit.qty, 10) || 1));
       var cpid = typeof cit.productId === "string" ? cit.productId.trim() : "";
-      if (FEATURED[cpid]) { cartAmount += AMOUNT_PAISE * cqty; cartNames.push(FEATURED[cpid] + " x" + cqty); }
+      var cdb = (FEATURED[cpid] || cpid.indexOf("h-") === 0) ? await dbPrice(cpid) : undefined;
+      if (cdb === null) {
+        return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+      }
+      if (cdb && cdb.out) {
+        return send(res, 400, { ok: false, error: cdb.name + " is out of stock." });
+      }
+      if (cdb) { cartAmount += cdb.paise * cqty; cartNames.push(cdb.name + " x" + cqty); }
+      else if (FEATURED[cpid]) { cartAmount += AMOUNT_PAISE * cqty; cartNames.push(FEATURED[cpid] + " x" + cqty); }
       else if (HOODIES[cpid]) { cartAmount += HOODIES[cpid][1] * cqty; cartNames.push(HOODIES[cpid][0] + " x" + cqty); }
       else if (cpid.indexOf("u-") === 0) {
         var cuid = parseInt(cpid.slice(2), 10);
         var cconn = getConnString();
         if (!cuid || !cconn) return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
         var crows;
-        try { crows = await neonQuery(cconn, "SELECT name, price FROM user_products WHERE id = $1", [cuid]); }
+        try { crows = await neonQuery(cconn, "SELECT name, price, stock_out FROM user_products WHERE id = $1", [cuid]); }
         catch (e) { return send(res, 502, { ok: false, error: "Razorpay se order nahi bana — dobara try karo." }); }
         if (!crows.length || !(Number(crows[0].price) > 0)) return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+        if (crows[0].stock_out) return send(res, 400, { ok: false, error: crows[0].name + " is out of stock." });
         cartAmount += Math.round(Number(crows[0].price) * 100) * cqty;
         cartNames.push(crows[0].name + " x" + cqty);
       } else {
         return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
       }
     }
+    var cpn = await couponPaise(cartAmount);
+    if (cpn.error) return send(res, 400, { ok: false, error: cpn.error });
+    cartAmount = cartAmount - cpn.discount + shopCfg.delivery * 100;
     body = { productId: "cart", _cartAmount: cartAmount, _cartName: cartNames.join("; ").slice(0, 400) };
   }
   var productId = body.productId;
@@ -107,12 +172,27 @@ module.exports = async function (req, res) {
   if (body._cartAmount) {
     amountPaise = body._cartAmount;
     productName = body._cartName;
-  } else if (isFeatured) {
-    amountPaise = AMOUNT_PAISE;
-    productName = FEATURED[productId];
-  } else if (hoodie) {
-    amountPaise = hoodie[1];
-    productName = hoodie[0];
+  } else if (isFeatured || hoodie) {
+    var sdb = await dbPrice(productId);
+    if (sdb === null) {
+      return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+    }
+    if (sdb && sdb.out) {
+      return send(res, 400, { ok: false, error: sdb.name + " is out of stock." });
+    }
+    if (sdb) {
+      amountPaise = sdb.paise;
+      productName = sdb.name;
+    } else if (isFeatured) {
+      amountPaise = AMOUNT_PAISE;
+      productName = FEATURED[productId];
+    } else {
+      amountPaise = hoodie[1];
+      productName = hoodie[0];
+    }
+    if (!amountPaise || amountPaise <= 0) {
+      return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+    }
   } else if (productId && productId.indexOf("u-") === 0) {
     // User-added product: price Neon user_products table se lao.
     var uid = parseInt(productId.slice(2), 10);
@@ -125,12 +205,15 @@ module.exports = async function (req, res) {
     }
     var rows;
     try {
-      rows = await neonQuery(connString, "SELECT name, price FROM user_products WHERE id = $1", [uid]);
+      rows = await neonQuery(connString, "SELECT name, price, stock_out FROM user_products WHERE id = $1", [uid]);
     } catch (e) {
       return send(res, 502, { ok: false, error: "Razorpay se order nahi bana — dobara try karo." });
     }
     if (!rows.length) {
       return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+    }
+    if (rows[0].stock_out) {
+      return send(res, 400, { ok: false, error: rows[0].name + " is out of stock." });
     }
     productName = rows[0].name;
     amountPaise = Math.round(Number(rows[0].price) * 100);
@@ -139,6 +222,11 @@ module.exports = async function (req, res) {
     }
   } else {
     return send(res, 400, { ok: false, error: "Ye product Razorpay se nahi kharida ja sakta." });
+  }
+  if (!body._cartAmount) {
+    var cpn2 = await couponPaise(amountPaise);
+    if (cpn2.error) return send(res, 400, { ok: false, error: cpn2.error });
+    amountPaise = amountPaise - cpn2.discount + shopCfg.delivery * 100;
   }
   var keyId = process.env.RAZORPAY_KEY_ID;
   var secret = process.env.RAZORPAY_KEY_SECRET;

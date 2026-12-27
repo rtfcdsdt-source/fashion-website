@@ -7,10 +7,11 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f3f6; color: #17202b; }
-  .topbar { background: #fff; color: #17202b; border-bottom: 1px solid #e3e8ef; position: sticky; top: 0; z-index: 30; }
-  .tabs { max-width: 760px; margin: 0 auto; padding: 12px; display: flex; gap: 8px; }
-  .tabBtn { flex: 1; background: #eef2f7; color: #344054; border: 0; border-radius: 999px; padding: 12px 6px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
-  .tabBtn.active { background: #E7000C; color: #fff; }
+  .topbar { background: rgba(255,255,255,.92); color: #17202b; position: sticky; top: 0; z-index: 30; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .tabs { max-width: 760px; margin: 0 auto; padding: 12px; display: flex; gap: 4px; }
+  .tabsInner { flex: 1; display: flex; gap: 4px; background: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 4px 18px rgba(20,30,45,.10); }
+  .tabBtn { flex: 1; background: transparent; color: #5b6675; border: 0; border-radius: 999px; padding: 11px 2px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .tabBtn.active { background: #E7000C; color: #fff; box-shadow: 0 4px 12px rgba(231,0,12,.30); }
   .wrap { max-width: 760px; margin: 0 auto; padding: 14px 12px 46px; }
   .loginWrap { max-width: 400px; margin: 42px auto 0; }
   .loginCard { background: #fff; border-radius: 20px; padding: 30px 24px 26px; text-align: center; box-shadow: 0 6px 24px rgba(20,30,45,.12); }
@@ -21,25 +22,21 @@
   .loginBtn:disabled { opacity: .55; }
   .loginErr { color: #b42318; font-size: 14px; margin-top: 12px; font-weight: 700; }
 #tab-orders .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-#tab-orders .stat { background: #fff; border-radius: 14px; padding: 12px 8px 10px; text-align: center; box-shadow: 0 1px 4px rgba(20,30,45,.08); border-top: 4px solid #2874f0; }
-#tab-orders .stat:nth-child(2) { border-top-color: #f59e0b; }
-#tab-orders .stat:nth-child(3) { border-top-color: #16a34a; }
-#tab-orders .stat:nth-child(4) { border-top-color: #7c3aed; }
-#tab-orders .stat .ic { font-size: 18px; }
-#tab-orders .stat b { display: block; font-size: 20px; margin: 2px 0 1px; }
-#tab-orders .stat span { color: #687386; font-size: 11.5px; font-weight: 600; }
+#tab-orders .stat { background: #fff; border-radius: 18px; padding: 16px 8px 13px; text-align: center; box-shadow: 0 6px 20px rgba(20,30,45,.07); }
+#tab-orders .stat b { display: block; font-size: 25px; font-weight: 800; letter-spacing: -.02em; color: #141a22; }
+#tab-orders .stat span { display: block; margin-top: 3px; color: #8a94a3; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 #tab-orders .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-#tab-orders .toolBtn { background: #fff; color: #17202b; border: 1px solid #d5dbe4; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+#tab-orders .toolBtn { background: #fff; color: #344054; border: 0; border-radius: 999px; padding: 9px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(20,30,45,.08); font-family: inherit; }
 #tab-orders .liveNote { margin-left: auto; color: #687386; font-size: 12px; }
 #tab-orders .liveDot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; margin-right: 5px; }
 #tab-orders .searchRow { position: relative; margin-bottom: 10px; }
 #tab-orders .searchRow input { width: 100%; padding: 13px 42px 13px 42px; border-radius: 999px; border: 1.5px solid #d5dbe4; background: #fff; font-size: 15.5px; color: #17202b; box-shadow: 0 1px 4px rgba(20,30,45,.06); }
 #tab-orders .searchRow input:focus { outline: 2px solid #ffb84d; border-color: #ffb84d; }
-#tab-orders .searchIc { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; }
+#tab-orders .searchIc { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); display: flex; pointer-events: none; }
 #tab-orders .searchClear { display: none; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 50%; background: #eef2f7; color: #475467; font-size: 15px; font-weight: 800; cursor: pointer; }
 #tab-orders .foundNote { display: none; color: #687386; font-size: 13px; font-weight: 700; margin: -2px 2px 10px; }
-#tab-orders .testBar { display: none; background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; font-size: 13.5px; font-weight: 700; text-align: center; }
-#tab-orders .b-test { background: #ede9fe; color: #5b21b6; }
+#tab-orders .testBar { display: none; background: #f4f2fb; color: #6d6390; border-radius: 12px; padding: 9px 13px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; }
+#tab-orders .b-test { background: #f0edf9; color: #6d6390; }
 #tab-orders .filters { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 12px; scrollbar-width: none; }
 #tab-orders .filters::-webkit-scrollbar { display: none; }
 #tab-orders .chip { flex: 0 0 auto; background: #fff; color: #344054; border: 1px solid #d5dbe4; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -179,14 +176,65 @@
 #tab-add .thumbBtn { display: inline-block; background: #fff; color: #17202b; border: 1.5px solid #d5dbe4; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 700; cursor: pointer; margin: 0; }
 #tab-add #ap-thumbInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 #tab-add .thumbNote { color: #667085; font-size: 13px; margin-top: 8px; }
+
+#tab-shop .card { background: #fff; border-radius: 20px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 8px 26px rgba(20,30,45,.08); }
+#tab-shop .card h2 { margin: 0 0 10px; font-size: 17px; }
+#tab-shop input, #tab-shop select, #tab-shop button { font-size: 15px; font-family: inherit; }
+#tab-shop input[type=text], #tab-shop input[type=number], #tab-shop input[type=search], #tab-shop select, #tab-shop textarea { padding: 12px; border-radius: 12px; border: 1.5px solid #dfe5ee; background: #fbfcfe; color: #17202b; min-width: 0; font-family: inherit; font-size: 15px; }
+#tab-shop input:focus, #tab-shop select:focus { outline: 2px solid #E7000C; outline-offset: 0; border-color: #E7000C; }
+#tab-shop button { background: #E7000C; color: #fff; border: 0; border-radius: 999px; padding: 12px 20px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(231,0,12,.25); }
+#tab-shop button.ghost { background: #fff; color: #344054; border: 0; box-shadow: 0 3px 12px rgba(20,30,45,.10); }
+#tab-shop button.small { padding: 9px 13px; font-size: 14px; }
+#tab-shop button.del { background: #fff5f4; color: #b42318; border: 0; box-shadow: none; }
+#tab-shop button:disabled { opacity: .45; cursor: default; }
+#tab-shop .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#tab-shop .row input { flex: 1; }
+#tab-shop .line { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid #eef2f7; }
+#tab-shop .line:first-child { border-top: 0; }
+#tab-shop .line .grow { flex: 1; min-width: 0; }
+#tab-shop .line .grow b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tab-shop .line .grow span { color: #667085; font-size: 12.5px; }
+#tab-shop .empty { text-align: center; color: #667085; padding: 24px 10px; }
+#tab-shop .err { color: #b42318; font-size: 14px; margin-top: 8px; font-weight: 600; }
+#tab-shop .ok { color: #067647; font-size: 14px; margin-top: 8px; font-weight: 600; }
+#tab-shop .prod { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #eef2f7; }
+#tab-shop .prod:first-child { border-top: 0; }
+#tab-shop .prod .thumb { position: relative; width: 64px; height: 80px; flex: 0 0 auto; }
+#tab-shop .prod .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid #e3e8ef; display: block; background: #eef2f7; }
+#tab-shop .prod .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 26px; height: 26px; border-radius: 50%; background: rgba(17,24,39,.72); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; padding-left: 2px; pointer-events: none; }
+#tab-shop .prod .fields { flex: 1; min-width: 0; display: grid; gap: 8px; }
+#tab-shop .prod .fields .two { display: flex; gap: 8px; }
+#tab-shop .prod .fields .two input { width: 110px; flex: 0 0 auto; }
+#tab-shop .prod .fields .two select { flex: 1; }
+#tab-shop .prod .fields .acts { display: flex; gap: 8px; }
+#tab-shop .count { color: #667085; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
+#tab-shop .lbl { display: block; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #8a94a3; margin: 14px 0 7px; }
+#tab-shop .lbl:first-of-type { margin-top: 0; }
+#tab-shop textarea { width: 100%; }
+#tab-shop .switchRow { display: flex; align-items: center; gap: 12px; }
+#tab-shop .switchRow .grow { flex: 1; }
+#tab-shop .switchRow b { font-size: 16px; }
+#tab-shop .switchRow span { display: block; color: #667085; font-size: 13px; margin-top: 2px; }
+#tab-shop .pillBtn { min-width: 92px; }
+#tab-shop .pillBtn.off { background: #171717; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#tab-shop .bannerPrev { width: 100%; height: 120px; object-fit: cover; border-radius: 14px; display: none; margin-bottom: 10px; background: #eef2f7; }
+#tab-shop .fileLbl { display: inline-block; background: #fff; color: #344054; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(20,30,45,.10); }
+#tab-shop .prod .sold { color: #067647; font-size: 12.5px; font-weight: 800; }
+#tab-shop .prod .moveBtns { display: flex; flex-direction: column; gap: 6px; }
+#tab-shop .prod .moveBtns button { padding: 7px 11px; font-size: 13px; }
+#tab-shop button.outOn { background: #171717; box-shadow: none; }
+#tab-add select { width: 100%; padding: 13px 12px; border-radius: 10px; border: 1.5px solid #d5dbe4; background: #fff; color: #17202b; font-size: 16px; font-family: inherit; }
 </style>
 </head>
 <body>
 <div class="topbar">
   <div class="tabs" id="tabs" style="display:none">
+   <div class="tabsInner">
     <button class="tabBtn" data-tab="orders">Orders</button>
     <button class="tabBtn" data-tab="photos">Photos</button>
     <button class="tabBtn" data-tab="add">Add Product</button>
+    <button class="tabBtn" data-tab="shop">Shop</button>
+   </div>
   </div>
 </div>
 <div class="wrap">
@@ -202,10 +250,10 @@
     <div id="tab-orders">
 <div id="ord-dash">
     <div class="stats">
-      <div class="stat"><div class="ic">📦</div><b id="ord-stTotal">0</b><span>Real Orders</span></div>
-      <div class="stat"><div class="ic">🆕</div><b id="ord-stNew">0</b><span>New Orders</span></div>
-      <div class="stat"><div class="ic">✅</div><b id="ord-stDelivered">0</b><span>Delivered</span></div>
-      <div class="stat"><div class="ic">💰</div><b id="ord-stAmt">₹0</b><span>Real Sales</span></div>
+      <div class="stat"><b id="ord-stTotal">0</b><span>Real Orders</span></div>
+      <div class="stat"><b id="ord-stNew">0</b><span>New Orders</span></div>
+      <div class="stat"><b id="ord-stDelivered">0</b><span>Delivered</span></div>
+      <div class="stat"><b id="ord-stAmt">₹0</b><span>Real Sales</span></div>
     </div>
 
     <div class="toolbar">
@@ -217,7 +265,7 @@
     <div id="ord-newBanner"></div>
     <div class="testBar" id="ord-testBar"></div>
     <div class="searchRow">
-      <span class="searchIc">🔍</span>
+      <span class="searchIc"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8a94a3" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg></span>
       <input type="search" id="ord-searchInput" placeholder="Search name, mobile or Order ID" autocomplete="off">
       <button class="searchClear" id="ord-searchClear" aria-label="Clear search">✕</button>
     </div>
@@ -307,6 +355,8 @@
       <input type="text" id="ap-nameInput" placeholder="Example: Light Blue Ripped Jeans" autocomplete="off">
       <label for="ap-priceInput">Price (₹)</label>
       <input type="number" id="ap-priceInput" placeholder="Example: 700" min="1" step="1" inputmode="numeric">
+      <label for="ap-catSelect">Category</label>
+      <select id="ap-catSelect"><option value="">All</option></select>
       <div class="row" style="margin-top:14px">
         <button id="ap-addBtn">Add Product</button>
         <button class="ghost small" id="ap-logoutBtn">Change code</button>
@@ -326,6 +376,125 @@
     <div class="ok" id="ap-msg" style="display:none"></div>
   </div>
 
+    </div>
+    <div id="tab-shop" style="display:none">
+      <div class="card">
+        <div class="switchRow">
+          <div class="grow"><b id="sh-openTitle">Shop is open</b><span id="sh-openNote">Customers can order.</span></div>
+          <button class="pillBtn" id="sh-openBtn">Close shop</button>
+        </div>
+        <span class="lbl">Top line</span>
+        <div class="row">
+          <input type="text" id="sh-topLine" placeholder="Example: Free delivery" autocomplete="off">
+          <button id="sh-topLineBtn">Save</button>
+        </div>
+        <span class="lbl">Delivery charge (₹)</span>
+        <div class="row">
+          <input type="number" id="sh-delivery" placeholder="0 = free" min="0" inputmode="numeric">
+          <button id="sh-deliveryBtn">Save</button>
+        </div>
+        <span class="lbl">Search words</span>
+        <div class="row">
+          <input type="text" id="sh-searchWords" placeholder="hoodies, shirts, jeans" autocomplete="off">
+          <button id="sh-searchWordsBtn">Save</button>
+        </div>
+        <div class="err" id="sh-setErr" style="display:none"></div>
+        <div class="ok" id="sh-setOk" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Banner</h2>
+        <img class="bannerPrev" id="sh-bannerPrev" alt="">
+        <div class="row">
+          <label class="fileLbl" for="sh-bannerInput">Choose photo / video</label>
+          <input type="file" id="sh-bannerInput" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
+          <button class="ghost small" id="sh-bannerRemoveBtn">Remove banner</button>
+        </div>
+        <div class="err" id="sh-bannerErr" style="display:none"></div>
+        <div class="ok" id="sh-bannerOk" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Size chart</h2>
+        <img class="bannerPrev" id="sh-scPrev" alt="">
+        <div class="row">
+          <label class="fileLbl" for="sh-scInput">Choose photo</label>
+          <input type="file" id="sh-scInput" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
+          <button class="ghost small" id="sh-scRemoveBtn">Remove photo</button>
+        </div>
+        <span class="lbl">Or write the sizes</span>
+        <textarea id="sh-scText" rows="4" placeholder="S — Chest 38&#10;M — Chest 40&#10;L — Chest 42"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button id="sh-scTextBtn">Save sizes</button>
+        </div>
+        <div class="err" id="sh-scErr" style="display:none"></div>
+        <div class="ok" id="sh-scOk" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Coupon codes</h2>
+        <div id="sh-couponList"><div class="empty">Loading…</div></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="sh-couponCode" placeholder="Code, example: FIRST100" autocomplete="off" style="text-transform:uppercase">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="number" id="sh-couponValue" placeholder="Discount" min="1" inputmode="numeric">
+          <select id="sh-couponKind">
+            <option value="flat">₹ off</option>
+            <option value="percent">% off</option>
+          </select>
+          <button id="sh-couponAddBtn">Add</button>
+        </div>
+        <div class="err" id="sh-couponErr" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Customer reviews</h2>
+        <div id="sh-reviewList"><div class="empty">Loading…</div></div>
+        <div class="err" id="sh-reviewErr" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Shop logo</h2>
+        <div class="row">
+          <span id="sh-logoPrev" style="display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:40px;background:#dc2626;color:#fff;font-weight:800;font-size:20px;padding:2px 8px">FG</span>
+          <label class="ghost small" for="sh-logoInput" style="border:1.5px solid #d5dbe4;border-radius:10px;padding:9px 13px;font-size:14px;font-weight:700;cursor:pointer">Choose logo photo</label>
+          <input type="file" id="sh-logoInput" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
+          <button class="ghost small" id="sh-logoResetBtn">Use FG logo</button>
+        </div>
+        <div class="err" id="sh-logoErr" style="display:none"></div>
+        <div class="ok" id="sh-logoOk" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Categories</h2>
+        <div id="sh-catList"><div class="empty">Loading…</div></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="sh-catName" placeholder="New category, example: Shirts" autocomplete="off">
+          <button id="sh-catAddBtn">Add</button>
+        </div>
+        <div class="err" id="sh-catErr" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Menu</h2>
+        <div id="sh-menuList"><div class="empty">Loading…</div></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="sh-menuLabel" placeholder="Menu name" autocomplete="off">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="sh-menuUrl" placeholder="Link, example: https://example.com" autocomplete="off">
+          <button id="sh-menuAddBtn">Add</button>
+        </div>
+        <div class="err" id="sh-menuErr" style="display:none"></div>
+      </div>
+      <div class="card">
+        <h2>Shop products</h2>
+        <div class="row" style="margin-bottom:10px">
+          <input type="search" id="sh-search" placeholder="Search product" autocomplete="off">
+          <button class="ghost small" id="sh-refreshBtn">↻ Refresh</button>
+        </div>
+        <p class="count" id="sh-count"></p>
+        <div class="row" style="margin-bottom:6px">
+          <button class="del small" id="sh-delAllHoodies">Delete all hoodies</button>
+        </div>
+        <div id="sh-prodList"><div class="empty">Loading…</div></div>
+        <div class="err" id="sh-prodErr" style="display:none"></div>
+        <div class="ok" id="sh-msg" style="display:none"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -389,7 +558,7 @@
   });
 
   window.__fgTab = function (name) {
-    ["orders", "photos", "add"].forEach(function (t) {
+    ["orders", "photos", "add", "shop"].forEach(function (t) {
       document.getElementById("tab-" + t).style.display = t === name ? "block" : "none";
     });
     tabsEl.querySelectorAll(".tabBtn").forEach(function (b) {
@@ -428,7 +597,7 @@
     var start = "orders";
     try {
       var h = (location.hash || "").replace("#", "");
-      if (["orders", "photos", "add"].indexOf(h) !== -1) start = h;
+      if (["orders", "photos", "add", "shop"].indexOf(h) !== -1) start = h;
       if (new URLSearchParams(location.search).get("photo")) start = "add";
     } catch (e) {}
     window.__fgTab(start);
@@ -437,6 +606,7 @@
       if (window.__fgStartOrders) window.__fgStartOrders();
       if (window.__fgStartPhotos) window.__fgStartPhotos();
       if (window.__fgStartAdd) window.__fgStartAdd();
+      if (window.__fgStartShop) window.__fgStartShop();
     }
   }
   window.__fgOpenPanel = openPanel;
@@ -590,7 +760,7 @@
 
   async function loadOrders(silent) {
     if (silent && userBusy()) return;
-    if (!silent && !allOrders.length) listEl.innerHTML = '<div class="empty"><span class="big">📦</span>Loading orders…</div>';
+    if (!silent && !allOrders.length) listEl.innerHTML = '<div class="empty">Loading orders…</div>';
     var r;
     try {
       r = await fetch(API, { headers: { "Authorization": "Bearer " + code } });
@@ -606,7 +776,7 @@
         
         window.__fgShowLogin();
       } else if (!silent) {
-        listEl.innerHTML = '<div class="empty"><span class="big">📦</span>Orders not found. Tap Refresh to try again.</div>';
+        listEl.innerHTML = '<div class="empty">Orders not found. Tap Refresh to try again.</div>';
       }
       return;
     }
@@ -667,7 +837,7 @@
     document.getElementById("ord-stAmt").textContent = money(amt);
     if (testCount) {
       testBar.style.display = "block";
-      testBar.textContent = "🧪 Test orders: " + testCount + " · " + money(testAmt) + " — not counted in Real Orders or Real Sales.";
+      testBar.textContent = "Test orders: " + testCount + " · " + money(testAmt) + " — not counted in Real Orders or Real Sales.";
     } else {
       testBar.style.display = "none";
     }
@@ -683,7 +853,7 @@
       foundNote.style.display = "none";
     }
     if (!orders.length) {
-      listEl.innerHTML = '<div class="empty"><span class="big">📦</span>' +
+      listEl.innerHTML = '<div class="empty">' +
         (searchText ? 'No order matches "' + esc(searchText) + '". Check the name, mobile or Order ID.'
           : (allOrders.length ? "No " + esc(LABEL[activeFilter] || "") + " orders." : "No orders yet. Customer orders will appear here.")) + "</div>";
       return;
@@ -1573,7 +1743,7 @@
       var r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail })
+        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail, cat: (document.getElementById("ap-catSelect") || {}).value || "" })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
@@ -1714,6 +1884,765 @@
   };
 })();
 
+</script>
+<script>
+(function () {
+  var API = "/api/products";
+  var code = "";
+  var cats = [];
+  var menuItems = [];
+  var products = [];
+  var salesById = {}, salesByName = {};
+  var started = false;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function isVideoLink(u) {
+    u = String(u || "").trim().toLowerCase();
+    return /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(u) ||
+      /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(u);
+  }
+  function videoPoster(u) {
+    u = String(u || "");
+    if (u.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
+      return u.replace("/video/upload/", "/video/upload/so_0,f_jpg/")
+        .replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+    }
+    return u;
+  }
+  function thumbOf(p) {
+    if (p.thumbnail) return p.thumbnail;
+    return isVideoLink(p.photo) ? videoPoster(p.photo) : p.photo;
+  }
+  function showErr(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = text ? "block" : "none";
+    el.textContent = text || "";
+  }
+  function showMsg(text) {
+    var el = document.getElementById("sh-msg");
+    el.style.display = "block";
+    el.textContent = text;
+    setTimeout(function () { el.style.display = "none"; }, 3500);
+  }
+  async function post(action, body) {
+    body = body || {};
+    body.code = code;
+    var r = await fetch(API + "?action=" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    var d = null; try { d = await r.json(); } catch (e) {}
+    if (r.status === 401 && window.__fgShowLogin) window.__fgShowLogin();
+    return { ok: r.ok && d && d.ok, status: r.status, d: d };
+  }
+  async function getJson(url) {
+    var r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) return null;
+    var d = null; try { d = await r.json(); } catch (e) {}
+    return d && d.ok ? d : null;
+  }
+
+  /* ----- Categories ----- */
+  function catOptions(selected) {
+    var html = '<option value="">All</option>';
+    cats.forEach(function (c) {
+      html += '<option value="' + esc(c.id) + '"' + (c.id === selected ? " selected" : "") + '>' + esc(c.name) + '</option>';
+    });
+    return html;
+  }
+  function fillCatSelects() {
+    var sel = document.getElementById("ap-catSelect");
+    if (sel) {
+      var cur = sel.value;
+      sel.innerHTML = catOptions(cur);
+      sel.value = cur;
+    }
+    document.querySelectorAll("#sh-prodList select.sh-cat").forEach(function (el) {
+      var cur = el.value;
+      el.innerHTML = catOptions(cur);
+      el.value = cur;
+    });
+  }
+  function renderCats() {
+    var el = document.getElementById("sh-catList");
+    var html = '<div class="line"><div class="grow"><b>All</b><span>Every product</span></div></div>';
+    cats.forEach(function (c) {
+      var n = products.filter(function (p) { return p.cat === c.id; }).length;
+      html += '<div class="line" data-cat="' + esc(c.id) + '">' +
+        '<div class="grow"><b>' + esc(c.name) + '</b><span>' + n + ' products</span></div>' +
+        '<button class="small del sh-catDel">Delete</button></div>';
+    });
+    el.innerHTML = html;
+    el.querySelectorAll(".sh-catDel").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var row = btn.closest("[data-cat]");
+        var cid = row.getAttribute("data-cat");
+        var c = cats.filter(function (x) { return x.id === cid; })[0];
+        window.__fgConfirm({
+          title: "Delete this category?",
+          text: (c ? c.name : cid) + " will be removed from the shop. Its products will stay in All.",
+          yes: "Yes, delete category",
+          no: "Keep category"
+        }).then(async function (ok) {
+          if (!ok) return;
+          btn.disabled = true;
+          try {
+            var r = await post("cat-delete", { id: cid });
+            if (r.ok) { showMsg("Category deleted."); loadShop(); }
+            else showErr("sh-catErr", "Not deleted. Try again.");
+          } catch (e) { showErr("sh-catErr", "No connection. Try again."); }
+          btn.disabled = false;
+        });
+      });
+    });
+  }
+  document.getElementById("sh-catAddBtn").addEventListener("click", async function () {
+    var input = document.getElementById("sh-catName");
+    var name = input.value.trim();
+    showErr("sh-catErr", "");
+    if (!name) { showErr("sh-catErr", "Write the category name first."); return; }
+    this.disabled = true;
+    try {
+      var r = await post("cat-add", { name: name });
+      if (r.ok) { input.value = ""; showMsg("Category added."); loadShop(); }
+      else showErr("sh-catErr", "Not added. Try again.");
+    } catch (e) { showErr("sh-catErr", "No connection. Try again."); }
+    this.disabled = false;
+  });
+
+  /* ----- Menu ----- */
+  var MENU_WARN = {
+    cart: "Customers will not get Cart in the menu. They may not be able to order.",
+    wishlist: "Customers will not get Wishlist in the menu.",
+    orders: "Customers will not get My Orders in the menu. They cannot see order status.",
+    address: "Customers will not get My Address in the menu."
+  };
+  function renderMenu() {
+    var el = document.getElementById("sh-menuList");
+    if (!menuItems.length) {
+      el.innerHTML = '<div class="empty">No menu lines.</div>';
+      return;
+    }
+    el.innerHTML = menuItems.map(function (m) {
+      return '<div class="line" data-menu-id="' + m.id + '">' +
+        '<div class="grow"><input type="text" class="sh-menuName" value="' + esc(m.label) + '" style="width:100%">' +
+        (m.kind === "link"
+          ? '<span>' + esc(m.url) + '</span>'
+          : '<span>Shop button</span>') +
+        '</div>' +
+        '<button class="small ghost sh-menuSave">Save</button>' +
+        '<button class="small del sh-menuDel">Delete</button></div>';
+    }).join("");
+    el.querySelectorAll("[data-menu-id]").forEach(function (row) {
+      var id = Number(row.getAttribute("data-menu-id"));
+      var item = menuItems.filter(function (x) { return x.id === id; })[0];
+      row.querySelector(".sh-menuSave").addEventListener("click", async function () {
+        var label = row.querySelector(".sh-menuName").value.trim();
+        showErr("sh-menuErr", "");
+        if (!label) { showErr("sh-menuErr", "Write the menu name first."); return; }
+        this.disabled = true;
+        try {
+          var r = await post("menu-update", { id: id, label: label });
+          if (r.ok) { showMsg("Menu saved."); loadShop(); }
+          else showErr("sh-menuErr", "Not saved. Try again.");
+        } catch (e) { showErr("sh-menuErr", "No connection. Try again."); }
+        this.disabled = false;
+      });
+      row.querySelector(".sh-menuDel").addEventListener("click", function () {
+        var warn = item && MENU_WARN[item.key];
+        window.__fgConfirm({
+          title: "Delete this menu line?",
+          text: warn || ((item ? item.label : "This line") + " will be removed from the shop menu."),
+          yes: "Yes, delete",
+          no: "Keep it"
+        }).then(async function (ok) {
+          if (!ok) return;
+          try {
+            var r = await post("menu-delete", { id: id });
+            if (r.ok) { showMsg("Menu line deleted."); loadShop(); }
+            else showErr("sh-menuErr", "Not deleted. Try again.");
+          } catch (e) { showErr("sh-menuErr", "No connection. Try again."); }
+        });
+      });
+    });
+  }
+  document.getElementById("sh-menuAddBtn").addEventListener("click", async function () {
+    var label = document.getElementById("sh-menuLabel").value.trim();
+    var url = document.getElementById("sh-menuUrl").value.trim();
+    showErr("sh-menuErr", "");
+    if (!label || !url) { showErr("sh-menuErr", "Write the menu name and link first."); return; }
+    this.disabled = true;
+    try {
+      var r = await post("menu-add", { label: label, url: url });
+      if (r.ok) {
+        document.getElementById("sh-menuLabel").value = "";
+        document.getElementById("sh-menuUrl").value = "";
+        showMsg("Menu line added.");
+        loadShop();
+      } else showErr("sh-menuErr", "Not added. Check the link and try again.");
+    } catch (e) { showErr("sh-menuErr", "No connection. Try again."); }
+    this.disabled = false;
+  });
+
+  /* ----- Logo ----- */
+  function renderLogo(url) {
+    var prev = document.getElementById("sh-logoPrev");
+    if (url) {
+      prev.style.background = "transparent";
+      prev.style.padding = "0";
+      prev.innerHTML = '<img src="' + esc(url) + '" alt="Shop logo" style="height:40px;width:auto;max-width:110px;object-fit:contain;display:block">';
+    } else {
+      prev.style.background = "#dc2626";
+      prev.style.padding = "2px 8px";
+      prev.textContent = "FG";
+    }
+  }
+  document.getElementById("sh-logoInput").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f) return;
+    showErr("sh-logoErr", "");
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = async function () {
+        var w = img.width, h = img.height, maxW = 512;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        var cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        try {
+          // Logo photo Neon par jayegi, dukaan me sirf link.
+          var r = await fetch("/api/photos", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: code, data: cv.toDataURL("image/jpeg", 0.85), mime: "image/jpeg" })
+          });
+          var d = null; try { d = await r.json(); } catch (e) {}
+          if (!r.ok || !d || !d.ok || !d.id) {
+            showErr("sh-logoErr", "Logo photo could not upload. Try again.");
+            return;
+          }
+          var url = location.origin + "/api/photo?id=" + d.id;
+          var r2 = await post("logo-set", { url: url });
+          if (r2.ok) {
+            renderLogo(url);
+            var ok = document.getElementById("sh-logoOk");
+            ok.style.display = "block";
+            ok.textContent = "Logo changed. It will show in the shop.";
+          } else showErr("sh-logoErr", "Logo not changed. Try again.");
+        } catch (e) { showErr("sh-logoErr", "No connection. Try again."); }
+      };
+      img.onerror = function () { showErr("sh-logoErr", "This photo could not open. Try another."); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+  document.getElementById("sh-logoResetBtn").addEventListener("click", function () {
+    window.__fgConfirm({
+      title: "Use FG logo?",
+      text: "Your logo photo will be removed. The red FG logo will show in the shop.",
+      yes: "Yes, use FG logo",
+      no: "Keep my logo"
+    }).then(async function (ok) {
+      if (!ok) return;
+      try {
+        var r = await post("logo-set", { url: "" });
+        if (r.ok) {
+          renderLogo("");
+          var el = document.getElementById("sh-logoOk");
+          el.style.display = "block";
+          el.textContent = "FG logo is back in the shop.";
+        } else showErr("sh-logoErr", "Not changed. Try again.");
+      } catch (e) { showErr("sh-logoErr", "No connection. Try again."); }
+    });
+  });
+
+  /* Photo Neon par, video Cloudinary par — dukaan me sirf link. */
+  function uploadMedia(file, maxW) {
+    return new Promise(function (resolve) {
+      if (/^video\//.test(file.type || "")) {
+        var form = new FormData();
+        form.append("file", file);
+        form.append("upload_preset", "fashion_goals_video");
+        fetch("https://api.cloudinary.com/v1_1/xf1nw9oh/video/upload", { method: "POST", body: form })
+          .then(function (r) { return r.json().catch(function () { return null; }); })
+          .then(function (d) {
+            var url = d && (d.secure_url || d.url) ? String(d.secure_url || d.url) : "";
+            resolve(/^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(url) ? url : "");
+          })
+          .catch(function () { resolve(""); });
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+          var cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          fetch("/api/photos", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: code, data: cv.toDataURL("image/jpeg", 0.85), mime: "image/jpeg" })
+          }).then(function (r) { return r.json().catch(function () { return null; }); })
+            .then(function (d) { resolve(d && d.ok && d.id ? location.origin + "/api/photo?id=" + d.id : ""); })
+            .catch(function () { resolve(""); });
+        };
+        img.onerror = function () { resolve(""); };
+        img.src = reader.result;
+      };
+      reader.onerror = function () { resolve(""); };
+      reader.readAsDataURL(file);
+    });
+  }
+  window.__fgUploadMedia = uploadMedia;
+
+  /* ----- Products ----- */
+  function renderProducts() {
+    var q = (document.getElementById("sh-search").value || "").trim().toLowerCase();
+    var list = products.filter(function (p) {
+      return !q || p.name.toLowerCase().indexOf(q) !== -1;
+    });
+    document.getElementById("sh-count").textContent =
+      list.length + " of " + products.length + " products";
+    var el = document.getElementById("sh-prodList");
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">No products found.</div>';
+      return;
+    }
+    el.innerHTML = list.map(function (p, i) {
+      return '<div class="prod" data-idx="' + products.indexOf(p) + '">' +
+        '<div class="thumb"><img src="' + esc(thumbOf(p)) + '" alt="" loading="lazy">' +
+        (isVideoLink(p.photo) ? '<span class="play">▶</span>' : "") + '</div>' +
+        '<div class="fields">' +
+        '<input type="text" class="sh-name" value="' + esc(p.name) + '">' +
+        '<div class="two">' +
+        '<input type="number" class="sh-price" value="' + esc(p.price) + '" min="1" step="1" inputmode="numeric" aria-label="Price">' +
+        '<input type="number" class="sh-mrp" value="' + (p.mrp ? esc(p.mrp) : "") + '" min="0" step="1" inputmode="numeric" placeholder="Old price" aria-label="Old price">' +
+        '<select class="sh-cat">' + catOptions(p.cat || "") + '</select>' +
+        '</div>' +
+        '<div class="acts" style="flex-wrap:wrap">' +
+        '<button class="small sh-save">Save</button>' +
+        '<button class="small ghost sh-out' + (p.out ? ' outOn' : '') + '">' + (p.out ? 'Out of stock ✓' : 'Out of stock') + '</button>' +
+        '<label class="fileLbl sh-photoLbl">Change photo<input type="file" class="sh-photoInput" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>' +
+        '<button class="small del sh-del">Delete</button>' +
+        '</div>' +
+        '<span class="sold">Sold: ' + (salesById[p.id] || salesByName[p.name] || 0) + '</span>' +
+        '</div>' +
+        '<div class="moveBtns">' +
+        '<button class="ghost sh-up" aria-label="Move up">↑</button>' +
+        '<button class="ghost sh-down" aria-label="Move down">↓</button>' +
+        '</div></div>';
+    }).join("");
+    el.querySelectorAll(".prod").forEach(function (row) {
+      var p = products[Number(row.getAttribute("data-idx"))];
+      row.querySelector(".sh-save").addEventListener("click", async function () {
+        var name = row.querySelector(".sh-name").value.trim();
+        var price = parseInt(row.querySelector(".sh-price").value, 10);
+        var mrp = parseInt(row.querySelector(".sh-mrp").value, 10) || 0;
+        var cat = row.querySelector(".sh-cat").value;
+        showErr("sh-prodErr", "");
+        if (!name || !price || price <= 0) {
+          showErr("sh-prodErr", "Write the name and price first.");
+          return;
+        }
+        this.disabled = true;
+        this.textContent = "Saving…";
+        try {
+          var r = await post("shop-update", { kind: p.kind, id: p.id, name: name, price: price, cat: cat, mrp: mrp, out: !!p.out, photo: p.newPhoto || "" });
+          if (r.ok) { showMsg("Saved. It will show in the shop."); loadShop(); }
+          else showErr("sh-prodErr", "Not saved. Try again.");
+        } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
+        this.disabled = false;
+        this.textContent = "Save";
+      });
+      row.querySelector(".sh-out").addEventListener("click", function () {
+        p.out = !p.out;
+        this.textContent = p.out ? "Out of stock ✓" : "Out of stock";
+        this.classList.toggle("outOn", !!p.out);
+        showMsg(p.out ? "Tap Save to make it out of stock." : "Tap Save to bring it back in stock.");
+      });
+      row.querySelector(".sh-photoInput").addEventListener("change", function () {
+        var f = this.files && this.files[0];
+        this.value = "";
+        if (!f) return;
+        var lbl = row.querySelector(".sh-photoLbl");
+        lbl.firstChild.textContent = "Uploading…";
+        uploadMedia(f, 1024).then(function (url) {
+          if (!url) {
+            lbl.firstChild.textContent = "Change photo";
+            showErr("sh-prodErr", "Photo could not upload. Try again.");
+            return;
+          }
+          p.newPhoto = url;
+          p.photo = url;
+          p.thumbnail = "";
+          var img = row.querySelector(".thumb img");
+          if (img) img.src = thumbOf(p);
+          lbl.firstChild.textContent = "Photo ready ✓";
+          showMsg("Tap Save to change the photo in the shop.");
+        });
+      });
+      function move(dir) {
+        var idx = products.indexOf(p);
+        var j = idx + dir;
+        if (j < 0 || j >= products.length) return;
+        var t = products[idx]; products[idx] = products[j]; products[j] = t;
+        renderProducts();
+        post("shop-order", { order: products.map(function (x) { return { kind: x.kind, id: x.id }; }) })
+          .then(function (r) {
+            if (r.ok) showMsg("Order saved. It will show in the shop.");
+            else showErr("sh-prodErr", "Order not saved. Try again.");
+          })
+          .catch(function () { showErr("sh-prodErr", "No connection. Try again."); });
+      }
+      row.querySelector(".sh-up").addEventListener("click", function () { move(-1); });
+      row.querySelector(".sh-down").addEventListener("click", function () { move(1); });
+      row.querySelector(".sh-del").addEventListener("click", function () {
+        window.__fgConfirm({
+          title: "Delete this product?",
+          text: p.name + " will be removed from the shop.",
+          yes: "Yes, delete product",
+          no: "Keep product"
+        }).then(async function (ok) {
+          if (!ok) return;
+          try {
+            var r = await post("shop-delete", { kind: p.kind, id: p.id });
+            if (r.ok) { showMsg("Product deleted."); loadShop(); }
+            else showErr("sh-prodErr", "Not deleted. Try again.");
+          } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
+        });
+      });
+    });
+  }
+  document.getElementById("sh-delAllHoodies").addEventListener("click", function () {
+    var n = products.filter(function (x) { return x.kind === "shop"; }).length;
+    if (!n) { showMsg("No hoodies in the shop."); return; }
+    window.__fgConfirm({
+      title: "Delete all hoodies?",
+      text: n + " hoodies will be removed from the shop. Your own products will stay.",
+      yes: "Yes, delete all",
+      no: "Keep"
+    }).then(async function (ok) {
+      if (!ok) return;
+      try {
+        var r = await post("shop-delete-all", {});
+        if (r.ok) { showMsg("All hoodies deleted."); loadShop(); }
+        else showErr("sh-prodErr", "Not deleted. Try again.");
+      } catch (e) { showErr("sh-prodErr", "No connection. Try again."); }
+    });
+  });
+  document.getElementById("sh-search").addEventListener("input", renderProducts);
+  document.getElementById("sh-refreshBtn").addEventListener("click", loadShop);
+
+  async function loadShop() {
+    try {
+      var res = await Promise.all([
+        getJson(API + "?action=categories"),
+        getJson(API + "?action=menu"),
+        getJson(API + "?action=settings"),
+        getJson(API + "?action=featured"),
+        getJson(API + "?action=shop"),
+        getJson(API)
+      ]);
+      if (res[0]) cats = res[0].categories || [];
+      if (res[1]) menuItems = res[1].items || [];
+      if (res[2]) renderLogo(res[2].logo || "");
+      products = [];
+      if (res[3]) (res[3].items || []).forEach(function (it) {
+        products.push({ kind: "featured", id: it.id, name: it.title, price: it.price, photo: it.img, cat: it.cat || "", thumbnail: "", mrp: it.mrp || 0, out: !!it.out, sort: it.sort || 0 });
+      });
+      if (res[5]) (res[5].products || []).forEach(function (u) {
+        products.push({ kind: "user", id: u.id, name: u.name, price: u.price, photo: u.photo, cat: u.cat || "", thumbnail: u.thumbnail || "", mrp: u.mrp || 0, out: !!u.out, sort: u.sort || 0 });
+      });
+      if (res[4]) (res[4].products || []).forEach(function (r) {
+        products.push({ kind: "shop", id: "h-" + r[0], name: r[1], price: r[2], photo: r[3], cat: r[7] || "hoodies", thumbnail: "", mrp: r[8] || 0, out: !!r[9], sort: r[10] || 0 });
+      });
+      if (products.some(function (x) { return x.sort > 0; })) {
+        products.sort(function (a, b) { return (a.sort || 99999) - (b.sort || 99999); });
+      }
+      try {
+        var sales = await post("sales-list", {});
+        if (sales.ok && sales.d) {
+          salesById = sales.d.byId || {};
+          salesByName = sales.d.byName || {};
+        }
+      } catch (e) {}
+      if (window.__fgLoadShopExtras) window.__fgLoadShopExtras(code, res[2]);
+      renderCats();
+      renderMenu();
+      renderProducts();
+      fillCatSelects();
+    } catch (e) {
+      showErr("sh-prodErr", "No connection. Try again.");
+    }
+  }
+
+  window.__fgStartShop = function () {
+    code = window.__fgCode || "";
+    if (!started) started = true;
+    loadShop();
+  };
+})();
+</script>
+<script>
+(function () {
+  var code = "";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function showErr(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = text ? "block" : "none";
+    el.textContent = text || "";
+  }
+  function showOk(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = "block";
+    el.textContent = text;
+    setTimeout(function () { el.style.display = "none"; }, 3500);
+  }
+  async function post(action, body) {
+    body = body || {};
+    body.code = code;
+    var r = await fetch("/api/products?action=" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    var d = null; try { d = await r.json(); } catch (e) {}
+    if (r.status === 401 && window.__fgShowLogin) window.__fgShowLogin();
+    return { ok: r.ok && d && d.ok, d: d };
+  }
+  async function setSetting(body, errId, okId, okText) {
+    showErr(errId, "");
+    try {
+      var r = await post("settings-set", body);
+      if (r.ok) showOk(okId, okText);
+      else showErr(errId, "Not saved. Try again.");
+      return r.ok;
+    } catch (e) {
+      showErr(errId, "No connection. Try again.");
+      return false;
+    }
+  }
+
+  var shopOpen = true;
+  function renderOpen() {
+    document.getElementById("sh-openTitle").textContent = shopOpen ? "Shop is open" : "Shop is closed";
+    document.getElementById("sh-openNote").textContent = shopOpen
+      ? "Customers can order."
+      : "Customers see “Shop is closed”. No orders.";
+    var btn = document.getElementById("sh-openBtn");
+    btn.textContent = shopOpen ? "Close shop" : "Open shop";
+    btn.classList.toggle("off", !shopOpen);
+  }
+  document.getElementById("sh-openBtn").addEventListener("click", function () {
+    var next = !shopOpen;
+    window.__fgConfirm({
+      title: next ? "Open the shop?" : "Close the shop?",
+      text: next
+        ? "Customers will be able to order again."
+        : "Customers will see “Shop is closed” and cannot order.",
+      yes: next ? "Yes, open shop" : "Yes, close shop",
+      no: "Keep as it is"
+    }).then(async function (ok) {
+      if (!ok) return;
+      if (await setSetting({ shopOpen: next }, "sh-setErr", "sh-setOk", next ? "Shop is open now." : "Shop is closed now.")) {
+        shopOpen = next;
+        renderOpen();
+      }
+    });
+  });
+  document.getElementById("sh-topLineBtn").addEventListener("click", function () {
+    setSetting({ topLine: document.getElementById("sh-topLine").value.trim() },
+      "sh-setErr", "sh-setOk", "Top line saved.");
+  });
+  document.getElementById("sh-deliveryBtn").addEventListener("click", function () {
+    var v = parseInt(document.getElementById("sh-delivery").value, 10);
+    if (!(v >= 0)) { showErr("sh-setErr", "Write the delivery charge. 0 means free."); return; }
+    setSetting({ delivery: v }, "sh-setErr", "sh-setOk",
+      v > 0 ? "Delivery charge ₹" + v + " saved." : "Delivery is free now.");
+  });
+  document.getElementById("sh-searchWordsBtn").addEventListener("click", function () {
+    setSetting({ searchWords: document.getElementById("sh-searchWords").value.trim() },
+      "sh-setErr", "sh-setOk", "Search words saved.");
+  });
+
+  function posterOf(url) {
+    if (url && url.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1) {
+      return url.replace("/video/upload/", "/video/upload/so_0,f_jpg/")
+        .replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+    }
+    return url;
+  }
+  function renderBanner(url) {
+    var img = document.getElementById("sh-bannerPrev");
+    if (url) { img.src = posterOf(url); img.style.display = "block"; }
+    else { img.removeAttribute("src"); img.style.display = "none"; }
+  }
+  document.getElementById("sh-bannerInput").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f || !window.__fgUploadMedia) return;
+    showErr("sh-bannerErr", "");
+    window.__fgUploadMedia(f, 1600).then(async function (url) {
+      if (!url) { showErr("sh-bannerErr", "Banner could not upload. Try again."); return; }
+      if (await setSetting({ banner: url }, "sh-bannerErr", "sh-bannerOk", "Banner changed. It will show in the shop.")) {
+        renderBanner(url);
+      }
+    });
+  });
+  document.getElementById("sh-bannerRemoveBtn").addEventListener("click", function () {
+    window.__fgConfirm({
+      title: "Remove banner?",
+      text: "The banner will not show in the shop.",
+      yes: "Yes, remove banner",
+      no: "Keep banner"
+    }).then(async function (ok) {
+      if (!ok) return;
+      if (await setSetting({ banner: "" }, "sh-bannerErr", "sh-bannerOk", "Banner removed.")) renderBanner("");
+    });
+  });
+
+  function renderSizeChart(url) {
+    var img = document.getElementById("sh-scPrev");
+    if (url) { img.src = url; img.style.display = "block"; }
+    else { img.removeAttribute("src"); img.style.display = "none"; }
+  }
+  document.getElementById("sh-scInput").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f || !window.__fgUploadMedia) return;
+    showErr("sh-scErr", "");
+    window.__fgUploadMedia(f, 1400).then(async function (url) {
+      if (!url) { showErr("sh-scErr", "Photo could not upload. Try again."); return; }
+      if (await setSetting({ sizeChart: url }, "sh-scErr", "sh-scOk", "Size chart saved.")) renderSizeChart(url);
+    });
+  });
+  document.getElementById("sh-scRemoveBtn").addEventListener("click", async function () {
+    if (await setSetting({ sizeChart: "" }, "sh-scErr", "sh-scOk", "Size chart photo removed.")) renderSizeChart("");
+  });
+  document.getElementById("sh-scTextBtn").addEventListener("click", function () {
+    setSetting({ sizeChartText: document.getElementById("sh-scText").value.trim() },
+      "sh-scErr", "sh-scOk", "Sizes saved.");
+  });
+
+  async function loadCoupons() {
+    var el = document.getElementById("sh-couponList");
+    try {
+      var r = await post("coupon-list", {});
+      var list = r.ok && r.d ? (r.d.coupons || []) : [];
+      if (!list.length) { el.innerHTML = '<div class="empty">No coupon codes yet.</div>'; return; }
+      el.innerHTML = list.map(function (c) {
+        return '<div class="line" data-coupon="' + esc(c.code) + '">' +
+          '<div class="grow"><b>' + esc(c.code) + '</b><span>' +
+          (c.kind === "percent" ? c.value + "% off" : "₹" + c.value + " off") + '</span></div>' +
+          '<button class="small del sh-couponDel">Delete</button></div>';
+      }).join("");
+      el.querySelectorAll(".sh-couponDel").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var ccode = btn.closest("[data-coupon]").getAttribute("data-coupon");
+          window.__fgConfirm({
+            title: "Delete this coupon?",
+            text: ccode + " will stop working in the cart.",
+            yes: "Yes, delete coupon",
+            no: "Keep coupon"
+          }).then(async function (ok) {
+            if (!ok) return;
+            var r2 = await post("coupon-delete", { code: ccode });
+            if (r2.ok) loadCoupons();
+            else showErr("sh-couponErr", "Not deleted. Try again.");
+          });
+        });
+      });
+    } catch (e) { showErr("sh-couponErr", "No connection. Try again."); }
+  }
+  document.getElementById("sh-couponAddBtn").addEventListener("click", async function () {
+    var ccode = document.getElementById("sh-couponCode").value.trim().toUpperCase();
+    var value = parseInt(document.getElementById("sh-couponValue").value, 10);
+    var kind = document.getElementById("sh-couponKind").value;
+    showErr("sh-couponErr", "");
+    if (!ccode || !value || value <= 0) {
+      showErr("sh-couponErr", "Write the code and discount first.");
+      return;
+    }
+    if (kind === "percent" && value > 100) {
+      showErr("sh-couponErr", "Percent discount cannot be more than 100.");
+      return;
+    }
+    this.disabled = true;
+    try {
+      var r = await post("coupon-add", { code: ccode, kind: kind, value: value });
+      if (r.ok) {
+        document.getElementById("sh-couponCode").value = "";
+        document.getElementById("sh-couponValue").value = "";
+        loadCoupons();
+      } else showErr("sh-couponErr", "Not added. Try again.");
+    } catch (e) { showErr("sh-couponErr", "No connection. Try again."); }
+    this.disabled = false;
+  });
+
+  async function loadReviews() {
+    var el = document.getElementById("sh-reviewList");
+    try {
+      var r = await post("review-list", {});
+      var list = r.ok && r.d ? (r.d.reviews || []) : [];
+      if (!list.length) { el.innerHTML = '<div class="empty">No reviews yet.</div>'; return; }
+      el.innerHTML = list.map(function (rv) {
+        var stars = "";
+        for (var i = 0; i < 5; i++) stars += i < rv.stars ? "★" : "☆";
+        return '<div class="line" data-review="' + rv.id + '">' +
+          '<div class="grow"><b>' + esc(rv.name) + ' · ' + stars + '</b>' +
+          '<span>' + esc(rv.text) + '</span></div>' +
+          '<button class="small del sh-reviewDel">Delete</button></div>';
+      }).join("");
+      el.querySelectorAll(".sh-reviewDel").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = Number(btn.closest("[data-review]").getAttribute("data-review"));
+          window.__fgConfirm({
+            title: "Delete this review?",
+            text: "This review will be removed from the shop.",
+            yes: "Yes, delete review",
+            no: "Keep review"
+          }).then(async function (ok) {
+            if (!ok) return;
+            var r2 = await post("review-delete", { id: id });
+            if (r2.ok) loadReviews();
+            else showErr("sh-reviewErr", "Not deleted. Try again.");
+          });
+        });
+      });
+    } catch (e) { showErr("sh-reviewErr", "No connection. Try again."); }
+  }
+
+  window.__fgLoadShopExtras = function (adminCode, settings) {
+    code = adminCode || window.__fgCode || "";
+    if (settings) {
+      shopOpen = settings.shopOpen !== false;
+      renderOpen();
+      document.getElementById("sh-topLine").value = settings.topLine || "";
+      document.getElementById("sh-delivery").value = settings.delivery || "";
+      document.getElementById("sh-searchWords").value = settings.searchWords || "";
+      renderBanner(settings.banner || "");
+      renderSizeChart(settings.sizeChart || "");
+      document.getElementById("sh-scText").value = settings.sizeChartText || "";
+    }
+    loadCoupons();
+    loadReviews();
+  };
+})();
 </script>
 <script>
 if (window.__fgCode) { window.__fgOpenPanel(); }
