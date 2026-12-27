@@ -248,6 +248,7 @@
   #fgInstallSheet .sheet p { color: #667085; font-size: 15px; line-height: 1.55; margin: 0 0 6px; }
   #fgInstallSheet .sheet ol { color: #344054; font-size: 15px; line-height: 1.7; margin: 0 0 20px; padding-left: 20px; }
   #fgInstallSheet .sheet .keep { width: 100%; min-height: 54px; background: #111; color: #fff; border: 0; border-radius: 16px; padding: 14px 18px; font-size: 15.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  #fgInstallSheet .sheet .chromeBtn { display: block; text-align: center; text-decoration: none; width: 100%; min-height: 54px; line-height: 54px; background: #fff; color: #111; border: 1.5px solid #d8dee8; border-radius: 16px; padding: 0 18px; font-size: 15.5px; font-weight: 800; font-family: inherit; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -2682,23 +2683,27 @@ if (window.__fgCode) { window.__fgOpenPanel(); }
 <div class="sheetBack" id="fgInstallSheet" style="display:none">
   <div class="sheet">
     <h3>Install Fashion Panel</h3>
-    <p>Add this panel to your home screen like an app:</p>
+    <p id="fgInstallIntro">Add this panel to your home screen like an app:</p>
     <ol id="fgInstallSteps">
       <li>Tap the <b>three dots (⋮)</b> at the top of Chrome</li>
       <li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>
       <li>Tap <b>Install</b> or <b>Add</b></li>
     </ol>
+    <a class="chromeBtn" id="fgOpenChrome" style="display:none" href="intent://fashion-website-theta-taupe.vercel.app/panel.html#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>
     <button class="keep" id="fgInstallOk" type="button">Got it</button>
   </div>
 </div>
 
 <script>
 /* ===== Panel install (2026-12-27) =====
-   Panel alag app ki tarah install hota hai (panel-manifest +
-   kaala FG logo). Install button tabhi dikhta hai jab panel
-   browser me khula ho; app ki tarah khulne ya install ho jane
-   par button gayab. Tap par Chrome ka apna install dabba
-   khulta hai, na mile to chhoti guide sheet. */
+   Panel alag app ki tarah install hota hai (panel-manifest,
+   id /panel.html, kaala FG logo). Fashion Goals app ka scope
+   poori website hai, isliye panel link usi purane app ke andar
+   khul jata hai aur Chrome panel ka install dabba nahi deta.
+   Isliye Install button app ke andar khulne par bhi dikhta hai
+   (jab tak panel install na ho jaye) aur guide sheet me sahi
+   rasta hai: pehle laal FG app uninstall, phir Chrome me panel
+   install, phir Fashion Goals dobara install. Dono alag rahenge. */
 (function () {
   var bar = document.getElementById("fgInstallBar");
   var btn = document.getElementById("fgInstallBtn");
@@ -2719,7 +2724,10 @@ if (window.__fgCode) { window.__fgOpenPanel(); }
       (/Macintosh/i.test(ua) && "ontouchend" in document);
   }
   function render() {
-    bar.style.display = (!isStandalone() && read("fgPanelInstallDone") !== "1") ? "" : "none";
+    /* standalone matlab panel app bhi ho sakta hai aur purana
+       Fashion Goals app bhi; panel install ho jane par flag lag
+       jata hai, tabhi button gayab hota hai */
+    bar.style.display = (read("fgPanelInstallDone") !== "1") ? "" : "none";
   }
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
@@ -2733,12 +2741,32 @@ if (window.__fgCode) { window.__fgOpenPanel(); }
   });
   function openSheet() {
     if (!sheet) return;
+    var steps = document.getElementById("fgInstallSteps");
+    var intro = document.getElementById("fgInstallIntro");
+    var chromeBtn = document.getElementById("fgOpenChrome");
+    if (chromeBtn) chromeBtn.style.display = "none";
     if (isIOS()) {
-      var steps = document.getElementById("fgInstallSteps");
       if (steps) steps.innerHTML =
         "<li>Tap the <b>Share</b> button in Safari</li>" +
         "<li>Tap <b>Add to Home Screen</b></li>" +
         "<li>Tap <b>Add</b></li>";
+    } else if (isStandalone()) {
+      /* panel link purane Fashion Goals app ke andar khula hai */
+      if (intro) intro.textContent =
+        "This link opened inside the red Fashion Goals app, so the panel cannot install yet. Do this once:";
+      if (steps) steps.innerHTML =
+        "<li>Long-press the <b>red FG</b> app and tap <b>Uninstall</b>. Your shop data will stay.</li>" +
+        "<li>Open this panel link in <b>Chrome</b>.</li>" +
+        "<li>Tap <b>Install</b> here. The <b>black FG</b> panel app will be made.</li>" +
+        "<li>Open the website in <b>Chrome</b>, tap the <b>three dots</b> and <b>Install app</b> again. Both apps will stay separate.</li>";
+      if (chromeBtn) chromeBtn.style.display = "";
+    } else {
+      if (intro) intro.textContent = "Add this panel to your home screen like an app:";
+      if (steps) steps.innerHTML =
+        "<li>Tap the <b>three dots (\u22ee)</b> at the top of Chrome</li>" +
+        "<li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>" +
+        "<li>If <b>Install app</b> is not there: uninstall the <b>red FG</b> app, open this link in Chrome again and tap <b>Install</b> here.</li>" +
+        "<li>Then open the website in <b>Chrome</b>, tap the <b>three dots</b> and <b>Install app</b> again. Both apps will stay separate.</li>";
     }
     sheet.style.display = "";
   }
