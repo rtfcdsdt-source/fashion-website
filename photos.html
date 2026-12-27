@@ -238,7 +238,7 @@
 
   document.getElementById("toAddBtn").addEventListener("click", function () {
     var u = linkOut.value.trim();
-    if (u) location.href = "/add-product?photo=" + encodeURIComponent(u);
+    if (u) location.href = "/add-product.html?photo=" + encodeURIComponent(u);
   });
 
   async function loadPhotos() {
@@ -283,7 +283,7 @@
         copyText(input.value, this);
       });
       card.querySelector(".addBtn").addEventListener("click", function () {
-        location.href = "/add-product?photo=" + encodeURIComponent(input.value.trim());
+        location.href = "/add-product.html?photo=" + encodeURIComponent(input.value.trim());
       });
       card.querySelector(".delBtn").addEventListener("click", function () {
         if (!confirm("Delete this photo? Its link will also stop working.")) return;
