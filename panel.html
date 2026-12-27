@@ -25,6 +25,7 @@
   .wrap { max-width: 760px; margin: 0 auto; padding: 14px 12px 46px; }
   .loginWrap { max-width: 400px; margin: 42px auto 0; }
   .loginCard { background: #fff; border-radius: 20px; padding: 30px 24px 26px; text-align: center; box-shadow: 0 6px 24px rgba(20,30,45,.12); }
+  .loginLogo { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Georgia, "Times New Roman", serif; font-weight: 900; font-size: 27px; box-shadow: 0 8px 20px rgba(15,23,42,.22); }
   .loginCard h2 { margin: 0 0 16px; font-size: 21px; }
   .loginCard input { width: 100%; padding: 14px; border-radius: 12px; border: 1.5px solid #cfd8e3; font-size: 17px; text-align: center; letter-spacing: 2px; font-family: inherit; }
   .loginCard input:focus { outline: 2px solid #E7000C; border-color: #E7000C; }
@@ -280,6 +281,7 @@
 <div class="wrap">
   <div class="loginWrap" id="loginCard">
     <div class="loginCard">
+      <div class="loginLogo" aria-hidden="true">FG</div>
       <h2>Enter admin code</h2>
       <input type="password" id="codeInput" placeholder="Admin code" autocomplete="off">
       <button class="loginBtn" id="loginBtn">Open Panel</button>
