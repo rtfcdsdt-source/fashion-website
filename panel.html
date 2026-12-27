@@ -82,12 +82,16 @@
 #ord-msg { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 60; background: #131921; color: #fff; border-radius: 999px; padding: 12px 20px; font-size: 14.5px; font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,.3); max-width: 92vw; text-align: center; }
 #ord-msg.err { background: #b42318; }
 #tab-orders .err { color: #b42318; font-size: 14px; margin-top: 12px; font-weight: 700; }
-#ord-deleteSheet { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(10,16,26,.55); }
-#ord-deleteSheet .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
-#ord-deleteSheet .sheet h3 { margin: 0 0 8px; font-size: 20px; }
-#ord-deleteSheet .sheet p { color: #475467; font-size: 14.5px; line-height: 1.55; margin: 0 0 18px; }
-#ord-deleteSheet .sheet .danger { width: 100%; background: #dc2626; color: #fff; border: 0; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 900; cursor: pointer; }
-#ord-deleteSheet .sheet .keep { width: 100%; background: #fff; color: #17202b; border: 1.5px solid #cfd8e3; border-radius: 999px; padding: 14px; font-size: 15.5px; font-weight: 800; cursor: pointer; margin-top: 10px; }
+#ord-deleteSheet, #fg-confirmSheet { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.48); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#ord-deleteSheet .sheet, #fg-confirmSheet .sheet { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); background: #fff; border-radius: 28px; padding: 14px 20px 20px; max-width: 736px; margin: 0 auto; box-shadow: 0 24px 60px rgba(15,23,42,.28), 0 4px 16px rgba(15,23,42,.14); animation: fgSheetUp .24s cubic-bezier(.22,1,.36,1); }
+#ord-deleteSheet .sheet::before, #fg-confirmSheet .sheet::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 999px; background: #d8dee8; margin: 0 auto 18px; }
+#ord-deleteSheet .sheet h3, #fg-confirmSheet .sheet h3 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; color: #111827; }
+#ord-deleteSheet .sheet p, #fg-confirmSheet .sheet p { color: #667085; font-size: 15px; line-height: 1.55; margin: 0 0 20px; }
+#ord-deleteSheet .sheet .danger, #fg-confirmSheet .sheet .danger { width: 100%; min-height: 56px; background: linear-gradient(180deg, #f04438, #d92d20); color: #fff; border: 0; border-radius: 16px; padding: 15px 18px; font-size: 16px; font-weight: 850; cursor: pointer; font-family: inherit; box-shadow: 0 10px 22px rgba(217,45,32,.24); }
+#ord-deleteSheet .sheet .keep, #fg-confirmSheet .sheet .keep { width: 100%; min-height: 54px; background: #f2f4f7; color: #17202b; border: 0; border-radius: 16px; padding: 14px 18px; font-size: 15.5px; font-weight: 800; cursor: pointer; margin-top: 10px; font-family: inherit; }
+#ord-deleteSheet .sheet button:active, #fg-confirmSheet .sheet button:active { transform: scale(.99); }
+#ord-deleteSheet .sheet button:focus-visible, #fg-confirmSheet .sheet button:focus-visible { outline: 3px solid rgba(231,0,12,.28); outline-offset: 2px; }
+@keyframes fgSheetUp { from { transform: translateY(28px); opacity: .55; } to { transform: translateY(0); opacity: 1; } }
 @media (max-width: 430px) { #tab-orders .stats { grid-template-columns: repeat(2, 1fr); } #tab-orders .stat b { font-size: 19px; } #tab-orders .thumb, .thumbPh { width: 62px; height: 76px; } }
 #tab-photos .sub { margin: 2px 2px 14px; }
 #tab-photos .card { background: #fff; border-radius: 16px; padding: 16px 14px; margin-bottom: 12px; box-shadow: 0 1px 5px rgba(20,30,45,.09); }
@@ -298,6 +302,14 @@
     </div>
   </div>
 </div>
+<div id="fg-confirmSheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="fg-confirmTitle">
+  <div class="sheet">
+    <h3 id="fg-confirmTitle">Delete this photo?</h3>
+    <p id="fg-confirmText">Its link will also stop working.</p>
+    <button class="danger" id="fg-confirmYes">Yes, delete photo</button>
+    <button class="keep" id="fg-confirmNo">Keep photo</button>
+  </div>
+</div>
 <script>
 (function () {
   window.__fgCode = "";
@@ -315,6 +327,39 @@
   var loginBtn = document.getElementById("loginBtn");
   var loginErr = document.getElementById("loginErr");
   var started = false;
+  var confirmSheet = document.getElementById("fg-confirmSheet");
+  var confirmTitle = document.getElementById("fg-confirmTitle");
+  var confirmText = document.getElementById("fg-confirmText");
+  var confirmYes = document.getElementById("fg-confirmYes");
+  var confirmNo = document.getElementById("fg-confirmNo");
+  var confirmResolve = null;
+  function closeConfirm(value) {
+    confirmSheet.style.display = "none";
+    var resolve = confirmResolve;
+    confirmResolve = null;
+    if (resolve) resolve(value);
+  }
+  window.__fgCloseConfirm = function () { closeConfirm(false); };
+  window.__fgConfirm = function (opts) {
+    opts = opts || {};
+    if (confirmResolve) closeConfirm(false);
+    confirmTitle.textContent = opts.title || "Are you sure?";
+    confirmText.textContent = opts.text || "";
+    confirmText.style.display = opts.text ? "block" : "none";
+    confirmYes.textContent = opts.yes || "Yes";
+    confirmNo.textContent = opts.no || "Keep";
+    confirmSheet.style.display = "block";
+    try { confirmNo.focus(); } catch (e) {}
+    return new Promise(function (resolve) { confirmResolve = resolve; });
+  };
+  confirmYes.addEventListener("click", function () { closeConfirm(true); });
+  confirmNo.addEventListener("click", function () { closeConfirm(false); });
+  confirmSheet.addEventListener("click", function (e) {
+    if (e.target === confirmSheet) closeConfirm(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && confirmSheet.style.display === "block") closeConfirm(false);
+  });
 
   window.__fgTab = function (name) {
     ["orders", "photos", "add"].forEach(function (t) {
@@ -325,6 +370,7 @@
     });
     var ds = document.getElementById("ord-deleteSheet");
     if (ds) ds.style.display = "none";
+    if (window.__fgCloseConfirm) window.__fgCloseConfirm();
     try { history.replaceState(null, "", "#" + name); } catch (e) {}
     window.scrollTo(0, 0);
   };
@@ -1097,8 +1143,12 @@
         }
       });
       card.querySelector(".delBtn").addEventListener("click", function () {
-        if (!confirm("Delete this photo? Its link will also stop working.")) return;
-        deletePhoto(id);
+        window.__fgConfirm({
+          title: "Delete this photo?",
+          text: "Its link will also stop working.",
+          yes: "Yes, delete photo",
+          no: "Keep photo"
+        }).then(function (ok) { if (ok) deletePhoto(id); });
       });
     });
   }
@@ -1318,8 +1368,12 @@
     listEl.querySelectorAll(".prod").forEach(function (card) {
       var id = card.getAttribute("data-id");
       card.querySelector(".delBtn").addEventListener("click", function () {
-        if (!confirm("Delete this product from the shop?")) return;
-        deleteProduct(id);
+        window.__fgConfirm({
+          title: "Delete this product?",
+          text: "It will be removed from the shop.",
+          yes: "Yes, delete product",
+          no: "Keep product"
+        }).then(function (ok) { if (ok) deleteProduct(id); });
       });
     });
   }
