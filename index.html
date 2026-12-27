@@ -3383,7 +3383,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return {
           id:prodIdOf(p), title:p[1], img:p[3], alt:p[1],
           desc:(typeof p[0] === "string" && p[0].indexOf("u-") === 0) ? "" : ("Hoodie" + (colours.length === 1 ? " · " + colours[0] : "")),
-          price:p[2], colours:colours
+          price:p[2], colours:colours, gal:(Array.isArray(p[5]) ? p[5] : [])
         };
       }
 
@@ -3417,7 +3417,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               var price = Number(u.price);
               if (id.indexOf("u-") !== 0 || !name || !photo || !(price > 0)) return;
               for (var k = 0; k < SHOP_PRODUCTS.length; k++){ if (SHOP_PRODUCTS[k][0] === id) return; }
-              rows.push([id, name, price, photo, []]);
+              var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 3);
+              rows.push([id, name, price, photo, [], extra]);
             });
             if (!rows.length) return;
             /* newest first at the head of the catalogue, ahead of
@@ -5469,7 +5470,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function sectionHTML(it, first){
         var dims = dimsOf(it);
         var isFeat = it.id.indexOf("h-") !== 0 && it.id.indexOf("u-") !== 0;
-        var gal = isFeat ? (GALLERY[it.id] || []) : [];
+        var gal = isFeat ? (GALLERY[it.id] || []) : (Array.isArray(it.gal) ? it.gal : []);
         var photoHTML = '<div class="m-photo loading' + (isFeat ? '' : ' crop-wm') + '" style="aspect-ratio:' + dims[0] + ' / ' + dims[1] + '"><span class="m-shimmer" aria-hidden="true"><span></span></span>' +
             '<img src="' + it.img + '" alt="' + it.alt + '" width="' + dims[0] + '" height="' + dims[1] + '" decoding="async"' + (first ? '' : ' loading="lazy"') + ' />' +
           '</div>';

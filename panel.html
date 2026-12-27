@@ -113,6 +113,13 @@
 #tab-photos .pick .pickSub { font-size: 13px; color: #667085; }
 #tab-photos #ph-fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 #tab-photos #ph-preview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
+#tab-photos .slots { display: flex; gap: 10px; margin-top: 12px; }
+#tab-photos .slotWrap { position: relative; width: 76px; height: 76px; flex: 0 0 auto; }
+#tab-photos .slot { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border: 2px dashed #c4cedb; border-radius: 14px; background: #f8fafc; color: #98a2b3; font-size: 30px; font-weight: 400; cursor: pointer; overflow: hidden; }
+#tab-photos .slot.filled { border-style: solid; border-color: #d5dbe4; padding: 0; }
+#tab-photos .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#tab-photos .slotRm { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: #17202b; color: #fff; border: 2px solid #fff; font-size: 13px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: none; align-items: center; justify-content: center; }
+#tab-photos .slotInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 #tab-photos .linkbox { display: flex; gap: 8px; margin-top: 10px; }
 #tab-photos .linkbox input { flex: 1; min-width: 0; font-size: 13px; }
 #tab-photos .photo { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
@@ -140,6 +147,12 @@
 #tab-add .ok { color: #067647; font-size: 14px; margin-top: 8px; font-weight: 600; }
 #tab-add .empty { text-align: center; color: #667085; padding: 30px 10px; }
 #tab-add #ap-photoPreview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
+#tab-add .apThumbs { display: flex; gap: 10px; margin-top: 10px; }
+#tab-add .apThumb { position: relative; width: 64px; height: 64px; flex: 0 0 auto; }
+#tab-add .apThumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid #d5dbe4; display: block; }
+#tab-add .apThumbRm { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; background: #17202b; color: #fff; border: 2px solid #fff; font-size: 12px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#tab-add .prod .miniThumbs { display: flex; gap: 6px; margin-top: 8px; }
+#tab-add .prod .miniThumbs img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e8ef; }
 #tab-add .prod { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
 #tab-add .prod img { width: 100%; border-radius: 10px; display: block; }
 #tab-add .prod .meta { color: #344054; font-size: 15px; margin-top: 8px; }
@@ -216,6 +229,7 @@
       </label>
       <input type="file" id="ph-fileInput" accept="image/*">
       <img id="ph-preview" alt="Selected photo preview">
+      <div class="slots" id="ph-slots" style="display:none"></div>
       <div class="row" style="margin-top:10px">
         <button id="ph-uploadBtn" disabled>Upload</button>
         <button class="ghost small" id="ph-logoutBtn">Change code</button>
@@ -253,6 +267,7 @@
       <input type="text" id="ap-photoInput" placeholder="https://fashion-website-theta-taupe.vercel.app/api/photo?id=1" autocomplete="off">
       <p class="muted"><a href="#" onclick="window.__fgTab('photos');return false;">Open My Photos →</a></p>
       <img id="ap-photoPreview" alt="Photo preview">
+      <div class="apThumbs" id="ap-extraRow" style="display:none"></div>
       <label for="ap-nameInput">Product name</label>
       <input type="text" id="ap-nameInput" placeholder="Example: Light Blue Ripped Jeans" autocomplete="off">
       <label for="ap-priceInput">Price (₹)</label>
@@ -312,9 +327,9 @@
   tabsEl.querySelectorAll(".tabBtn").forEach(function (b) {
     b.addEventListener("click", function () { window.__fgTab(b.getAttribute("data-tab")); });
   });
-  window.__fgGoAdd = function (url) {
+  window.__fgGoAdd = function (url, extras) {
     window.__fgTab("add");
-    if (window.__fgPrefillPhoto && url) window.__fgPrefillPhoto(url);
+    if (window.__fgPrefillPhoto && url) window.__fgPrefillPhoto(url, extras || []);
   };
   window.__fgShowLogin = function () {
     loginCard.style.display = "block";
@@ -784,7 +799,10 @@
   var listEl = document.getElementById("ph-list");
   var msgEl = document.getElementById("ph-msg");
 
-  var picked = null; // {dataUrl, mime}
+  var picked = null; // {dataUrl, mime} — badi photo
+  var extras = [null, null, null]; // teen chhoti photo {dataUrl, mime}
+  var uploadedExtras = []; // upload ke baad chhoti photo ke link
+  var slotsEl = document.getElementById("ph-slots");
 
   function showMsg(t, isErr) {
     msgEl.style.display = "block";
@@ -818,18 +836,7 @@
   }
 
   // Downscale picked image to max 1024px wide, JPEG 0.8.
-  fileInput.addEventListener("change", function () {
-    var f = fileInput.files && fileInput.files[0];
-    upErr.style.display = "none";
-    upResult.style.display = "none";
-    uploadBtn.disabled = true;
-    picked = null;
-    if (!f) { preview.style.display = "none"; return; }
-    if (f.type.indexOf("image/") !== 0) {
-      upErr.style.display = "block";
-      upErr.textContent = "Choose only a photo (image).";
-      return;
-    }
+  function shrinkPhoto(f, done, fail) {
     var reader = new FileReader();
     reader.onload = function () {
       var img = new Image();
@@ -839,58 +846,136 @@
         if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
         var cv = document.createElement("canvas");
         cv.width = w; cv.height = h;
-        var ctx = cv.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        var dataUrl = cv.toDataURL("image/jpeg", 0.8);
-        picked = { dataUrl: dataUrl, mime: "image/jpeg" };
-        preview.src = dataUrl;
-        preview.style.display = "block";
-        uploadBtn.disabled = false;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        done({ dataUrl: cv.toDataURL("image/jpeg", 0.8), mime: "image/jpeg" });
       };
-      img.onerror = function () {
-        upErr.style.display = "block";
-        upErr.textContent = "This photo is not opening. Choose another photo.";
-      };
+      img.onerror = fail;
       img.src = reader.result;
     };
+    reader.onerror = fail;
     reader.readAsDataURL(f);
+  }
+
+  // Teen khali dabbe badi photo ke neeche. Khali dabbe par + hai,
+  // dabane se gallery khulti hai. Bhare dabbe par dabane se photo
+  // badalti hai, upar ke ✕ se hat jati hai.
+  function renderSlots() {
+    slotsEl.innerHTML = extras.map(function (ex, i) {
+      return '<div class="slotWrap">' +
+        '<label class="slot' + (ex ? " filled" : "") + '" for="ph-slot' + i + '" aria-label="Add photo ' + (i + 2) + '">' +
+          (ex ? '<img src="' + ex.dataUrl + '" alt="">' : "+") +
+        "</label>" +
+        '<input type="file" class="slotInput" id="ph-slot' + i + '" accept="image/*">' +
+        '<button type="button" class="slotRm" data-i="' + i + '" aria-label="Remove photo" style="display:' + (ex ? "flex" : "none") + '">✕</button>' +
+      "</div>";
+    }).join("");
+    extras.forEach(function (ex, i) {
+      var inp = document.getElementById("ph-slot" + i);
+      inp.addEventListener("change", function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        if (f.type.indexOf("image/") !== 0) {
+          upErr.style.display = "block";
+          upErr.textContent = "Choose only a photo (image).";
+          return;
+        }
+        upErr.style.display = "none";
+        shrinkPhoto(f, function (p) { extras[i] = p; renderSlots(); }, function () {
+          upErr.style.display = "block";
+          upErr.textContent = "This photo is not opening. Choose another photo.";
+        });
+      });
+    });
+    slotsEl.querySelectorAll(".slotRm").forEach(function (b) {
+      b.addEventListener("click", function () {
+        extras[Number(b.getAttribute("data-i"))] = null;
+        renderSlots();
+      });
+    });
+  }
+  renderSlots();
+
+  fileInput.addEventListener("change", function () {
+    var f = fileInput.files && fileInput.files[0];
+    upErr.style.display = "none";
+    upResult.style.display = "none";
+    uploadBtn.disabled = true;
+    picked = null;
+    if (!f) { preview.style.display = "none"; slotsEl.style.display = "none"; return; }
+    if (f.type.indexOf("image/") !== 0) {
+      upErr.style.display = "block";
+      upErr.textContent = "Choose only a photo (image).";
+      return;
+    }
+    shrinkPhoto(f, function (p) {
+      picked = p;
+      preview.src = p.dataUrl;
+      preview.style.display = "block";
+      slotsEl.style.display = "flex";
+      uploadBtn.disabled = false;
+    }, function () {
+      upErr.style.display = "block";
+      upErr.textContent = "This photo is not opening. Choose another photo.";
+    });
   });
+
+  function uploadOne(p) {
+    return fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code, data: p.dataUrl, mime: p.mime })
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) {
+        return { status: r.status, ok: r.ok, d: d };
+      });
+    });
+  }
 
   uploadBtn.addEventListener("click", async function () {
     if (!picked) return;
     uploadBtn.disabled = true;
+    uploadBtn.textContent = "Uploading…";
     upErr.style.display = "none";
     try {
-      var r = await fetch(API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, data: picked.dataUrl, mime: picked.mime })
-      });
-      var d = null; try { d = await r.json(); } catch (e) {}
-      if (r.ok && d && d.ok) {
-        var url = fullUrl(d.id);
-        linkOut.value = url;
-        upResult.style.display = "block";
-        showMsg("Photo uploaded.");
-        fileInput.value = "";
-        picked = null;
-        preview.style.display = "none";
-        loadPhotos();
-      } else if (r.status === 401) {
-        upErr.style.display = "block";
-        upErr.textContent = "Wrong code. Enter the code again.";
-        window.__fgShowLogin();
-      } else if (d && d.error === "too_big") {
-        upErr.style.display = "block";
-        upErr.textContent = "Photo is too large. Choose a smaller photo.";
-      } else {
-        upErr.style.display = "block";
-        upErr.textContent = "Upload failed. Try again.";
+      var main = await uploadOne(picked);
+      if (!(main.ok && main.d && main.d.ok)) {
+        if (main.status === 401) {
+          upErr.style.display = "block";
+          upErr.textContent = "Wrong code. Enter the code again.";
+          window.__fgShowLogin();
+        } else if (main.d && main.d.error === "too_big") {
+          upErr.style.display = "block";
+          upErr.textContent = "Photo is too large. Choose a smaller photo.";
+        } else {
+          upErr.style.display = "block";
+          upErr.textContent = "Upload failed. Try again.";
+        }
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "Upload";
+        return;
       }
+      // Teen chhoti photo bhi wahi upload hoti hain.
+      uploadedExtras = [];
+      for (var i = 0; i < extras.length; i++) {
+        if (!extras[i]) continue;
+        var r2 = await uploadOne(extras[i]);
+        if (r2.ok && r2.d && r2.d.ok) uploadedExtras.push(fullUrl(r2.d.id));
+      }
+      linkOut.value = fullUrl(main.d.id);
+      upResult.style.display = "block";
+      showMsg("Photo uploaded.");
+      fileInput.value = "";
+      picked = null;
+      extras = [null, null, null];
+      renderSlots();
+      slotsEl.style.display = "none";
+      preview.style.display = "none";
+      loadPhotos();
     } catch (e) {
       upErr.style.display = "block";
       upErr.textContent = "No connection. Try again.";
     }
+    uploadBtn.textContent = "Upload";
     uploadBtn.disabled = !picked;
   });
 
@@ -900,7 +985,7 @@
 
   document.getElementById("ph-toAddBtn").addEventListener("click", function () {
     var u = linkOut.value.trim();
-    if (u) window.__fgGoAdd(u);
+    if (u) window.__fgGoAdd(u, uploadedExtras.slice());
   });
 
   async function loadPhotos() {
@@ -995,6 +1080,22 @@
   var addOk = document.getElementById("ap-addOk");
   var listEl = document.getElementById("ap-list");
   var msgEl = document.getElementById("ap-msg");
+  var extraRow = document.getElementById("ap-extraRow");
+  var extraPhotos = []; // teen chhoti photo ke link
+
+  function renderExtras() {
+    extraRow.style.display = extraPhotos.length ? "flex" : "none";
+    extraRow.innerHTML = extraPhotos.map(function (u, i) {
+      return '<div class="apThumb"><img src="' + esc(u) + '" alt="">' +
+        '<button type="button" class="apThumbRm" data-i="' + i + '" aria-label="Remove photo">✕</button></div>';
+    }).join("");
+    extraRow.querySelectorAll(".apThumbRm").forEach(function (b) {
+      b.addEventListener("click", function () {
+        extraPhotos.splice(Number(b.getAttribute("data-i")), 1);
+        renderExtras();
+      });
+    });
+  }
 
   function showMsg(t, isErr) {
     msgEl.style.display = "block";
@@ -1053,7 +1154,7 @@
       var r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, name: name, price: price, photo: photo })
+        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: extraPhotos.slice(0, 3) })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
@@ -1063,6 +1164,8 @@
         nameInput.value = "";
         priceInput.value = "";
         photoPreview.style.display = "none";
+        extraPhotos = [];
+        renderExtras();
         loadProducts();
       } else if (r.status === 401) {
         addErr.style.display = "block";
@@ -1103,6 +1206,7 @@
       var numId = String(p.id || "").replace("u-", "");
       return '<div class="prod" data-id="' + esc(numId) + '">' +
         '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy">' +
+        (Array.isArray(p.photos) && p.photos.length ? '<div class="miniThumbs">' + p.photos.map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy">'; }).join("") + '</div>' : "") +
         '<div class="meta"><b>' + esc(p.name) + '</b> — ₹' + esc(p.price) + '<br><span class="muted">' + fmtDate(p.created_at) + '</span></div>' +
         '<div class="actions"><button class="small ghost delBtn">Delete</button></div>' +
         '</div>';
@@ -1154,7 +1258,14 @@
 
 
   window.__fgStartAdd = function () { code = window.__fgCode || ""; prefillFromUrl(); loadProducts(); };
-  window.__fgPrefillPhoto = function (u) { photoInput.value = u; photoPreview.src = u; photoPreview.style.display = "block"; photoPreview.onerror = function () { photoPreview.style.display = "none"; }; };
+  window.__fgPrefillPhoto = function (u, extras) {
+    photoInput.value = u;
+    photoPreview.src = u;
+    photoPreview.style.display = "block";
+    photoPreview.onerror = function () { photoPreview.style.display = "none"; };
+    extraPhotos = (Array.isArray(extras) ? extras : []).slice(0, 3);
+    renderExtras();
+  };
 })();
 
 </script>
