@@ -2792,8 +2792,11 @@ if (window.__fgCode) { window.__fgOpenPanel(); }
    Isliye Install button app ke andar khulne par bhi dikhta hai
    (jab tak panel install na ho jaye) aur guide sheet me sahi
    rasta hai: pehle laal FG app uninstall, phir Chrome me panel
-   install, phir Fashion Goals dobara install. Dono alag rahenge. */
+   install, phir Fashion Goals dobara install. Dono alag rahenge.
+   Shiva ke kehne par 2026-12-27 ko Install patti filhal band hai;
+   code andar hai, SHOW_INSTALL_BAR true karne par wapas dikhegi. */
 (function () {
+  var SHOW_INSTALL_BAR = false;
   var bar = document.getElementById("fgInstallBar");
   var btn = document.getElementById("fgInstallBtn");
   var sheet = document.getElementById("fgInstallSheet");
@@ -2816,7 +2819,7 @@ if (window.__fgCode) { window.__fgOpenPanel(); }
     /* standalone matlab panel app bhi ho sakta hai aur purana
        Fashion Goals app bhi; panel install ho jane par flag lag
        jata hai, tabhi button gayab hota hai */
-    bar.style.display = (read("fgPanelInstallDone") !== "1") ? "" : "none";
+    bar.style.display = (SHOW_INSTALL_BAR && read("fgPanelInstallDone") !== "1") ? "" : "none";
   }
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
