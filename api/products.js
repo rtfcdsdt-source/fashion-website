@@ -74,6 +74,16 @@ const PHOTO_HOSTS_NO_EXT = [
   "m.media-amazon.com",
   "images-na.ssl-images-amazon.com",
 ];
+function isSafeMediaUrl(u) {
+  if (typeof u !== "string") return false;
+  if (/["'\s<>\\]/.test(u) || /on\w+\s*=/i.test(u)) return false;
+  // Video sirf Shiva ke Cloudinary account se, link ke jariye.
+  // Photo ka purana Neon wala rasta neeche waisa hi hai.
+  if (/^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\/[A-Za-z0-9_\-./]+(?:\.(?:mp4|webm|mov|m4v))?(?:\?[^#]*)?(?:#.*)?$/i.test(u)) {
+    return true;
+  }
+  return isSafePhotoUrl(u);
+}
 function isSafePhotoUrl(u) {
   if (typeof u !== "string") return false;
   if (/["'\s<>\\]/.test(u)) return false;
@@ -1846,7 +1856,7 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_product" });
         return;
       }
-      if (!isSafePhotoUrl(photo)) {
+      if (!isSafeMediaUrl(photo)) {
         send(res, 400, { ok: false, error: "bad_photo_link" });
         return;
       }
@@ -1861,7 +1871,7 @@ module.exports = async (req, res) => {
         for (const u of body.photos.slice(0, 19)) {
           const t = typeof u === "string" ? u.trim() : "";
           if (!t || t === photo || extraPhotos.indexOf(t) !== -1) continue;
-          if (t.length > 2000 || !isSafePhotoUrl(t)) {
+          if (t.length > 2000 || !isSafeMediaUrl(t)) {
             send(res, 400, { ok: false, error: "bad_photo_link" });
             return;
           }

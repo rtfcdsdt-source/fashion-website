@@ -116,16 +116,18 @@
 #tab-photos .pick .pickTitle { font-size: 17px; font-weight: 800; }
 #tab-photos .pick .pickSub { font-size: 13px; color: #667085; }
 #tab-photos #ph-fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-#tab-photos #ph-preview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
+#tab-photos #ph-preview, #tab-photos #ph-videoPreview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
 #tab-photos .slots { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 #tab-photos .slotWrap { position: relative; width: 76px; height: 76px; flex: 0 0 auto; }
-#tab-photos .slot { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border: 2px dashed #c4cedb; border-radius: 14px; background: #f8fafc; color: #98a2b3; font-size: 30px; font-weight: 400; cursor: pointer; overflow: hidden; }
+#tab-photos .slot { position: relative; display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border: 2px dashed #c4cedb; border-radius: 14px; background: #f8fafc; color: #98a2b3; font-size: 30px; font-weight: 400; cursor: pointer; overflow: hidden; }
 #tab-photos .slot.filled { border-style: solid; border-color: #d5dbe4; padding: 0; }
-#tab-photos .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#tab-photos .slot img, #tab-photos .slot video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#tab-photos .slotPlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 30px; height: 30px; border-radius: 50%; background: rgba(17,24,39,.72); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; padding-left: 2px; pointer-events: none; }
 #tab-photos .slotRm { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: #17202b; color: #fff; border: 2px solid #fff; font-size: 13px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: none; align-items: center; justify-content: center; }
 #tab-photos .slotInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 #tab-photos .upThumbs { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-#tab-photos .upThumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 14px; border: 2px solid #d5dbe4; display: block; }
+#tab-photos .upThumb { position: relative; width: 76px; height: 76px; flex: 0 0 auto; }
+#tab-photos .upThumb img, #tab-photos .upThumb video { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; border: 2px solid #d5dbe4; display: block; }
 #tab-photos .linkbox { display: flex; gap: 8px; margin-top: 10px; }
 #tab-photos .linkbox input { flex: 1; min-width: 0; font-size: 13px; }
 #tab-photos .photo { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
@@ -152,16 +154,19 @@
 #tab-add .err { color: #b42318; font-size: 14px; margin-top: 8px; font-weight: 600; }
 #tab-add .ok { color: #067647; font-size: 14px; margin-top: 8px; font-weight: 600; }
 #tab-add .empty { text-align: center; color: #667085; padding: 30px 10px; }
-#tab-add #ap-photoPreview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
+#tab-add #ap-photoPreview, #tab-add #ap-videoPreview { width: 100%; max-height: 420px; object-fit: contain; background: #eef2f7; border-radius: 12px; margin-top: 12px; display: none; }
 #tab-add .apThumbs { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 #tab-add .apThumb { position: relative; width: 76px; height: 76px; flex: 0 0 auto; cursor: pointer; }
-#tab-add .apThumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; border: 2px solid #d5dbe4; display: block; }
-#tab-add .apThumb.active img { border-color: #E7000C; }
+#tab-add .apThumb img, #tab-add .apThumb video { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; border: 2px solid #d5dbe4; display: block; }
+#tab-add .apPlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 30px; height: 30px; border-radius: 50%; background: rgba(17,24,39,.72); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; padding-left: 2px; pointer-events: none; }
+#tab-add .apThumb.active img, #tab-add .apThumb.active video { border-color: #E7000C; }
 #tab-add .apThumbRm { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: #17202b; color: #fff; border: 2px solid #fff; font-size: 13px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 1; }
 #tab-add .prod .miniThumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-#tab-add .prod .miniThumbs img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e8ef; }
+#tab-add .prod .miniThumbs .miniThumb { position: relative; width: 46px; height: 46px; flex: 0 0 auto; }
+#tab-add .prod .miniThumbs img, #tab-add .prod .miniThumbs video { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid #e3e8ef; display: block; }
+#tab-add .prod .miniPlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 22px; height: 22px; border-radius: 50%; background: rgba(17,24,39,.72); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; padding-left: 1px; pointer-events: none; }
 #tab-add .prod { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-#tab-add .prod img { width: 100%; border-radius: 10px; display: block; }
+#tab-add .prod img, #tab-add .prod video { width: 100%; border-radius: 10px; display: block; background: #eef2f7; }
 #tab-add .prod .meta { color: #344054; font-size: 15px; margin-top: 8px; }
 #tab-add .prod .meta b { color: #17202b; }
 #tab-add .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -229,13 +234,14 @@
     <div id="tab-photos" style="display:none">
 <div id="ph-main">
     <div class="card">
-      <h2>Upload photo</h2>
+      <h2>Upload photo or video</h2>
       <label class="pick" for="ph-fileInput">
         <span class="cam">📷</span>
-        <span class="pickTitle">Tap to choose photo</span>
+        <span class="pickTitle">Tap to choose photo or video</span>
       </label>
-      <input type="file" id="ph-fileInput" accept="image/*">
+      <input type="file" id="ph-fileInput" accept="image/*,video/*">
       <img id="ph-preview" alt="Selected photo preview">
+      <video id="ph-videoPreview" controls playsinline preload="metadata"></video>
       <div class="slots" id="ph-slots" style="display:none"></div>
       <div class="row" style="margin-top:10px">
         <button id="ph-uploadBtn" disabled>Upload</button>
@@ -271,10 +277,11 @@
 <div id="ap-main">
     <div class="card">
       <h2>Add new product</h2>
-      <label for="ap-photoInput">Photo link</label>
+      <label for="ap-photoInput">Photo or video link</label>
       <input type="text" id="ap-photoInput" placeholder="https://fashion-website-theta-taupe.vercel.app/api/photo?id=1" autocomplete="off">
       <p class="muted"><a href="#" onclick="window.__fgTab('photos');return false;">Open My Photos →</a></p>
       <img id="ap-photoPreview" alt="Photo preview">
+      <video id="ap-videoPreview" controls playsinline preload="metadata"></video>
       <div class="apThumbs" id="ap-extraRow" style="display:none"></div>
       <label for="ap-nameInput">Product name</label>
       <input type="text" id="ap-nameInput" placeholder="Example: Light Blue Ripped Jeans" autocomplete="off">
@@ -842,6 +849,7 @@
   var main = document.getElementById("ph-main");
   var fileInput = document.getElementById("ph-fileInput");
   var preview = document.getElementById("ph-preview");
+  var videoPreview = document.getElementById("ph-videoPreview");
   var uploadBtn = document.getElementById("ph-uploadBtn");
   var upErr = document.getElementById("ph-upErr");
   var upResult = document.getElementById("ph-upResult");
@@ -849,7 +857,9 @@
   var listEl = document.getElementById("ph-list");
   var msgEl = document.getElementById("ph-msg");
 
-  var picked = null; // {dataUrl, mime} — badi photo
+  var picked = null; // badi photo ya video
+  var CLOUDINARY_CLOUD = "xf1nw9oh";
+  var CLOUDINARY_VIDEO_PRESET = "fashion_goals_video";
   var MAX_PHOTOS = 20; // kul photo ki had, badi photo mila kar
   var extras = []; // chhote dabbe {dataUrl, mime} ya null (khali dabba)
   var uploadedExtras = []; // upload ke baad chhoti photo ke link
@@ -926,6 +936,63 @@
     reader.readAsDataURL(f);
   }
 
+  function mediaKey(p) {
+    return p ? (p.key || p.dataUrl || "") : "";
+  }
+  function releaseMedia(p) {
+    if (p && p.kind === "video" && p.previewUrl && p.previewUrl.indexOf("blob:") === 0) {
+      try { URL.revokeObjectURL(p.previewUrl); } catch (e) {}
+    }
+  }
+  function isVideoLink(u) {
+    u = String(u || "").trim().toLowerCase();
+    return /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(u) ||
+      /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(u);
+  }
+  function prepareMedia(f, done, fail) {
+    if (!f) { fail("Choose a photo or video."); return; }
+    if (f.type.indexOf("image/") === 0) {
+      shrinkPhoto(f, function (p) {
+        p.kind = "image";
+        p.key = p.dataUrl;
+        p.previewUrl = p.dataUrl;
+        done(p);
+      }, function () { fail("This photo is not opening. Choose another photo."); });
+      return;
+    }
+    if (f.type.indexOf("video/") === 0) {
+      if (f.size > 100 * 1024 * 1024) {
+        fail("Video is too large. Choose a video under 100 MB.");
+        return;
+      }
+      var url = "";
+      try { url = URL.createObjectURL(f); } catch (e) {}
+      if (!url) { fail("This video is not opening. Choose another video."); return; }
+      done({
+        kind: "video",
+        file: f,
+        mime: f.type,
+        previewUrl: url,
+        key: "video:" + f.name + ":" + f.size + ":" + f.lastModified
+      });
+      return;
+    }
+    fail("Choose only a photo or video.");
+  }
+  function slotMediaHTML(p) {
+    if (!p) return "+";
+    if (p.kind === "video") {
+      return '<video src="' + esc(p.previewUrl) + '" muted playsinline preload="metadata"></video><span class="slotPlay">▶</span>';
+    }
+    return '<img src="' + esc(p.previewUrl || p.dataUrl) + '" alt="">';
+  }
+  function uploadedThumbHTML(u) {
+    if (isVideoLink(u)) {
+      return '<div class="upThumb"><video src="' + esc(u) + '" muted playsinline preload="metadata"></video><span class="slotPlay">▶</span></div>';
+    }
+    return '<div class="upThumb"><img src="' + esc(u) + '" alt=""></div>';
+  }
+
   // Chhote dabbe badi photo ke neeche, jitni marzi photo.
   // Pehle dabbe me badi photo apne aap aa jati hai, uske baad ek
   // khali dabba rehta hai. Khali dabbe me photo lagte hi agla
@@ -941,11 +1008,11 @@
   function renderSlots() {
     slotsEl.innerHTML = extras.map(function (ex, i) {
       return '<div class="slotWrap">' +
-        '<label class="slot' + (ex ? " filled" : "") + '" for="ph-slot' + i + '" aria-label="Add photo ' + (i + 1) + '">' +
-          (ex ? '<img src="' + ex.dataUrl + '" alt="">' : "+") +
+        '<label class="slot' + (ex ? " filled" : "") + '" for="ph-slot' + i + '" aria-label="Add photo or video ' + (i + 1) + '">' +
+          slotMediaHTML(ex) +
         "</label>" +
-        '<input type="file" class="slotInput" id="ph-slot' + i + '" accept="image/*">' +
-        '<button type="button" class="slotRm" data-i="' + i + '" aria-label="Remove photo" style="display:' + (ex ? "flex" : "none") + '">✕</button>' +
+        '<input type="file" class="slotInput" id="ph-slot' + i + '" accept="image/*,video/*">' +
+        '<button type="button" class="slotRm" data-i="' + i + '" aria-label="Remove photo or video" style="display:' + (ex ? "flex" : "none") + '">✕</button>' +
       "</div>";
     }).join("");
     extras.forEach(function (ex, i) {
@@ -953,21 +1020,23 @@
       inp.addEventListener("change", function () {
         var f = inp.files && inp.files[0];
         if (!f) return;
-        if (f.type.indexOf("image/") !== 0) {
-          upErr.style.display = "block";
-          upErr.textContent = "Choose only a photo (image).";
-          return;
-        }
         upErr.style.display = "none";
-        shrinkPhoto(f, function (p) { extras[i] = p; normalizeSlots(); renderSlots(); }, function () {
+        prepareMedia(f, function (p) {
+          if (extras[i] && extras[i] !== picked) releaseMedia(extras[i]);
+          extras[i] = p;
+          normalizeSlots();
+          renderSlots();
+        }, function (message) {
           upErr.style.display = "block";
-          upErr.textContent = "This photo is not opening. Choose another photo.";
+          upErr.textContent = message;
         });
       });
     });
     slotsEl.querySelectorAll(".slotRm").forEach(function (b) {
       b.addEventListener("click", function () {
-        extras[Number(b.getAttribute("data-i"))] = null;
+        var i = Number(b.getAttribute("data-i"));
+        if (extras[i] && extras[i] !== picked) releaseMedia(extras[i]);
+        extras[i] = null;
         normalizeSlots();
         renderSlots();
       });
@@ -980,36 +1049,71 @@
     upErr.style.display = "none";
     upResult.style.display = "none";
     uploadBtn.disabled = true;
+    if (picked) releaseMedia(picked);
+    extras.forEach(function (ex) { if (ex && ex !== picked) releaseMedia(ex); });
     picked = null;
-    if (!f) { preview.style.display = "none"; slotsEl.style.display = "none"; return; }
-    if (f.type.indexOf("image/") !== 0) {
-      upErr.style.display = "block";
-      upErr.textContent = "Choose only a photo (image).";
-      return;
-    }
-    shrinkPhoto(f, function (p) {
+    preview.style.display = "none";
+    videoPreview.pause();
+    videoPreview.removeAttribute("src");
+    videoPreview.style.display = "none";
+    if (!f) { slotsEl.style.display = "none"; return; }
+    prepareMedia(f, function (p) {
       picked = p;
-      preview.src = p.dataUrl;
-      preview.style.display = "block";
-      // Pehle dabbe me badi photo apne aap, phir ek khali dabba.
+      if (p.kind === "video") {
+        videoPreview.src = p.previewUrl;
+        videoPreview.style.display = "block";
+      } else {
+        preview.src = p.previewUrl;
+        preview.style.display = "block";
+      }
+      // Pehle dabbe me badi photo/video apne aap, phir ek khali dabba.
       extras = [p, null];
       renderSlots();
       slotsEl.style.display = "flex";
       uploadBtn.disabled = false;
-    }, function () {
+    }, function (message) {
       upErr.style.display = "block";
-      upErr.textContent = "This photo is not opening. Choose another photo.";
+      upErr.textContent = message;
     });
   });
 
   function uploadOne(p) {
+    if (p.kind === "video") {
+      var form = new FormData();
+      form.append("file", p.file);
+      form.append("upload_preset", CLOUDINARY_VIDEO_PRESET);
+      return fetch("https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD + "/video/upload", {
+        method: "POST",
+        body: form
+      }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (d) {
+          var url = d && (d.secure_url || d.url) ? String(d.secure_url || d.url) : "";
+          var ok = r.ok && /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(url);
+          var message = d && d.error && d.error.message ? String(d.error.message) : "";
+          return {
+            status: r.status,
+            ok: ok,
+            url: url,
+            d: ok ? { ok: true, url: url } : {
+              ok: false,
+              error: /preset/i.test(message) ? "video_preset_missing" : "video_upload_failed"
+            }
+          };
+        });
+      });
+    }
     return fetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: code, data: p.dataUrl, mime: p.mime })
     }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
-        return { status: r.status, ok: r.ok, d: d };
+        return {
+          status: r.status,
+          ok: r.ok && !!(d && d.ok),
+          url: d && d.id ? fullUrl(d.id) : "",
+          d: d
+        };
       });
     });
   }
@@ -1021,7 +1125,7 @@
     upErr.style.display = "none";
     try {
       var main = await uploadOne(picked);
-      if (!(main.ok && main.d && main.d.ok)) {
+      if (!main.ok) {
         if (main.status === 401) {
           upErr.style.display = "block";
           upErr.textContent = "Wrong code. Enter the code again.";
@@ -1029,6 +1133,9 @@
         } else if (main.d && main.d.error === "too_big") {
           upErr.style.display = "block";
           upErr.textContent = "Photo is too large. Choose a smaller photo.";
+        } else if (main.d && main.d.error === "video_preset_missing") {
+          upErr.style.display = "block";
+          upErr.textContent = "Video upload is not ready yet. Please try again later.";
         } else {
           upErr.style.display = "block";
           upErr.textContent = "Upload failed. Try again.";
@@ -1044,35 +1151,41 @@
       // to wo nayi photo upload hoti hai.
       uploadedExtras = [];
       var failedExtras = 0;
-      var seenData = [picked.dataUrl];
+      var seenData = [mediaKey(picked)];
       for (var i = 0; i < extras.length; i++) {
-        if (!extras[i] || seenData.indexOf(extras[i].dataUrl) !== -1) continue;
-        seenData.push(extras[i].dataUrl);
+        if (!extras[i] || seenData.indexOf(mediaKey(extras[i])) !== -1) continue;
+        seenData.push(mediaKey(extras[i]));
         var r2 = await uploadOne(extras[i]);
-        if (r2.ok && r2.d && r2.d.ok) uploadedExtras.push(fullUrl(r2.d.id));
+        if (r2.ok && r2.url) uploadedExtras.push(r2.url);
         else failedExtras++;
       }
-      linkOut.value = fullUrl(main.d.id);
+      linkOut.value = main.url;
       savePhotoGroup(linkOut.value, uploadedExtras.slice());
       var totalPhotos = 1 + uploadedExtras.length;
-      document.getElementById("ph-upOkText").textContent =
-        totalPhotos === 1 ? "Photo uploaded!" : totalPhotos + " photos uploaded!";
+      var hasVideo = [linkOut.value].concat(uploadedExtras).some(isVideoLink);
+      var uploadedText = hasVideo
+        ? (totalPhotos === 1 ? "Video uploaded!" : totalPhotos + " items uploaded!")
+        : (totalPhotos === 1 ? "Photo uploaded!" : totalPhotos + " photos uploaded!");
+      document.getElementById("ph-upOkText").textContent = uploadedText;
       document.getElementById("ph-upThumbs").innerHTML =
-        [linkOut.value].concat(uploadedExtras).map(function (u) {
-          return '<img src="' + esc(u) + '" alt="">';
-        }).join("");
+        [linkOut.value].concat(uploadedExtras).map(uploadedThumbHTML).join("");
       upResult.style.display = "block";
       if (failedExtras) {
         upErr.style.display = "block";
-        upErr.textContent = failedExtras + " photo could not upload. Add it again from Photos.";
+        upErr.textContent = failedExtras + " item could not upload. Add it again from Photos.";
       }
-      showMsg(totalPhotos === 1 ? "Photo uploaded." : totalPhotos + " photos uploaded.");
+      showMsg(uploadedText);
       fileInput.value = "";
+      if (picked) releaseMedia(picked);
+      extras.forEach(function (ex) { if (ex && ex !== picked) releaseMedia(ex); });
       picked = null;
       extras = [];
       renderSlots();
       slotsEl.style.display = "none";
       preview.style.display = "none";
+      videoPreview.pause();
+      videoPreview.removeAttribute("src");
+      videoPreview.style.display = "none";
       loadPhotos();
     } catch (e) {
       upErr.style.display = "block";
@@ -1190,6 +1303,7 @@
   var nameInput = document.getElementById("ap-nameInput");
   var priceInput = document.getElementById("ap-priceInput");
   var photoPreview = document.getElementById("ap-photoPreview");
+  var videoPreview = document.getElementById("ap-videoPreview");
   var addBtn = document.getElementById("ap-addBtn");
   var addErr = document.getElementById("ap-addErr");
   var addOk = document.getElementById("ap-addOk");
@@ -1201,6 +1315,17 @@
 
   function isPhotoLink(u) {
     return u && (u.indexOf("http://") === 0 || u.indexOf("https://") === 0);
+  }
+  function isVideoLink(u) {
+    u = String(u || "").trim().toLowerCase();
+    return /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(u) ||
+      /\.(mp4|webm|mov|m4v)(\?|#|$)/.test(u);
+  }
+  function mediaThumbHTML(u, cls, playCls) {
+    if (isVideoLink(u)) {
+      return '<video src="' + esc(u) + '" muted playsinline preload="metadata"></video><span class="' + playCls + '">▶</span>';
+    }
+    return '<img src="' + esc(u) + '" alt="" loading="lazy">';
   }
   // Saari photo ek saath: pehli badi photo, uske baad baki.
   // Dohra link ek hi baar aata hai.
@@ -1223,16 +1348,28 @@
       extraRow.style.display = "none";
       extraRow.innerHTML = "";
       photoPreview.style.display = "none";
+      videoPreview.pause();
+      videoPreview.removeAttribute("src");
+      videoPreview.style.display = "none";
       return;
     }
-    photoPreview.src = list[selectedPhoto];
-    photoPreview.style.display = "block";
-    photoPreview.onerror = function () { photoPreview.style.display = "none"; };
+    if (isVideoLink(list[selectedPhoto])) {
+      photoPreview.style.display = "none";
+      if (videoPreview.getAttribute("src") !== list[selectedPhoto]) videoPreview.src = list[selectedPhoto];
+      videoPreview.style.display = "block";
+    } else {
+      videoPreview.pause();
+      videoPreview.removeAttribute("src");
+      videoPreview.style.display = "none";
+      photoPreview.src = list[selectedPhoto];
+      photoPreview.style.display = "block";
+      photoPreview.onerror = function () { photoPreview.style.display = "none"; };
+    }
     extraRow.style.display = "flex";
     extraRow.innerHTML = list.map(function (u, i) {
       return '<div class="apThumb' + (i === selectedPhoto ? " active" : "") + '" data-i="' + i + '">' +
-        '<img src="' + esc(u) + '" alt="">' +
-        '<button type="button" class="apThumbRm" data-i="' + i + '" aria-label="Remove photo">✕</button></div>';
+        mediaThumbHTML(u, "apThumb", "apPlay") +
+        '<button type="button" class="apThumbRm" data-i="' + i + '" aria-label="Remove photo or video">✕</button></div>';
     }).join("");
     extraRow.querySelectorAll(".apThumb").forEach(function (box) {
       box.addEventListener("click", function () {
@@ -1288,7 +1425,7 @@
     addOk.style.display = "none";
     if (!photo) {
       addErr.style.display = "block";
-      addErr.textContent = "First paste the photo link (copy from Photos).";
+      addErr.textContent = "First paste the photo or video link (copy from Photos).";
       return;
     }
     if (!name) {
@@ -1316,6 +1453,9 @@
         nameInput.value = "";
         priceInput.value = "";
         photoPreview.style.display = "none";
+        videoPreview.pause();
+        videoPreview.removeAttribute("src");
+        videoPreview.style.display = "none";
         extraPhotos = [];
         try { localStorage.removeItem("fg-last-photo-group"); } catch (e) {}
         selectedPhoto = 0;
@@ -1359,8 +1499,10 @@
     listEl.innerHTML = products.map(function (p) {
       var numId = String(p.id || "").replace("u-", "");
       return '<div class="prod" data-id="' + esc(numId) + '">' +
-        '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy">' +
-        (Array.isArray(p.photos) && p.photos.length ? '<div class="miniThumbs">' + p.photos.map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy">'; }).join("") + '</div>' : "") +
+        (isVideoLink(p.photo)
+          ? '<video src="' + esc(p.photo) + '" controls playsinline preload="metadata"></video>'
+          : '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy">') +
+        (Array.isArray(p.photos) && p.photos.length ? '<div class="miniThumbs">' + p.photos.map(function (u) { return '<div class="miniThumb">' + mediaThumbHTML(u, "miniThumb", "miniPlay") + '</div>'; }).join("") + '</div>' : "") +
         '<div class="meta"><b>' + esc(p.name) + '</b> — ₹' + esc(p.price) + '<br><span class="muted">' + fmtDate(p.created_at) + '</span></div>' +
         '<div class="actions"><button class="small ghost delBtn">Delete</button></div>' +
         '</div>';
