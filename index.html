@@ -616,9 +616,9 @@
         display:block;
         -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
       }
-      /* continuous feed inside the viewer: every product is a full
-         photo + details section, stacked one after another in the
-         same scroll — like scrolling the home feed */
+      /* viewer me ek samay par sirf dabaye hue product ka
+         badi photo wala hissa (Shiva, 2026-12-27); neeche
+         sirf chhoti photo wale card aate hain */
       .m-item{display:grid;grid-template-columns:1fr 1fr;padding-bottom:var(--fg-cart-h,77px)}
       .m-item + .m-item{border-top:1px solid var(--line)}
       /* thumbrow (chhoti photo + Like/Comment) aur cart bar apni
@@ -3491,8 +3491,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       /* ----- feed ----- */
       var grid = document.getElementById("feedGrid");
       var emptyState = document.getElementById("emptyState");
-      /* ids in the order the feed currently shows them — the viewer
-         continues scrolling in exactly this order */
+      /* ids in the order the feed currently shows them */
       var currentList = [];
 
       function render(){
@@ -3530,8 +3529,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
           list = mixed;
         }
-        /* the viewer's scroll list: the featured photos in feed
-           order, then every product of the active filter */
+        /* feed order wali id list */
         currentList = list.map(function(it){ return it.id; }).concat(prodIdsFor(state.board));
 
         grid.innerHTML = list.map(function(it){
@@ -4202,14 +4200,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var modalCard = document.getElementById("modalCard");
       var lastFocus = null;
 
-      /* windowed viewer feed: openModal renders only the first
-         few sections and keeps the remaining ordered ids aside;
-         scrolling near the bottom appends the next chunk, so the
-         viewer ends up holding the exact same feed in the exact
-         same order — it just isn't all built up front */
-      var modalPendingIds = [];
-      var modalRenderedCount = 0;
-      
+      /* Badi photo sirf dabane par (Shiva, 2026-12-27):
+         viewer me ek samay par sirf dabaye hue product ka
+         badi photo wala hissa rehta hai. Scroll karne par
+         neeche sirf chhoti photo wale card aate hain —
+         agle product ki badi photo bina dabaye nahi aati. */
       /* ----- Add to Cart (Shiva, 2026-12-25) -----
          Demo wala design live: peela Add to cart, narangi Buy Now.
          Cart is phone par localStorage me rehta hai; order maujuda
@@ -6027,23 +6022,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         }
       }
-      function appendModalSections(count){
-        if (!modalPendingIds.length) return;
-        var batch = modalPendingIds.splice(0, count);
-        var html = "";
-        batch.forEach(function(pid){
-          var p = itemById(pid);
-          if (p) html += sectionHTML(p, false);
-        });
-        if (!html) return;
-        modalCard.insertAdjacentHTML("beforeend", html);
-        var secs = modalCard.querySelectorAll(".m-item");
-        for (var i = modalRenderedCount; i < secs.length; i++){
-          wireModalSection(secs[i]);
-          setupDescToggles(secs[i]);
-        }
-        modalRenderedCount = secs.length;
-      }
       /* Like/Comment apni jagah se na hile (Shiva, 2026-12-27):
          patti chhoti photo ke bagal me hi rehti hai aur scroll
          par upar chipak jati hai (CSS sticky); Add to Cart/
@@ -6085,14 +6063,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         } catch(e){}
       }
+      /* Scroll par koi naya badi-photo wala hissa nahi judta
+         (Shiva, 2026-12-27): sirf chipki patti ki jagah
+         taaza hoti hai. Neeche chhoti photo wale card hi
+         aate hain; kisi card ko dabane par hi us product
+         ki badi photo khulti hai. */
       function onModalScroll(){
         fgStickUpdate();
-        var guard = 0;
-        while (modalPendingIds.length && guard < 60 &&
-               modalCard.scrollHeight - modalCard.scrollTop - modalCard.clientHeight < 900){
-          appendModalSections(20);
-          guard++;
-        }
       }
 
       /* the featured photos in the exact order the shop grid
@@ -6293,32 +6270,25 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function openModal(id){
         var it = itemById(id);
         if (!it) return;
-        lastFocus = document.activeElement;
-        /* the viewer is one continuous scroll: it opens on the tapped
-           product, then the rest of the feed flows below it in the
-           order shown on the page, wrapping back to the top of the
-           list so every product is reachable without closing */
-        var ids = currentList.length ? currentList.slice() : visibleItems().map(function(x){ return x.id; });
-        var start = ids.indexOf(id);
-        if (start < 0){ ids = [id]; start = 0; }
-        var ordered = ids.slice(start).concat(ids.slice(0, start));
-        /* render only the tapped item and the next 9 sections now;
-           the rest stay pending and are appended by onModalScroll
-           as the visitor nears the bottom of the viewer */
-        modalPendingIds = ordered.slice(10);
+        /* Badi photo sirf dabane par (Shiva, 2026-12-27):
+           viewer me sirf dabaye hue product ka badi photo
+           wala hissa khulta hai. Uske neeche "View all
+           products" ke chhoti photo wale card aate hain;
+           scroll karne par agle product ki badi photo
+           bina dabaye nahi aati. Kisi chhote card ko
+           dabane par hi woh product yahan khulta hai.
+           Viewer pehle se khula ho (chhote card se dusra
+           product dabaya) to peeche wali shop list ki
+           jagah wahi rehti hai — back dabane par wahi
+           chhoti photo wali list usi jagah aati hai. */
+        if (!backdrop.classList.contains("open")) lastFocus = document.activeElement;
         /* upar wala laal X hata diya (Shiva, 2026-12-26):
            product phone ke back se band hota hai, shop list par
            usi jagah wapas aata hai */
-        var html = '';
-        ordered.slice(0, 10).forEach(function(pid, i){
-          var p = itemById(pid);
-          if (p) html += sectionHTML(p, i === 0);
-        });
-        modalCard.innerHTML = html;
+        modalCard.innerHTML = sectionHTML(it, true);
         modalCard.querySelectorAll(".m-item").forEach(function(sec){
           wireModalSection(sec);
         });
-        modalRenderedCount = modalCard.querySelectorAll(".m-item").length;
         /* the X button needs no per-open listener: one delegated
            handler on the card (registered once, below closeModal)
            catches its clicks no matter how often the viewer's
@@ -6418,8 +6388,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function closeModal(){
         if (!backdrop.classList.contains("open")) return;
         modalCard.removeEventListener("scroll", onModalScroll);
-        modalPendingIds = [];
-        modalRenderedCount = 0;
         /* the viewer is closed FIRST, before anything else runs —
            and everything after runs guarded, so nothing the shop
            video helper or the state reset does can ever throw
