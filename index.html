@@ -1169,6 +1169,51 @@
         justify-content:center;color:#e0231a;font-weight:800;font-size:11px;line-height:1;cursor:pointer;
         font-family:inherit;-webkit-tap-highlight-color:transparent}
       #fgFloatLc svg{width:22px;height:22px;display:block}
+
+      /* Aur achchi 8 scroll setting (panel, Shiva 2026-12-28):
+         sab shuruaat OFF, dukaan jaisi hai waisi rahegi. */
+      #fgScrubBubble{position:fixed;right:14px;top:46%;z-index:67;background:#171512;color:#fff;
+        border-radius:16px;padding:10px 13px;text-align:center;opacity:0;transform:scale(.85);
+        transition:all .18s ease;pointer-events:none;display:none;max-width:170px}
+      html.fg-scrub-on #fgScrubBubble{display:block}
+      html.fg-scrub-on #fgScrubBubble.show{opacity:1;transform:scale(1)}
+      #fgScrubBubble b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #fgScrubBubble span{color:#ffb3ab;font-weight:800;font-size:13px}
+      #fgPeek{position:fixed;left:12px;right:12px;bottom:0;z-index:65;background:#fff;color:#1c1a17;
+        border-radius:18px 18px 0 0;box-shadow:0 -8px 26px rgba(60,40,20,.22);padding:10px 14px 26px;
+        display:none;align-items:center;gap:11px;transform:translateY(46%);transition:transform .25s ease;
+        cursor:pointer;font-family:inherit;text-align:left;border:0;width:calc(100% - 24px)}
+      html.fg-peek-on #fgPeek{display:flex}
+      html.fg-peek-on #fgPeek.show{transform:translateY(0)}
+      #fgPeek img{width:46px;height:46px;border-radius:11px;object-fit:cover;flex:none}
+      #fgPeek small{display:block;color:#c40000;font-weight:800;font-size:11px;letter-spacing:.06em}
+      #fgPeek b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #fgContinue{position:fixed;left:12px;right:12px;bottom:14px;z-index:67;background:#171512;color:#fff;
+        border-radius:16px;padding:13px 15px;display:none;align-items:center;gap:10px;
+        box-shadow:0 12px 28px rgba(0,0,0,.3)}
+      html.fg-continue-on #fgContinue.show{display:flex}
+      #fgContinue b{font-size:14.5px}
+      #fgContinue small{display:block;color:#cfc8ba;margin-top:2px}
+      #fgContinue button{margin-left:auto;background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;
+        border:0;font-weight:800;padding:11px 16px;border-radius:11px;cursor:pointer;font-family:inherit}
+      #fgContinue .fg-cont-x{background:none;padding:8px;font-size:16px}
+      #fgPullOffer{display:none;margin:18px 14px 90px;background:linear-gradient(135deg,#c40000,#ff3b30);
+        color:#fff;border-radius:20px;padding:22px 18px;text-align:center;
+        opacity:0;transform:translateY(24px);transition:all .35s ease}
+      html.fg-pulloffer-on #fgPullOffer{display:block}
+      html.fg-pulloffer-on #fgPullOffer.show{opacity:1;transform:none}
+      #fgPullOffer b{font-size:23px;display:block}
+      #fgPullOffer p{opacity:.94;margin-top:6px;font-size:14.5px;line-height:1.5}
+      .modal .m-photo .fg-wipe-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+        opacity:1;pointer-events:none;z-index:3}
+      @media (max-width:760px){
+        html.fg-story-on .m-photocol{position:sticky;top:0;z-index:0}
+        html.fg-story-on .modal .m-body{position:relative;z-index:2;background:var(--surface);
+          border-radius:24px 24px 0 0;box-shadow:0 -10px 28px rgba(60,40,20,.16);margin-top:34vh}
+        html.fg-story-on .m-thumbrow{position:relative;z-index:2;background:var(--surface)}
+        html.fg-story-on.fg-bar-on .m-thumbrow{position:sticky;z-index:5}
+        html.fg-story-on .modal .m-morefeed{position:relative;z-index:2}
+      }
       .m-thumbrow .m-thumbs{flex:1;min-width:0}
       .m-thumbrow-solo{justify-content:flex-end;min-height:56px}
       /* Like/Comment apni jagah se nahi hilenge (Shiva,
@@ -3317,7 +3362,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         share:true, categoryBar:true, search:true, topVideo:true, viewAll:true,
         hideOut:false, soldCount:false, cod:true, onlinePay:true,
         couponBox:true, orderCancel:true, reelScroll:false,
-        cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false };
+        cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false,
+        autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3538,7 +3584,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           categoryTop: data.categoryTop === true,
           backTop: data.backTop === true,
           scrollLine: data.scrollLine === true,
-          floatLike: data.floatLike === true
+          floatLike: data.floatLike === true,
+          autoScroll: data.autoScroll === true,
+          turnScroll: data.turnScroll === true,
+          wipeScroll: data.wipeScroll === true,
+          storyScroll: data.storyScroll === true,
+          scrubBubble: data.scrubBubble === true,
+          peekNext: data.peekNext === true,
+          continuePlace: data.continuePlace === true,
+          pullOffer: data.pullOffer === true
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
@@ -3571,6 +3625,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rootCls.toggle("fg-backtop-on", nextSet.backTop);
         rootCls.toggle("fg-scrollline-on", nextSet.scrollLine);
         rootCls.toggle("fg-floatlike-on", nextSet.floatLike);
+        rootCls.toggle("fg-autoscroll-on", nextSet.autoScroll);
+        rootCls.toggle("fg-turn-on", nextSet.turnScroll);
+        rootCls.toggle("fg-wipe-on", nextSet.wipeScroll);
+        rootCls.toggle("fg-story-on", nextSet.storyScroll);
+        rootCls.toggle("fg-scrub-on", nextSet.scrubBubble);
+        rootCls.toggle("fg-peek-on", nextSet.peekNext);
+        rootCls.toggle("fg-continue-on", nextSet.continuePlace);
+        rootCls.toggle("fg-pulloffer-on", nextSet.pullOffer);
         if (typeof window.fgScrollSettingsApply === "function") window.fgScrollSettingsApply();
         if (prevSet.reelScroll !== nextSet.reelScroll && typeof fgReelApply === "function") fgReelApply();
         if (!nextSet.topVideo) {
@@ -7174,6 +7236,61 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         '<svg viewBox="0 0 24 24" fill="none" stroke="#e0231a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10h7M8.5 13.5h4.5"/></svg>' +
         '<span data-fg-float-count="comment">0</span></button>';
       document.body.appendChild(fgFloatLc);
+      /* Aur achchi 8 scroll setting ke hisse (Shiva, 2026-12-28) */
+      var fgScrubBubble = document.createElement("div");
+      fgScrubBubble.id = "fgScrubBubble";
+      fgScrubBubble.innerHTML = "<b></b><span></span>";
+      document.body.appendChild(fgScrubBubble);
+      var fgPeek = document.createElement("button");
+      fgPeek.id = "fgPeek"; fgPeek.type = "button";
+      fgPeek.innerHTML = '<img alt=""><span><small>NEXT PRODUCT</small><b></b></span>';
+      document.body.appendChild(fgPeek);
+      var fgContinue = document.createElement("div");
+      fgContinue.id = "fgContinue";
+      fgContinue.innerHTML = '<div><b>Continue where you left</b><small></small></div>' +
+        '<button type="button" data-fg-cont="go">Continue</button>' +
+        '<button type="button" class="fg-cont-x" data-fg-cont="x" aria-label="Close">\u2715</button>';
+      document.body.appendChild(fgContinue);
+      var fgPullOffer = document.createElement("div");
+      fgPullOffer.id = "fgPullOffer";
+      fgPullOffer.innerHTML = "<b>Surprise offer!</b><p>You reached the end. " +
+        "Use code <b>FIRST50</b> for \u20B950 off your first order.</p>";
+      var fgFeedGrid = document.getElementById("feedGrid");
+      if (fgFeedGrid && fgFeedGrid.parentNode)
+        fgFeedGrid.parentNode.insertBefore(fgPullOffer, fgFeedGrid.nextSibling);
+      var fgAutoStop = false, fgAutoDir = 1, fgScrubLastY = 0, fgScrubTimer = 0;
+      var fgContDismissed = false, fgContSaveAt = 0;
+      window.addEventListener("pointerdown", function(){ fgAutoStop = true; }, { passive:true });
+      window.addEventListener("wheel", function(){ fgAutoStop = true; }, { passive:true });
+      setInterval(function(){
+        var set = fgSet8();
+        if (!set.autoScroll || fgAutoStop || fgProductOpen()) return;
+        if (document.body.classList.contains("ui-hidden") === false && (window.scrollY||0) < 4 && fgAutoDir < 0) fgAutoDir = 1;
+        var maxY = document.documentElement.scrollHeight - window.innerHeight;
+        window.scrollBy({ top: fgAutoDir * 1.4, behavior: "instant" });
+        if ((window.scrollY||0) > maxY - 6) fgAutoDir = -1;
+        if ((window.scrollY||0) < 2) fgAutoDir = 1;
+      }, 30);
+      fgPeek.addEventListener("click", function(){
+        var id = fgPeek.getAttribute("data-open-id");
+        if (!id) return;
+        var card = document.querySelector('[data-open="' + id + '"]');
+        if (card) card.click();
+      });
+      fgContinue.addEventListener("click", function(e){
+        var btn = e.target.closest ? e.target.closest("[data-fg-cont]") : null;
+        if (!btn) return;
+        if (btn.getAttribute("data-fg-cont") === "x") {
+          fgContDismissed = true;
+          fgContinue.classList.remove("show");
+          try { localStorage.removeItem("fgContinueY"); } catch(err){}
+          return;
+        }
+        var saved = 0;
+        try { saved = parseInt(localStorage.getItem("fgContinueY"), 10) || 0; } catch(err){}
+        fgContinue.classList.remove("show");
+        if (saved > 0) window.scrollTo({ top: saved, behavior: "smooth" });
+      });
       function fgSet8(){ return window.__fgShop || {}; }
       function fgProductOpen(){ return backdrop.classList.contains("open"); }
       function fgCurrentSec(){
@@ -7251,6 +7368,86 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         }
         fgFloatLc.classList.toggle("show", showFloat);
+        /* --- aur achchi 8 setting --- */
+        var p = Math.min(1, Math.max(0, y / 650));
+        /* product ghume / front-back wipe */
+        var photoBox = sec ? sec.querySelector(".m-photo") : null;
+        var mainImg = photoBox ? photoBox.querySelector("img:not(.fg-wipe-img)") : null;
+        if (mainImg) {
+          mainImg.style.transform = (set.turnScroll && open)
+            ? "perspective(800px) rotateY(" + Math.round(p * 360) + "deg)" : "";
+        }
+        var wipeImg = photoBox ? photoBox.querySelector(".fg-wipe-img") : null;
+        if (set.wipeScroll && open && photoBox) {
+          var thumbs = sec.querySelectorAll(".m-thumb");
+          var backSrc = thumbs.length > 1 ? thumbs[1].getAttribute("data-src") : "";
+          if (backSrc && !/\.mp4(\?|$)/i.test(backSrc)) {
+            if (!wipeImg) {
+              wipeImg = document.createElement("img");
+              wipeImg.className = "fg-wipe-img"; wipeImg.alt = "";
+              photoBox.appendChild(wipeImg);
+            }
+            if (wipeImg.getAttribute("src") !== backSrc) wipeImg.setAttribute("src", backSrc);
+            wipeImg.style.clipPath = "inset(0 0 0 " + ((1 - p) * 100) + "%)";
+            wipeImg.style.display = p > 0.02 ? "block" : "none";
+          } else if (wipeImg) wipeImg.style.display = "none";
+        } else if (wipeImg) wipeImg.style.display = "none";
+        /* fast-scroll bubble + next product peeking (dukaan list) */
+        var cards = document.querySelectorAll("#feedGrid .scard, #feedGrid .pcard");
+        var nearCard = null, nextCard = null;
+        if (!open && (set.scrubBubble || set.peekNext)) {
+          for (var ci = 0; ci < cards.length; ci++) {
+            var cr = cards[ci].getBoundingClientRect();
+            if (cr.bottom > 90 && cr.top < window.innerHeight * 0.6) nearCard = cards[ci];
+            if (cr.top >= window.innerHeight - 70) { nextCard = cards[ci]; break; }
+          }
+        }
+        if (set.scrubBubble && !open && Math.abs(y - fgScrubLastY) > 26 && nearCard) {
+          var openBtn = nearCard.querySelector("[data-open]");
+          var nm = openBtn ? (openBtn.getAttribute("aria-label") || "").replace(/^View /, "") : "";
+          var info = nearCard.querySelector(".fg-cardinfo span");
+          fgScrubBubble.querySelector("b").textContent = nm || catName(state.board);
+          fgScrubBubble.querySelector("span").textContent =
+            (info && info.textContent.trim()) || catName(state.board);
+          fgScrubBubble.classList.add("show");
+          clearTimeout(fgScrubTimer);
+          fgScrubTimer = setTimeout(function(){
+            fgScrubBubble.classList.remove("show"); }, 700);
+        }
+        if (!set.scrubBubble || open) fgScrubBubble.classList.remove("show");
+        fgScrubLastY = y;
+        var showPeek = false;
+        if (set.peekNext && !open && nextCard && y > 240) {
+          var nBtn = nextCard.querySelector("[data-open]");
+          var nImg = nextCard.querySelector("img");
+          if (nBtn && nImg) {
+            showPeek = true;
+            fgPeek.setAttribute("data-open-id", nBtn.getAttribute("data-open"));
+            var pImg = fgPeek.querySelector("img");
+            if (pImg.getAttribute("src") !== nImg.getAttribute("src"))
+              pImg.setAttribute("src", nImg.getAttribute("src"));
+            fgPeek.querySelector("b").textContent =
+              (nBtn.getAttribute("aria-label") || "").replace(/^View /, "");
+          }
+        }
+        fgPeek.classList.toggle("show", showPeek);
+        /* jagah yaad rakho */
+        if (set.continuePlace && !open) {
+          var nowMs = Date.now();
+          if (y > 700 && nowMs - fgContSaveAt > 900) {
+            fgContSaveAt = nowMs;
+            try { localStorage.setItem("fgContinueY", String(Math.round(y))); } catch(err){}
+          }
+          var savedY = 0;
+          try { savedY = parseInt(localStorage.getItem("fgContinueY"), 10) || 0; } catch(err){}
+          var showCont = !fgContDismissed && savedY > 700 && y < 240;
+          if (showCont) fgContinue.querySelector("small").textContent =
+            "You were deep in the shop. Tap to go back there.";
+          fgContinue.classList.toggle("show", showCont);
+        } else fgContinue.classList.remove("show");
+        /* aakhir me surprise offer */
+        fgPullOffer.classList.toggle("show",
+          !!set.pullOffer && !open && max > 0 && y > max - window.innerHeight * 0.9);
       }
       window.fgScrollSettingsApply = function(){
         var set = fgSet8();

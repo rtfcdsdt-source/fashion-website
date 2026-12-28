@@ -571,6 +571,38 @@
           <div class="grow"><b>Floating Like-Comment</b><span id="sh-set-note-floatLike">Like and Comment stay in the photo bar.</span></div>
           <button class="fgSwitch" id="sh-set-floatLike" data-setting="floatLike" role="switch" aria-checked="false" aria-label="Floating Like-Comment"></button>
         </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Hands-free auto scroll</b><span id="sh-set-note-autoScroll">Shop does not scroll by itself.</span></div>
+          <button class="fgSwitch" id="sh-set-autoScroll" data-setting="autoScroll" role="switch" aria-checked="false" aria-label="Hands-free auto scroll"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Turn product by scrolling</b><span id="sh-set-note-turnScroll">Product photo stays still.</span></div>
+          <button class="fgSwitch" id="sh-set-turnScroll" data-setting="turnScroll" role="switch" aria-checked="false" aria-label="Turn product by scrolling"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Front and back in one scroll</b><span id="sh-set-note-wipeScroll">Only the chosen photo shows.</span></div>
+          <button class="fgSwitch" id="sh-set-wipeScroll" data-setting="wipeScroll" role="switch" aria-checked="false" aria-label="Front and back in one scroll"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Story scroll</b><span id="sh-set-note-storyScroll">Product page shows normally.</span></div>
+          <button class="fgSwitch" id="sh-set-storyScroll" data-setting="storyScroll" role="switch" aria-checked="false" aria-label="Story scroll"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Fast-scroll bubble</b><span id="sh-set-note-scrubBubble">No bubble while scrolling.</span></div>
+          <button class="fgSwitch" id="sh-set-scrubBubble" data-setting="scrubBubble" role="switch" aria-checked="false" aria-label="Fast-scroll bubble"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Next product peeking</b><span id="sh-set-note-peekNext">No peeking product at the bottom.</span></div>
+          <button class="fgSwitch" id="sh-set-peekNext" data-setting="peekNext" role="switch" aria-checked="false" aria-label="Next product peeking"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Continue where you left</b><span id="sh-set-note-continuePlace">Shop does not remember the place.</span></div>
+          <button class="fgSwitch" id="sh-set-continuePlace" data-setting="continuePlace" role="switch" aria-checked="false" aria-label="Continue where you left"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Pull for a surprise offer</b><span id="sh-set-note-pullOffer">No surprise offer at the end.</span></div>
+          <button class="fgSwitch" id="sh-set-pullOffer" data-setting="pullOffer" role="switch" aria-checked="false" aria-label="Pull for a surprise offer"></button>
+        </div>
         <div class="err" id="sh-19Err" style="display:none"></div>
         <div class="ok" id="sh-19Ok" style="display:none"></div>
       </div>
@@ -2924,7 +2956,15 @@
     ["categoryTop", false, "Category bar will stay on top.", "Category bar will scroll away."],
     ["backTop", false, "Back to top button will show.", "Back to top button is off."],
     ["scrollLine", false, "Scroll line will show.", "Scroll line is off."],
-    ["floatLike", false, "Floating Like-Comment is on.", "Floating Like-Comment is off."]
+    ["floatLike", false, "Floating Like-Comment is on.", "Floating Like-Comment is off."],
+    ["autoScroll", false, "Hands-free auto scroll is on.", "Hands-free auto scroll is off."],
+    ["turnScroll", false, "Turn product by scrolling is on.", "Turn product by scrolling is off."],
+    ["wipeScroll", false, "Front and back in one scroll is on.", "Front and back in one scroll is off."],
+    ["storyScroll", false, "Story scroll is on.", "Story scroll is off."],
+    ["scrubBubble", false, "Fast-scroll bubble is on.", "Fast-scroll bubble is off."],
+    ["peekNext", false, "Next product peeking is on.", "Next product peeking is off."],
+    ["continuePlace", false, "Continue where you left is on.", "Continue where you left is off."],
+    ["pullOffer", false, "Pull for a surprise offer is on.", "Pull for a surprise offer is off."]
   ];
   var fg19State = {};
   FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
@@ -2956,7 +2996,15 @@
     categoryTop: ["Category bar stays on top while products scroll.", "Category bar scrolls away."],
     backTop: ["Round button comes after deep scroll.", "No back to top button."],
     scrollLine: ["Red line on top grows while scrolling.", "No scroll line on top."],
-    floatLike: ["Like and Comment stay on the side while scrolling.", "Like and Comment stay in the photo bar."]
+    floatLike: ["Like and Comment stay on the side while scrolling.", "Like and Comment stay in the photo bar."],
+    autoScroll: ["Shop scrolls slowly by itself. Touch stops it.", "Shop does not scroll by itself."],
+    turnScroll: ["Product turns while scrolling.", "Product photo stays still."],
+    wipeScroll: ["Front photo wipes into the back photo.", "Only the chosen photo shows."],
+    storyScroll: ["Photo stays behind, details come one by one.", "Product page shows normally."],
+    scrubBubble: ["Bubble shows category and price on fast scroll.", "No bubble while scrolling."],
+    peekNext: ["Next product peeks from the bottom.", "No peeking product at the bottom."],
+    continuePlace: ["Shop remembers the place and offers Continue.", "Shop does not remember the place."],
+    pullOffer: ["Surprise offer opens at the very end.", "No surprise offer at the end."]
   };
   function render19() {
     FG19.forEach(function (row) {

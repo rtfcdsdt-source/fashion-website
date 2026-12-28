@@ -2115,6 +2115,14 @@ module.exports = async (req, res) => {
         backTop: m.back_top === "1",
         scrollLine: m.scroll_line === "1",
         floatLike: m.float_like === "1",
+        autoScroll: m.auto_scroll === "1",
+        turnScroll: m.turn_scroll === "1",
+        wipeScroll: m.wipe_scroll === "1",
+        storyScroll: m.story_scroll === "1",
+        scrubBubble: m.scrub_bubble === "1",
+        peekNext: m.peek_next === "1",
+        continuePlace: m.continue_place === "1",
+        pullOffer: m.pull_offer === "1",
       });
       return;
     }
@@ -2218,7 +2226,8 @@ module.exports = async (req, res) => {
           onlinePay: "online_pay", couponBox: "coupon_box",
           orderCancel: "order_cancel", reelScroll: "reel_scroll",
           photoBarScroll: "photo_bar_scroll",
-          cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like"
+          cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like",
+          autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);
