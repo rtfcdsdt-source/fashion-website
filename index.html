@@ -1018,7 +1018,11 @@
       /* Like / Comment (Shiva, 2026-12-27): chhoti photo ke dabbo
          ke dayein taraf khaali jagah me, logo waisa hi magar laal
          chamkeela — Buy Now wala gradient (#c40000 -> #ff3b30) */
-      .m-thumbrow{display:flex;align-items:center;background:var(--surface);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+      .m-thumbrow{display:flex;align-items:center;background:var(--surface);border-bottom:1px solid var(--line)}
+      /* Panel setting "Keep photo bar on top" ON ho tabhi patti
+         scroll me upar chipkegi (Shiva, 2026-12-28); OFF par
+         scroll ke saath chali jayegi. Shuruaat OFF se hai. */
+      html.fg-bar-on .m-thumbrow{position:sticky;top:0;z-index:5}
       .m-thumbrow .m-thumbs{flex:1;min-width:0}
       .m-thumbrow-solo{justify-content:flex-end;min-height:56px}
       /* Like/Comment apni jagah se nahi hilenge (Shiva,
@@ -3347,6 +3351,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           sizeChart: data.sizeChart || "",
           sizeChartText: data.sizeChartText || ""
         };
+        document.documentElement.classList.toggle("fg-bar-on", data.photoBarTop === true);
         var tl = document.getElementById("fgTopLine");
         if (tl) {
           tl.textContent = data.topLine || "";

@@ -235,6 +235,10 @@
 #tab-shop .switchRow span { display: block; color: #667085; font-size: 13px; margin-top: 2px; }
 #tab-shop .pillBtn { min-width: 92px; }
 #tab-shop .pillBtn.off { background: #171717; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#tab-shop .fgSwitch { flex: none; width: 62px; height: 38px; border: none; border-radius: 999px; background: #d8d8de; position: relative; cursor: pointer; padding: 0; transition: background .22s ease; -webkit-tap-highlight-color: transparent; }
+#tab-shop .fgSwitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .22s ease; }
+#tab-shop .fgSwitch[aria-checked="true"] { background: linear-gradient(135deg, #ff2b2b, #d40000); }
+#tab-shop .fgSwitch[aria-checked="true"]::after { transform: translateX(24px); }
 #tab-shop .bannerPrev { width: 100%; height: 120px; object-fit: cover; border-radius: 14px; display: none; margin-bottom: 10px; background: #eef2f7; }
 #tab-shop .fileLbl { display: inline-block; background: #fff; color: #344054; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(20,30,45,.10); }
 #tab-shop .prod .sold { color: #067647; font-size: 12.5px; font-weight: 800; }
@@ -426,6 +430,10 @@
         <div class="switchRow">
           <div class="grow"><b id="sh-openTitle">Shop is open</b><span id="sh-openNote">Customers can order.</span></div>
           <button class="pillBtn" id="sh-openBtn">Close shop</button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Keep photo bar on top</b><span id="sh-barNote">Photo bar scrolls away with the page.</span></div>
+          <button class="fgSwitch" id="sh-barBtn" role="switch" aria-checked="false" aria-label="Keep photo bar on top"></button>
         </div>
         <span class="lbl">Top line</span>
         <div class="row">
@@ -2729,6 +2737,23 @@
       }
     });
   });
+  var photoBarTop = false;
+  function renderBar() {
+    document.getElementById("sh-barBtn").setAttribute("aria-checked", photoBarTop ? "true" : "false");
+    document.getElementById("sh-barNote").textContent = photoBarTop
+      ? "Photo bar stays on top while scrolling."
+      : "Photo bar scrolls away with the page.";
+  }
+  document.getElementById("sh-barBtn").addEventListener("click", async function () {
+    var oldBar = photoBarTop;
+    photoBarTop = !photoBarTop;
+    renderBar();
+    if (!await setSetting({ photoBarTop: photoBarTop }, "sh-setErr", "sh-setOk",
+        photoBarTop ? "Photo bar will stay on top." : "Photo bar will scroll away.")) {
+      photoBarTop = oldBar;
+      renderBar();
+    }
+  });
   document.getElementById("sh-topLineBtn").addEventListener("click", function () {
     setSetting({ topLine: document.getElementById("sh-topLine").value.trim() },
       "sh-setErr", "sh-setOk", "Top line saved.");
@@ -2935,6 +2960,8 @@
     if (settings) {
       shopOpen = settings.shopOpen !== false;
       renderOpen();
+      photoBarTop = settings.photoBarTop === true;
+      renderBar();
       document.getElementById("sh-topLine").value = settings.topLine || "";
       document.getElementById("sh-delivery").value = settings.delivery || "";
       document.getElementById("sh-searchWords").value = settings.searchWords || "";

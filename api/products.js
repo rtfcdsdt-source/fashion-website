@@ -2039,6 +2039,7 @@ module.exports = async (req, res) => {
         topLine: m.top_line || "",
         sizeChart: m.size_chart_url || "",
         sizeChartText: m.size_chart_text || "",
+        photoBarTop: m.photo_bar_top === "1",
       });
       return;
     }
@@ -2114,6 +2115,7 @@ module.exports = async (req, res) => {
           sets.push(["size_chart_url", v]);
         }
         if (typeof body.sizeChartText === "string") sets.push(["size_chart_text", body.sizeChartText.trim().slice(0, 2000)]);
+        if (typeof body.photoBarTop === "boolean") sets.push(["photo_bar_top", body.photoBarTop ? "1" : "0"]);
         for (const kv of sets) {
           await neonQuery(connString,
             "INSERT INTO shop_settings (skey, sval) VALUES ($1,$2) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval", kv);
