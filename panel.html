@@ -806,6 +806,26 @@
           <button class="fgSwitch" id="sh-set-vidAddVideo" data-setting="vidAddVideo" role="switch" aria-checked="true" aria-label="Show add video button"></button>
         </div>
         <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>YouTube link upload</b><span id="sh-set-note-vidUploadYoutube">YouTube link can be added.</span></div>
+          <button class="fgSwitch" id="sh-set-vidUploadYoutube" data-setting="vidUploadYoutube" role="switch" aria-checked="true" aria-label="YouTube link upload"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Instagram link upload</b><span id="sh-set-note-vidUploadInstagram">Instagram link can be added.</span></div>
+          <button class="fgSwitch" id="sh-set-vidUploadInstagram" data-setting="vidUploadInstagram" role="switch" aria-checked="true" aria-label="Instagram link upload"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>My video upload</b><span id="sh-set-note-vidUploadOwn">Own video file can be added.</span></div>
+          <button class="fgSwitch" id="sh-set-vidUploadOwn" data-setting="vidUploadOwn" role="switch" aria-checked="true" aria-label="My video upload"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Own thumbnail</b><span id="sh-set-note-vidUploadOwnThumb">Own thumbnail photo can be chosen.</span></div>
+          <button class="fgSwitch" id="sh-set-vidUploadOwnThumb" data-setting="vidUploadOwnThumb" role="switch" aria-checked="true" aria-label="Own thumbnail"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Auto thumbnail</b><span id="sh-set-note-vidUploadAutoThumb">Thumbnail is made from the video.</span></div>
+          <button class="fgSwitch" id="sh-set-vidUploadAutoThumb" data-setting="vidUploadAutoThumb" role="switch" aria-checked="true" aria-label="Auto thumbnail"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
           <div class="grow"><b>Show video Like</b><span id="sh-set-note-vidLike">Like button shows under videos.</span></div>
           <button class="fgSwitch" id="sh-set-vidLike" data-setting="vidLike" role="switch" aria-checked="true" aria-label="Show video Like"></button>
         </div>
@@ -3127,6 +3147,11 @@
     ["vidPin", true, "Pin by holding Rotate is on.", "Pin by holding Rotate is off."],
     ["vidSameArtist", true, "Same artist row will show in pin mode.", "Same artist row is hidden."],
     ["vidAddVideo", true, "Add video button will show.", "Add video button is hidden."],
+    ["vidUploadYoutube", true, "YouTube link upload is on.", "YouTube link upload is off."],
+    ["vidUploadInstagram", true, "Instagram link upload is on.", "Instagram link upload is off."],
+    ["vidUploadOwn", true, "My video upload is on.", "My video upload is off."],
+    ["vidUploadOwnThumb", true, "Own thumbnail is on.", "Own thumbnail is off."],
+    ["vidUploadAutoThumb", true, "Auto thumbnail is on.", "Auto thumbnail is off."],
     ["vidLike", true, "Video Like will show.", "Video Like is hidden."],
     ["vidViews", true, "Video Views will show.", "Video Views is hidden."],
     ["vidComments", true, "Video comments will show.", "Video comments are hidden."],
@@ -3195,6 +3220,11 @@
     vidPin: ["Holding Rotate for 2 seconds pins the video.", "Pin is off. Rotate tap still works."],
     vidSameArtist: ["Same artist videos show in pin mode.", "Same artist row is hidden."],
     vidAddVideo: ["Logo button to add a video shows.", "Add video button is hidden."],
+    vidUploadYoutube: ["YouTube link can be added.", "YouTube link upload is off."],
+    vidUploadInstagram: ["Instagram link can be added.", "Instagram link upload is off."],
+    vidUploadOwn: ["Own video file can be added.", "My video upload is off."],
+    vidUploadOwnThumb: ["Own thumbnail photo can be chosen.", "Own thumbnail is off."],
+    vidUploadAutoThumb: ["Thumbnail is made from the video.", "Auto thumbnail is off."],
     vidLike: ["Like button shows under videos.", "Video Like button is hidden."],
     vidViews: ["Views count shows under videos.", "Video Views is hidden."],
     vidComments: ["Comment button shows under videos.", "Video comments are hidden."],
@@ -3926,6 +3956,7 @@ var SHOP_GROUPS=[
 ];
 var VIDEO_GROUPS=[
  ["Video",["vidContinue","vidDaily","vidMyList","vidAutoplay","vidAutoNext","vidBell","vidSearch","vidHistory","vidRotate","vidPin","vidSameArtist","vidAddVideo"]],
+ ["Upload video",["vidUploadYoutube","vidUploadInstagram","vidUploadOwn","vidUploadOwnThumb","vidUploadAutoThumb"]],
  ["Like and Comment",["vidLike","vidViews","vidComments","vidShare","vidSave","vidFriends","vidVisitors"]],
  ["Video categories",["catMovies","catWild","catTurkish","catTrailers","catGym","catMusic","catGames","catCartoon"]]
 ];

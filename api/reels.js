@@ -1385,10 +1385,29 @@ module.exports = async (req, res) => {
       // apna thumbnail: sirf apni photo link (/api/photo?id=)
       // ya video se bani auto photo — bahar ki photo link nahi
       let thumb = typeof body.thumb === "string" ? body.thumb.trim() : "";
-      if (thumb && !(
+      if (thumb && thumb !== "none" && !(
         /^\/api\/photo\?id=\d+$/.test(thumb) ||
         /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\/so_0,f_jpg\/[A-Za-z0-9_\/.\-]+\.jpg$/i.test(thumb)
       )) thumb = "";
+      // Panel upload setting (Shiva, 2026-12-28): jo rasta
+      // band hai wo server par bhi band rahe. Setting na mile
+      // to purana kaam chalta rahe (sab on).
+      const upRows = await neonQuery(connString,
+        "SELECT skey, sval FROM shop_settings WHERE skey IN ('vid_upload_youtube','vid_upload_instagram','vid_upload_own','vid_upload_own_thumb','vid_upload_auto_thumb')",
+        []).catch(function () { return []; });
+      const upSet = {};
+      upRows.forEach(function (r) { upSet[r.skey] = r.sval; });
+      const isYoutube = url.indexOf("youtube.com") >= 0 || url.indexOf("youtu.be") >= 0;
+      const isInstagram = url.indexOf("instagram.com") >= 0;
+      if ((isOwnVideo && upSet.vid_upload_own === "0") ||
+          (isYoutube && upSet.vid_upload_youtube === "0") ||
+          (isInstagram && upSet.vid_upload_instagram === "0")) {
+        send(res, 403, { ok: false, error: "upload_off", message: "This upload option is off." });
+        return;
+      }
+      if (thumb && thumb !== "none" && upSet.vid_upload_own_thumb === "0") thumb = "";
+      if (!thumb && upSet.vid_upload_auto_thumb === "0") thumb = "none";
+      if (thumb === "none" && upSet.vid_upload_auto_thumb !== "0") thumb = "";
       const title = typeof body.title === "string"
         ? body.title.trim().slice(0, 180) : "";
       if (
