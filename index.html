@@ -1116,6 +1116,59 @@
       .modal .m-sold{display:none;color:#15803d;font-weight:800;font-size:14px;margin:2px 0 8px}
       html.fg-sold-on .modal .m-sold{display:block}
       html.fg-sold-on .modal .m-sold:empty{display:none}
+
+      /* Nayi 8 scroll setting (panel, Shiva 2026-12-28):
+         sab shuruaat OFF, dukaan jaisi hai waisi rahegi.
+         ON karne par hi asar dikhega. */
+      .modal .m-cartbar{transition:transform .28s ease}
+      html.fg-carthide-on .modal .m-cartbar.fg-cart-gone{transform:translateY(115%)}
+      #fgMiniBar{position:fixed;top:0;left:var(--fg-modal-left,0px);width:var(--fg-modal-w,100%);
+        z-index:66;display:none;align-items:center;gap:10px;background:#fff;color:#1c1a17;
+        padding:8px 12px;box-shadow:0 4px 16px rgba(60,40,20,.14);
+        transform:translateY(-115%);transition:transform .28s ease}
+      html.fg-minibar-on #fgMiniBar{display:flex}
+      html.fg-minibar-on #fgMiniBar.show{transform:translateY(0)}
+      #fgMiniBar img{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none}
+      #fgMiniBar .fg-mini-txt{min-width:0}
+      #fgMiniBar b{font-size:14.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #fgMiniBar span{font-weight:800;font-size:14px}
+      #fgMiniBar button{margin-left:auto;flex:none;background:linear-gradient(90deg,#c40000,#ff3b30);
+        color:#fff;border:0;font-weight:800;padding:10px 18px;border-radius:12px;font-size:14px;
+        cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+      @media (max-width:760px){
+        html.fg-photobehind-on .m-photocol{position:sticky;top:0;z-index:0}
+        html.fg-photobehind-on .m-thumbrow{position:relative;z-index:2;background:var(--surface);
+          border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(60,40,20,.14)}
+        html.fg-photobehind-on.fg-bar-on .m-thumbrow{position:sticky;z-index:5}
+        html.fg-photobehind-on .modal .m-body{position:relative;z-index:2;background:var(--surface)}
+        html.fg-photobehind-on .modal .m-morefeed{position:relative;z-index:2}
+      }
+      .fg-dots{display:none;gap:7px;justify-content:center;padding:10px 0 2px;background:var(--surface)}
+      html.fg-sideswipe-on .fg-dots{display:flex}
+      .fg-dot{width:8px;height:8px;border-radius:50%;background:#ddd3c2}
+      .fg-dot.sel{background:#e0231a;width:22px;border-radius:999px}
+      html.fg-cattop-on .filterbar{position:sticky;top:calc(var(--fg-topbar-h,64px) - 1px);z-index:39;
+        background:var(--bg);box-shadow:0 4px 14px rgba(60,40,20,.08);transition:top .28s ease}
+      html.fg-cattop-on:not(.fg-topbar-on) body.ui-hidden .filterbar{top:0}
+      #fgToTop{position:fixed;right:14px;bottom:96px;z-index:67;width:48px;height:48px;border-radius:50%;
+        border:0;background:#16130f;color:#fff;display:none;align-items:center;justify-content:center;
+        font-size:22px;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;pointer-events:none;
+        transition:opacity .25s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      html.fg-backtop-on #fgToTop{display:flex}
+      html.fg-backtop-on #fgToTop.show{opacity:1;pointer-events:auto}
+      #fgScrollLine{position:fixed;left:0;top:0;height:5px;width:0;z-index:68;display:none;
+        background:linear-gradient(90deg,#c40000,#ff3b30);border-radius:0 999px 999px 0}
+      html.fg-scrollline-on #fgScrollLine{display:block}
+      #fgFloatLc{position:fixed;right:12px;top:190px;z-index:66;display:none;flex-direction:column;gap:12px;
+        opacity:0;transform:translateX(16px);transition:all .28s ease;pointer-events:none}
+      html.fg-floatlike-on #fgFloatLc{display:flex}
+      html.fg-floatlike-on #fgFloatLc.show{opacity:1;transform:none;pointer-events:auto}
+      html.fg-nolike #fgFloatLc{display:none}
+      #fgFloatLc button{width:52px;height:52px;border-radius:50%;background:#fff;border:0;
+        box-shadow:0 8px 20px rgba(60,40,20,.22);display:flex;flex-direction:column;align-items:center;
+        justify-content:center;color:#e0231a;font-weight:800;font-size:11px;line-height:1;cursor:pointer;
+        font-family:inherit;-webkit-tap-highlight-color:transparent}
+      #fgFloatLc svg{width:22px;height:22px;display:block}
       .m-thumbrow .m-thumbs{flex:1;min-width:0}
       .m-thumbrow-solo{justify-content:flex-end;min-height:56px}
       /* Like/Comment apni jagah se nahi hilenge (Shiva,
@@ -3263,7 +3316,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         likeComment:true, showReviews:true, writeReviews:true, wishlist:true,
         share:true, categoryBar:true, search:true, topVideo:true, viewAll:true,
         hideOut:false, soldCount:false, cod:true, onlinePay:true,
-        couponBox:true, orderCancel:true, reelScroll:false };
+        couponBox:true, orderCancel:true, reelScroll:false,
+        cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3476,7 +3530,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           onlinePay: data.onlinePay !== false,
           couponBox: data.couponBox !== false,
           orderCancel: data.orderCancel !== false,
-          reelScroll: data.reelScroll === true
+          reelScroll: data.reelScroll === true,
+          cartHideScroll: data.cartHideScroll === true,
+          miniBar: data.miniBar === true,
+          photoBehind: data.photoBehind === true,
+          sideSwipe: data.sideSwipe === true,
+          categoryTop: data.categoryTop === true,
+          backTop: data.backTop === true,
+          scrollLine: data.scrollLine === true,
+          floatLike: data.floatLike === true
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
@@ -3501,6 +3563,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rootCls.toggle("fg-nocod", !nextSet.cod);
         rootCls.toggle("fg-nocancel", !nextSet.orderCancel);
         rootCls.toggle("fg-reel-on", nextSet.reelScroll);
+        rootCls.toggle("fg-carthide-on", nextSet.cartHideScroll);
+        rootCls.toggle("fg-minibar-on", nextSet.miniBar);
+        rootCls.toggle("fg-photobehind-on", nextSet.photoBehind);
+        rootCls.toggle("fg-sideswipe-on", nextSet.sideSwipe);
+        rootCls.toggle("fg-cattop-on", nextSet.categoryTop);
+        rootCls.toggle("fg-backtop-on", nextSet.backTop);
+        rootCls.toggle("fg-scrollline-on", nextSet.scrollLine);
+        rootCls.toggle("fg-floatlike-on", nextSet.floatLike);
+        if (typeof window.fgScrollSettingsApply === "function") window.fgScrollSettingsApply();
         if (prevSet.reelScroll !== nextSet.reelScroll && typeof fgReelApply === "function") fgReelApply();
         if (!nextSet.topVideo) {
           var peV = document.getElementById("shopPeVideo");
@@ -6069,8 +6140,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               if (isVideoLink(th.getAttribute("data-src")) && mVideo && mVideo.paused) fgPlayVideo(mVideo);
               return;
             }
-            thumbsRow.querySelectorAll(".m-thumb").forEach(function(x){ x.classList.remove("sel"); });
+            var allThumbs = Array.prototype.slice.call(thumbsRow.querySelectorAll(".m-thumb"));
+            allThumbs.forEach(function(x){ x.classList.remove("sel"); });
             th.classList.add("sel");
+            var dotIdx = allThumbs.indexOf(th);
+            sec.querySelectorAll(".fg-dot").forEach(function(d, di){
+              d.classList.toggle("sel", di === dotIdx);
+            });
             var src = th.getAttribute("data-src");
             mPhoto.classList.add("loading");
             if (isVideoLink(src)) {
@@ -6803,7 +6879,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             thumbs += '<button type="button" class="m-thumb" data-src="' + g + '" aria-label="' + (isVideoLink(g) ? 'Video' : 'Photo') + ' ' + (gi + 2) + '">' + thumbMedia(g) + '</button>';
           });
           thumbs += '</div>';
-          photoHTML = '<div class="m-photocol">' + photoHTML + '</div>';
+          var dotsHTML = '<div class="fg-dots" aria-hidden="true">' +
+            '<span class="fg-dot sel"></span>' +
+            gal.map(function(){ return '<span class="fg-dot"></span>'; }).join("") + '</div>';
+          photoHTML = '<div class="m-photocol">' + photoHTML + dotsHTML + '</div>';
           thumbHTML = '<div class="m-thumbrow">' + thumbs + lcHTML + '</div>';
         } else {
           photoHTML = '<div class="m-photocol">' + photoHTML + '</div>';
@@ -7067,6 +7146,147 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       document.addEventListener("keydown", function(e){
         if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
       });
+
+      /* Nayi 8 scroll setting ka kaam (panel, Shiva
+         2026-12-28): sab OFF shuruaat me, dukaan jaisi hai
+         waisi. ON karne par hi ye hisse dikhte/chalte hain. */
+      var fgMiniBar = document.createElement("div");
+      fgMiniBar.id = "fgMiniBar";
+      fgMiniBar.innerHTML = '<img alt=""><div class="fg-mini-txt"><b></b><span></span></div>' +
+        '<button type="button">Buy Now</button>';
+      document.body.appendChild(fgMiniBar);
+      var fgToTop = document.createElement("button");
+      fgToTop.id = "fgToTop";
+      fgToTop.type = "button";
+      fgToTop.setAttribute("aria-label", "Back to top");
+      fgToTop.textContent = "\u2191";
+      document.body.appendChild(fgToTop);
+      var fgScrollLine = document.createElement("div");
+      fgScrollLine.id = "fgScrollLine";
+      document.body.appendChild(fgScrollLine);
+      var fgFloatLc = document.createElement("div");
+      fgFloatLc.id = "fgFloatLc";
+      fgFloatLc.innerHTML =
+        '<button type="button" data-fg-float="like" aria-label="Like this product">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#e0231a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>' +
+        '<span data-fg-float-count="like">0</span></button>' +
+        '<button type="button" data-fg-float="comment" aria-label="Comment on this product">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#e0231a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10h7M8.5 13.5h4.5"/></svg>' +
+        '<span data-fg-float-count="comment">0</span></button>';
+      document.body.appendChild(fgFloatLc);
+      function fgSet8(){ return window.__fgShop || {}; }
+      function fgProductOpen(){ return backdrop.classList.contains("open"); }
+      function fgCurrentSec(){
+        return modalCard.querySelector(".m-item");
+      }
+      var fgCartPeak = 0;
+      function fgScroll8Update(){
+        var set = fgSet8();
+        var open = fgProductOpen();
+        var y = open ? modalCard.scrollTop : (window.scrollY || 0);
+        var max = open
+          ? modalCard.scrollHeight - modalCard.clientHeight
+          : document.documentElement.scrollHeight - window.innerHeight;
+        /* scroll line */
+        fgScrollLine.style.width = (set.scrollLine && max > 0)
+          ? Math.min(100, Math.max(0, y / max * 100)) + "%" : "0";
+        /* back to top */
+        fgToTop.classList.toggle("show", !!set.backTop && y > 500);
+        fgToTop.style.bottom = open ? "96px" : "24px";
+        /* category patti ke liye upar wali patti ki unchai */
+        var topbar = document.querySelector(".topbar");
+        if (topbar) {
+          document.documentElement.style.setProperty(
+            "--fg-topbar-h", topbar.offsetHeight + "px");
+        }
+        var sec = open ? fgCurrentSec() : null;
+        /* cart button chhupe / wapas aye */
+        var cartBar = sec ? sec.querySelector(".m-cartbar") : null;
+        if (cartBar) {
+          if (!set.cartHideScroll || set.cartBottom === false) {
+            cartBar.classList.remove("fg-cart-gone");
+            fgCartPeak = y;
+          } else {
+            fgCartPeak = Math.max(fgCartPeak, y);
+            if (y > 140 && y > fgCartPeak - 60) cartBar.classList.add("fg-cart-gone");
+            else if (y < fgCartPeak - 60 || y < 60) {
+              cartBar.classList.remove("fg-cart-gone");
+              fgCartPeak = y;
+            }
+          }
+        }
+        /* naam-daam wali chhoti patti */
+        var showMini = false;
+        if (set.miniBar && sec) {
+          var title = sec.querySelector(".m-body h3");
+          if (title && title.getBoundingClientRect().bottom <
+              modalCard.getBoundingClientRect().top + 4) showMini = true;
+          if (showMini) {
+            var thumb = sec.querySelector(".m-thumb.sel img") ||
+              sec.querySelector(".m-photo img");
+            var price = sec.querySelector(".m-price");
+            var imgEl = fgMiniBar.querySelector("img");
+            if (thumb && imgEl.getAttribute("src") !== thumb.getAttribute("src"))
+              imgEl.setAttribute("src", thumb.getAttribute("src"));
+            fgMiniBar.querySelector("b").textContent =
+              title ? title.textContent : "";
+            fgMiniBar.querySelector("span").textContent =
+              price ? price.textContent.trim() : "";
+          }
+        }
+        fgMiniBar.classList.toggle("show", showMini);
+        /* side wala Like-Comment */
+        var showFloat = false;
+        if (set.floatLike && sec && set.likeComment !== false) {
+          var row = sec.querySelector(".m-thumbrow");
+          if (row && row.getBoundingClientRect().bottom <
+              modalCard.getBoundingClientRect().top + 4) showFloat = true;
+          if (showFloat) {
+            var likeC = sec.querySelector(".m-like .lc-count");
+            var comC = sec.querySelector(".m-comment .lc-count");
+            fgFloatLc.querySelector('[data-fg-float-count="like"]').textContent =
+              likeC ? likeC.textContent : "0";
+            fgFloatLc.querySelector('[data-fg-float-count="comment"]').textContent =
+              comC ? comC.textContent : "0";
+          }
+        }
+        fgFloatLc.classList.toggle("show", showFloat);
+      }
+      window.fgScrollSettingsApply = function(){
+        var set = fgSet8();
+        if (!set.cartHideScroll) {
+          modalCard.querySelectorAll(".m-cartbar.fg-cart-gone")
+            .forEach(function(b){ b.classList.remove("fg-cart-gone"); });
+        }
+        fgCartPeak = fgProductOpen() ? modalCard.scrollTop : 0;
+        fgScroll8Update();
+      };
+      fgMiniBar.querySelector("button").addEventListener("click", function(){
+        var sec = fgCurrentSec();
+        var buy = sec ? sec.querySelector(".m-buynow") : null;
+        if (buy) buy.click();
+      });
+      fgFloatLc.addEventListener("click", function(e){
+        var btn = e.target.closest ? e.target.closest("[data-fg-float]") : null;
+        if (!btn) return;
+        var sec = fgCurrentSec();
+        if (!sec) return;
+        var target = btn.getAttribute("data-fg-float") === "like"
+          ? sec.querySelector(".m-like") : sec.querySelector(".m-comment");
+        if (target) target.click();
+        setTimeout(fgScroll8Update, 350);
+      });
+      fgToTop.addEventListener("click", function(){
+        if (fgProductOpen()) modalCard.scrollTo({ top: 0, behavior: "smooth" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      modalCard.addEventListener("scroll", fgScroll8Update, { passive: true });
+      window.addEventListener("scroll", fgScroll8Update, { passive: true });
+      window.addEventListener("resize", fgScroll8Update);
+      setInterval(function(){
+        if (fgFloatLc.classList.contains("show") ||
+            fgMiniBar.classList.contains("show")) fgScroll8Update();
+      }, 1000);
 
       /* ----- scroll-aware chrome: scroll down → the top bar slides
          away for a fully clean page; scroll up → it slides back -----

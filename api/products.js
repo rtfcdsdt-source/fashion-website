@@ -2107,6 +2107,14 @@ module.exports = async (req, res) => {
         couponBox: m.coupon_box !== "0",
         orderCancel: m.order_cancel !== "0",
         reelScroll: m.reel_scroll === "1",
+        cartHideScroll: m.cart_hide_scroll === "1",
+        miniBar: m.mini_bar === "1",
+        photoBehind: m.photo_behind === "1",
+        sideSwipe: m.side_swipe === "1",
+        categoryTop: m.category_top === "1",
+        backTop: m.back_top === "1",
+        scrollLine: m.scroll_line === "1",
+        floatLike: m.float_like === "1",
       });
       return;
     }
@@ -2209,7 +2217,8 @@ module.exports = async (req, res) => {
           soldCount: "sold_count", cod: "cod",
           onlinePay: "online_pay", couponBox: "coupon_box",
           orderCancel: "order_cancel", reelScroll: "reel_scroll",
-          photoBarScroll: "photo_bar_scroll"
+          photoBarScroll: "photo_bar_scroll",
+          cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);

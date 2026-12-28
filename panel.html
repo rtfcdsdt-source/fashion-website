@@ -539,6 +539,38 @@
           <div class="grow"><b>Allow order cancel</b><span id="sh-set-note-orderCancel">Customers can cancel before packing.</span></div>
           <button class="fgSwitch" id="sh-set-orderCancel" data-setting="orderCancel" role="switch" aria-checked="true" aria-label="Allow order cancel"></button>
         </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Hide cart buttons on scroll</b><span id="sh-set-note-cartHideScroll">Cart buttons stay as they are.</span></div>
+          <button class="fgSwitch" id="sh-set-cartHideScroll" data-setting="cartHideScroll" role="switch" aria-checked="false" aria-label="Hide cart buttons on scroll"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show mini name-price bar</b><span id="sh-set-note-miniBar">No mini bar on top.</span></div>
+          <button class="fgSwitch" id="sh-set-miniBar" data-setting="miniBar" role="switch" aria-checked="false" aria-label="Show mini name-price bar"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Photo stays behind page</b><span id="sh-set-note-photoBehind">Photo scrolls with the page.</span></div>
+          <button class="fgSwitch" id="sh-set-photoBehind" data-setting="photoBehind" role="switch" aria-checked="false" aria-label="Photo stays behind page"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Side swipe photos with dots</b><span id="sh-set-note-sideSwipe">No dots below the big photo.</span></div>
+          <button class="fgSwitch" id="sh-set-sideSwipe" data-setting="sideSwipe" role="switch" aria-checked="false" aria-label="Side swipe photos with dots"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Keep category bar on top</b><span id="sh-set-note-categoryTop">Category bar scrolls away.</span></div>
+          <button class="fgSwitch" id="sh-set-categoryTop" data-setting="categoryTop" role="switch" aria-checked="false" aria-label="Keep category bar on top"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show back to top button</b><span id="sh-set-note-backTop">No back to top button.</span></div>
+          <button class="fgSwitch" id="sh-set-backTop" data-setting="backTop" role="switch" aria-checked="false" aria-label="Show back to top button"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show scroll line</b><span id="sh-set-note-scrollLine">No scroll line on top.</span></div>
+          <button class="fgSwitch" id="sh-set-scrollLine" data-setting="scrollLine" role="switch" aria-checked="false" aria-label="Show scroll line"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Floating Like-Comment</b><span id="sh-set-note-floatLike">Like and Comment stay in the photo bar.</span></div>
+          <button class="fgSwitch" id="sh-set-floatLike" data-setting="floatLike" role="switch" aria-checked="false" aria-label="Floating Like-Comment"></button>
+        </div>
         <div class="err" id="sh-19Err" style="display:none"></div>
         <div class="ok" id="sh-19Ok" style="display:none"></div>
       </div>
@@ -2884,7 +2916,15 @@
     ["cod", true, "Cash on Delivery is on.", "Cash on Delivery is off."],
     ["onlinePay", true, "Online payment is on.", "Online payment is off."],
     ["couponBox", true, "Coupon box will show in the cart.", "Coupon box is hidden."],
-    ["orderCancel", true, "Customers can cancel orders.", "Order cancel is off."]
+    ["orderCancel", true, "Customers can cancel orders.", "Order cancel is off."],
+    ["cartHideScroll", false, "Cart buttons will hide on scroll down.", "Cart buttons will stay as they are."],
+    ["miniBar", false, "Mini name-price bar will show.", "Mini name-price bar is off."],
+    ["photoBehind", false, "Photo will stay behind the page.", "Photo will scroll with the page."],
+    ["sideSwipe", false, "Side swipe dots will show.", "Side swipe dots are off."],
+    ["categoryTop", false, "Category bar will stay on top.", "Category bar will scroll away."],
+    ["backTop", false, "Back to top button will show.", "Back to top button is off."],
+    ["scrollLine", false, "Scroll line will show.", "Scroll line is off."],
+    ["floatLike", false, "Floating Like-Comment is on.", "Floating Like-Comment is off."]
   ];
   var fg19State = {};
   FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
@@ -2908,7 +2948,15 @@
     cod: ["Customers can order with Cash on Delivery.", "Cash on Delivery is off."],
     onlinePay: ["Customers can pay online.", "Online payment is off."],
     couponBox: ["Coupon box shows in the cart.", "Coupon box is hidden."],
-    orderCancel: ["Customers can cancel before packing.", "Order cancel is off."]
+    orderCancel: ["Customers can cancel before packing.", "Order cancel is off."],
+    cartHideScroll: ["Cart buttons hide on scroll down, come back on scroll up.", "Cart buttons stay as they are."],
+    miniBar: ["Small name, price and Buy Now bar comes on top.", "No mini bar on top."],
+    photoBehind: ["Big photo stays behind, page slides over it.", "Photo scrolls with the page."],
+    sideSwipe: ["Swipe big photo side to side, dots show below.", "No dots below the big photo."],
+    categoryTop: ["Category bar stays on top while products scroll.", "Category bar scrolls away."],
+    backTop: ["Round button comes after deep scroll.", "No back to top button."],
+    scrollLine: ["Red line on top grows while scrolling.", "No scroll line on top."],
+    floatLike: ["Like and Comment stay on the side while scrolling.", "Like and Comment stay in the photo bar."]
   };
   function render19() {
     FG19.forEach(function (row) {
