@@ -435,6 +435,10 @@
           <div class="grow"><b>Keep photo bar on top</b><span id="sh-barNote">Photo bar scrolls away with the page.</span></div>
           <button class="fgSwitch" id="sh-barBtn" role="switch" aria-checked="false" aria-label="Keep photo bar on top"></button>
         </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Photo bar scrolls with photo</b><span id="sh-barScrollNote">Photo bar stays as it is.</span></div>
+          <button class="fgSwitch" id="sh-barScrollBtn" role="switch" aria-checked="false" aria-label="Photo bar scrolls with photo"></button>
+        </div>
         <span class="lbl">Top line</span>
         <div class="row">
           <input type="text" id="sh-topLine" placeholder="Example: Free delivery" autocomplete="off">
@@ -2839,6 +2843,23 @@
       renderBar();
     }
   });
+  var photoBarScroll = false;
+  function renderBarScroll() {
+    document.getElementById("sh-barScrollBtn").setAttribute("aria-checked", photoBarScroll ? "true" : "false");
+    document.getElementById("sh-barScrollNote").textContent = photoBarScroll
+      ? "Small photos and Like-Comment scroll up with the big photo."
+      : "Photo bar stays as it is.";
+  }
+  document.getElementById("sh-barScrollBtn").addEventListener("click", async function () {
+    var oldScroll = photoBarScroll;
+    photoBarScroll = !photoBarScroll;
+    renderBarScroll();
+    if (!await setSetting({ photoBarScroll: photoBarScroll }, "sh-setErr", "sh-setOk",
+        photoBarScroll ? "Photo bar will scroll with the photo." : "Photo bar will stay as it is.")) {
+      photoBarScroll = oldScroll;
+      renderBarScroll();
+    }
+  });
   /* Panel ki 19 on-off setting (Shiva, 2026-12-28). Shuruaat
      waisi jaisi dukaan abhi chalti hai. COD aur online payment
      dono ek saath band nahi honge — ek band karne par dusra
@@ -3134,6 +3155,8 @@
       renderOpen();
       photoBarTop = settings.photoBarTop === true;
       renderBar();
+      photoBarScroll = settings.photoBarScroll === true;
+      renderBarScroll();
       FG19.forEach(function (row) {
         if (typeof settings[row[0]] === "boolean") fg19State[row[0]] = settings[row[0]];
       });

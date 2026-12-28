@@ -2086,6 +2086,7 @@ module.exports = async (req, res) => {
         sizeChart: m.size_chart_url || "",
         sizeChartText: m.size_chart_text || "",
         photoBarTop: m.photo_bar_top === "1",
+        photoBarScroll: m.photo_bar_scroll === "1",
         cartBottom: m.cart_bottom !== "0",
         topBarTop: m.top_bar_top === "1",
         mixProducts: m.mix_products !== "0",
@@ -2207,7 +2208,8 @@ module.exports = async (req, res) => {
           viewAll: "view_all", hideOut: "hide_out",
           soldCount: "sold_count", cod: "cod",
           onlinePay: "online_pay", couponBox: "coupon_box",
-          orderCancel: "order_cancel", reelScroll: "reel_scroll"
+          orderCancel: "order_cancel", reelScroll: "reel_scroll",
+          photoBarScroll: "photo_bar_scroll"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);

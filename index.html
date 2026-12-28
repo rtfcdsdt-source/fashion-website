@@ -1023,6 +1023,11 @@
          scroll me upar chipkegi (Shiva, 2026-12-28); OFF par
          scroll ke saath chali jayegi. Shuruaat OFF se hai. */
       html.fg-bar-on .m-thumbrow{position:sticky;top:0;z-index:5}
+      /* Panel setting "Photo bar scrolls with photo" ON ho to
+         teen chhoti photo aur Like-Comment badi photo ke
+         saath-saath scroll me upar chale jayen, chipke nahi
+         (Shiva, 2026-12-28). OFF par jaisa abhi hai waisa. */
+      html.fg-bar-scroll .m-thumbrow{position:static}
       /* Panel ki 19 on-off setting (Shiva, 2026-12-28): har
          setting ka asar yahi class se hota hai. Shuruaat waisi
          jaisi dukaan pehle chalti thi. */
@@ -3478,6 +3483,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         window.__fgShop = nextSet;
         var rootCls = document.documentElement.classList;
         rootCls.toggle("fg-bar-on", data.photoBarTop === true);
+        rootCls.toggle("fg-bar-scroll", data.photoBarScroll === true);
         rootCls.toggle("fg-topbar-on", nextSet.topBarTop);
         rootCls.toggle("fg-nocartstick", !nextSet.cartBottom);
         rootCls.toggle("fg-cardinfo-on", nextSet.cardNamePrice);
