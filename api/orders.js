@@ -225,14 +225,22 @@ async function addOrderPhotos(connString, rows) {
 // Panel shop control (2026-12-27): dukaan band, delivery charge,
 // coupon chhoot — sab panel se, server par jaanch kar.
 async function shopSettings(connString) {
-  const out = { open: true, delivery: 0 };
+  const out = { open: true, delivery: 0, cod: true, onlinePay: true,
+    couponBox: true, orderCancel: true, writeReviews: true };
   try {
     const rows = await neonQuery(connString,
-      "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge')", []);
+      "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge','cod','online_pay','coupon_box','order_cancel','write_reviews')", []);
     rows.forEach(function (r) {
       if (r.skey === "shop_open") out.open = r.sval !== "0";
       if (r.skey === "delivery_charge") out.delivery = parseInt(r.sval, 10) || 0;
+      if (r.skey === "cod") out.cod = r.sval !== "0";
+      if (r.skey === "online_pay") out.onlinePay = r.sval !== "0";
+      if (r.skey === "coupon_box") out.couponBox = r.sval !== "0";
+      if (r.skey === "order_cancel") out.orderCancel = r.sval !== "0";
+      if (r.skey === "write_reviews") out.writeReviews = r.sval !== "0";
     });
+    // Dono payment ek saath band kabhi nahi.
+    if (!out.cod && !out.onlinePay) out.onlinePay = true;
   } catch (e) { /* table na ho to dukaan chalu, delivery muft */ }
   return out;
 }
@@ -493,6 +501,11 @@ module.exports = async (req, res) => {
       return;
     }
     if (req.method === "POST" && action === "review") {
+      const revCfg = await shopSettings(connString);
+      if (!revCfg.writeReviews) {
+        send(res, 403, { ok: false, error: "reviews_off", message: "Reviews are closed right now." });
+        return;
+      }
       const body = await readBody(req);
       const pid = typeof body.productId === "string" ? body.productId.trim().slice(0, 80) : "";
       const rName = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : "";
@@ -603,6 +616,11 @@ module.exports = async (req, res) => {
     // order cancel ki koshish server par hi ruk jati hai. Jawab me
     // sirf status jata hai, naam/mobile/address kabhi nahi.
     if (req.method === "POST" && action === "cancel") {
+      const cancelCfg = await shopSettings(connString);
+      if (!cancelCfg.orderCancel) {
+        send(res, 403, { ok: false, error: "cancel_off", message: "Order cancel is not available right now." });
+        return;
+      }
       const body = await readBody(req);
       const oid = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
       if (!oid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
@@ -710,7 +728,9 @@ module.exports = async (req, res) => {
         soldItems.push({ id: body.productId.trim(), name: sp.name, qty: 1 });
       }
       // Coupon chhoot + delivery charge (panel se set).
-      const coup = await couponDiscount(connString, body.coupon, price);
+      const coup = shopCfg.couponBox
+        ? await couponDiscount(connString, body.coupon, price)
+        : { discount: 0 };
       if (coup.error) { send(res, 400, { ok: false, error: coup.error, message: coup.message }); return; }
       price = price - coup.discount + shopCfg.delivery;
       if (coup.code) product = (product + " [Coupon " + coup.code + " -₹" + coup.discount + "]").slice(0, 1000);
@@ -747,6 +767,14 @@ module.exports = async (req, res) => {
       const rpPaymentId = typeof body.razorpay_payment_id === "string" ? body.razorpay_payment_id.trim() : "";
       const rpSignature = typeof body.razorpay_signature === "string" ? body.razorpay_signature.trim() : "";
       let payment = "";
+      if ((rpOrderId || rpPaymentId || rpSignature) && !shopCfg.onlinePay) {
+        send(res, 403, { ok: false, error: "online_off", message: "Online payment is not available right now. Please use Cash on Delivery." });
+        return;
+      }
+      if (label === "COD" && !shopCfg.cod) {
+        send(res, 403, { ok: false, error: "cod_off", message: "Cash on Delivery is not available right now. Please pay online." });
+        return;
+      }
       if (rpOrderId || rpPaymentId || rpSignature) {
         // Client claims a Razorpay payment: proof must verify, else no row.
         if (!verifyRazorpayPayment(rpOrderId, rpPaymentId, rpSignature)) {

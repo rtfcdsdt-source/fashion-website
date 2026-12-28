@@ -770,6 +770,42 @@ async function handleSeo(req, res, action, connString) {
   return false;
 }
 
+
+// Kaun sa product kitna bika: naye order items_json se,
+// purane order product naam wali line se gin kar.
+async function salesCounts(connString) {
+  await neonQuery(connString,
+    "ALTER TABLE orders ADD COLUMN IF NOT EXISTS items_json TEXT NOT NULL DEFAULT ''", []).catch(function () {});
+  let rows = [];
+  try {
+    rows = await neonQuery(connString,
+      "SELECT product, items_json FROM orders WHERE status <> 'cancelled'", []);
+  } catch (e) { rows = []; }
+  const byId = {}, byName = {};
+  rows.forEach(function (r) {
+    let done = false;
+    try {
+      const items = JSON.parse(r.items_json || "[]");
+      if (Array.isArray(items) && items.length) {
+        items.forEach(function (it) {
+          const q = parseInt(it.qty, 10) || 1;
+          if (it.id) byId[it.id] = (byId[it.id] || 0) + q;
+          if (it.name) byName[it.name] = (byName[it.name] || 0) + q;
+        });
+        done = true;
+      }
+    } catch (e) {}
+    if (!done && r.product) {
+      String(r.product).split(";").forEach(function (part) {
+        const mm = part.trim().match(/^(.*?) x(\d+)(?: \(.*\))?$/);
+        if (mm) byName[mm[1].trim()] = (byName[mm[1].trim()] || 0) + parseInt(mm[2], 10);
+        else if (part.trim()) byName[part.trim()] = (byName[part.trim()] || 0) + 1;
+      });
+    }
+  });
+  return { byId: byId, byName: byName };
+}
+
 module.exports = async (req, res) => {
   const connString = getConnString();
   if (!connString) {
@@ -2040,6 +2076,25 @@ module.exports = async (req, res) => {
         sizeChart: m.size_chart_url || "",
         sizeChartText: m.size_chart_text || "",
         photoBarTop: m.photo_bar_top === "1",
+        cartBottom: m.cart_bottom !== "0",
+        topBarTop: m.top_bar_top === "1",
+        mixProducts: m.mix_products !== "0",
+        cardNamePrice: m.card_name_price === "1",
+        likeComment: m.like_comment !== "0",
+        showReviews: m.show_reviews !== "0",
+        writeReviews: m.write_reviews !== "0",
+        wishlist: m.wishlist !== "0",
+        share: m.share_button !== "0",
+        categoryBar: m.category_bar !== "0",
+        search: m.show_search !== "0",
+        topVideo: m.top_video !== "0",
+        viewAll: m.view_all !== "0",
+        hideOut: m.hide_out === "1",
+        soldCount: m.sold_count === "1",
+        cod: m.cod !== "0",
+        onlinePay: m.online_pay !== "0",
+        couponBox: m.coupon_box !== "0",
+        orderCancel: m.order_cancel !== "0",
       });
       return;
     }
@@ -2048,6 +2103,12 @@ module.exports = async (req, res) => {
       const body = await readBody(req);
       const code = typeof body.code === "string" ? body.code.trim().toUpperCase().slice(0, 30) : "";
       const total = parseInt(body.total, 10) || 0;
+      const setRows = await neonQuery(connString,
+        "SELECT sval FROM shop_settings WHERE skey = 'coupon_box'", []).catch(function () { return []; });
+      if (setRows.length && setRows[0].sval === "0") {
+        send(res, 403, { ok: false, error: "coupon_off", message: "Coupon is not available right now." });
+        return;
+      }
       if (!code) { send(res, 400, { ok: false, error: "bad_coupon", message: "Write the coupon code first." }); return; }
       const rows = await neonQuery(connString,
         "SELECT code, kind, value FROM shop_coupons WHERE code = $1 AND active = TRUE", [code]);
@@ -2062,6 +2123,14 @@ module.exports = async (req, res) => {
       if (discount > total) discount = total;
       if (discount < 0) discount = 0;
       send(res, 200, { ok: true, code: c.code, kind: c.kind, value: c.value, discount: discount });
+      return;
+    }
+    if (req.method === "GET" && action === "sales") {
+      // Biki hui ginti customer ko (panel setting on ho tab
+      // dukaan mangti hai). Sirf product aur ginti, customer
+      // ki koi jaankari nahi.
+      const counts = await salesCounts(connString);
+      send(res, 200, { ok: true, byId: counts.byId, byName: counts.byName });
       return;
     }
     if (req.method === "GET" && action === "menu") {
@@ -2116,6 +2185,37 @@ module.exports = async (req, res) => {
         }
         if (typeof body.sizeChartText === "string") sets.push(["size_chart_text", body.sizeChartText.trim().slice(0, 2000)]);
         if (typeof body.photoBarTop === "boolean") sets.push(["photo_bar_top", body.photoBarTop ? "1" : "0"]);
+        // Panel ki 19 on-off setting (Shiva, 2026-12-28).
+        const boolKeys = {
+          cartBottom: "cart_bottom", topBarTop: "top_bar_top",
+          mixProducts: "mix_products", cardNamePrice: "card_name_price",
+          likeComment: "like_comment", showReviews: "show_reviews",
+          writeReviews: "write_reviews", wishlist: "wishlist",
+          share: "share_button", categoryBar: "category_bar",
+          search: "show_search", topVideo: "top_video",
+          viewAll: "view_all", hideOut: "hide_out",
+          soldCount: "sold_count", cod: "cod",
+          onlinePay: "online_pay", couponBox: "coupon_box",
+          orderCancel: "order_cancel"
+        };
+        Object.keys(boolKeys).forEach(function (k) {
+          if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);
+        });
+        // COD aur online payment dono ek saath band nahi honge:
+        // ek band ho aur dusra pehle se band ho to dusra khud
+        // chalu ho jayega, customer order kar sakega.
+        if (body.cod === false || body.onlinePay === false) {
+          const cur = {};
+          const curRows = await neonQuery(connString,
+            "SELECT skey, sval FROM shop_settings WHERE skey IN ('cod','online_pay')", []);
+          curRows.forEach(function (r) { cur[r.skey] = r.sval; });
+          const nextCod = typeof body.cod === "boolean" ? body.cod : cur.cod !== "0";
+          const nextOnline = typeof body.onlinePay === "boolean" ? body.onlinePay : cur.online_pay !== "0";
+          if (!nextCod && !nextOnline) {
+            if (body.cod === false) sets.push(["online_pay", "1"]);
+            else sets.push(["cod", "1"]);
+          }
+        }
         for (const kv of sets) {
           await neonQuery(connString,
             "INSERT INTO shop_settings (skey, sval) VALUES ($1,$2) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval", kv);
@@ -2185,38 +2285,8 @@ module.exports = async (req, res) => {
         return;
       }
       if (action === "sales-list") {
-        // Kaun sa product kitna bika: naye order items_json se,
-        // purane order product naam wali line se gin kar.
-        await neonQuery(connString,
-          "ALTER TABLE orders ADD COLUMN IF NOT EXISTS items_json TEXT NOT NULL DEFAULT ''", []).catch(function () {});
-        let rows = [];
-        try {
-          rows = await neonQuery(connString,
-            "SELECT product, items_json FROM orders WHERE status <> 'cancelled'", []);
-        } catch (e) { rows = []; }
-        const byId = {}, byName = {};
-        rows.forEach(function (r) {
-          let done = false;
-          try {
-            const items = JSON.parse(r.items_json || "[]");
-            if (Array.isArray(items) && items.length) {
-              items.forEach(function (it) {
-                const q = parseInt(it.qty, 10) || 1;
-                if (it.id) byId[it.id] = (byId[it.id] || 0) + q;
-                if (it.name) byName[it.name] = (byName[it.name] || 0) + q;
-              });
-              done = true;
-            }
-          } catch (e) {}
-          if (!done && r.product) {
-            String(r.product).split(";").forEach(function (part) {
-              const m = part.trim().match(/^(.*?) x(\d+)(?: \(.*\))?$/);
-              if (m) byName[m[1].trim()] = (byName[m[1].trim()] || 0) + parseInt(m[2], 10);
-              else if (part.trim()) byName[part.trim()] = (byName[part.trim()] || 0) + 1;
-            });
-          }
-        });
-        send(res, 200, { ok: true, byId: byId, byName: byName });
+        const counts = await salesCounts(connString);
+        send(res, 200, { ok: true, byId: counts.byId, byName: counts.byName });
         return;
       }
       if (action === "shop-delete-all") {

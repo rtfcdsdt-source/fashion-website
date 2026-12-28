@@ -1023,6 +1023,50 @@
          scroll me upar chipkegi (Shiva, 2026-12-28); OFF par
          scroll ke saath chali jayegi. Shuruaat OFF se hai. */
       html.fg-bar-on .m-thumbrow{position:sticky;top:0;z-index:5}
+      /* Panel ki 19 on-off setting (Shiva, 2026-12-28): har
+         setting ka asar yahi class se hota hai. Shuruaat waisi
+         jaisi dukaan pehle chalti thi. */
+      html.fg-topbar-on body.ui-hidden .topbar{transform:none;opacity:1;visibility:visible;pointer-events:auto}
+      html.fg-nocartstick .modal .m-cartbar{position:static;visibility:visible;grid-row:3}
+      html.fg-nocartstick .modal .m-cartbar.fg-current{position:static;visibility:visible;width:auto}
+      html.fg-nocartstick .modal .m-morefeed{grid-row:4}
+      html.fg-nocartstick .m-item{padding-bottom:0}
+      @media (max-width:760px){
+        html.fg-nocartstick .m-item{display:flex;flex-direction:column}
+        html.fg-nocartstick .m-photocol{order:1}
+        html.fg-nocartstick .m-thumbrow{order:2}
+        html.fg-nocartstick .modal .m-body{order:3}
+        html.fg-nocartstick .modal .m-cartbar{order:4}
+        html.fg-nocartstick .modal .m-morefeed{order:5}
+      }
+      html.fg-nolike .m-lc{display:none}
+      html.fg-nolike .m-thumbrow-solo{display:none}
+      html.fg-noreviews .modal .m-rating,html.fg-noreviews .modal .m-rnone,
+      html.fg-noreviews .modal .m-rform,html.fg-noreviews .modal .m-rlist{display:none!important}
+      html.fg-nowrite .modal .m-rform{display:none!important}
+      html.fg-nowish .modal .m-wish{display:none}
+      html.fg-noshare .modal .m-share{display:none}
+      html.fg-nowish.fg-noshare .modal .m-actrow{display:none}
+      html.fg-nocat .filterbar{display:none}
+      html.fg-nosearch .search{display:none}
+      html.fg-notopvideo .shop-pewrap{display:none}
+      html.fg-noviewall .modal .m-morefeed{display:none}
+      html.fg-nocoupon #fgCouponRow{display:none!important}
+      html.fg-nocod #fgCartCod{display:none}
+      html.fg-nocancel .fg-cancel-btn{display:none}
+      .fg-cardinfo{display:none}
+      html.fg-cardinfo-on .fg-cardinfo{display:block;position:absolute;left:0;right:0;bottom:0;z-index:1;
+        padding:30px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;pointer-events:none}
+      .fg-cardinfo b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .fg-cardinfo span{font-weight:800;font-size:14.5px}
+      html.fg-cardinfo-on .scard-shop,html.fg-cardinfo-on .pcard-shop{bottom:56px}
+      .fg-soldbadge{display:none}
+      html.fg-sold-on .fg-soldbadge{display:block;position:absolute;top:10px;right:10px;z-index:3;
+        background:rgba(17,17,17,.88);color:#fff;font-weight:800;font-size:12px;padding:6px 11px;border-radius:999px}
+      html.fg-sold-on .fg-soldbadge:empty{display:none}
+      .modal .m-sold{display:none;color:#15803d;font-weight:800;font-size:14px;margin:2px 0 8px}
+      html.fg-sold-on .modal .m-sold{display:block}
+      html.fg-sold-on .modal .m-sold:empty{display:none}
       .m-thumbrow .m-thumbs{flex:1;min-width:0}
       .m-thumbrow-solo{justify-content:flex-end;min-height:56px}
       /* Like/Comment apni jagah se nahi hilenge (Shiva,
@@ -3157,7 +3201,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       ];
       /* Panel wali setting (band/chalu, delivery, size chart):
          pehle purani haal, server se aane par badal jati hai. */
-      window.__fgShop = { open:true, delivery:0, sizeChart:"", sizeChartText:"" };
+      /* Panel ki 19 setting ki shuruaat waisi jaisi dukaan
+         abhi chalti hai (Shiva, 2026-12-28) */
+      window.__fgShop = { open:true, delivery:0, sizeChart:"", sizeChartText:"",
+        cartBottom:true, topBarTop:false, mixProducts:true, cardNamePrice:false,
+        likeComment:true, showReviews:true, writeReviews:true, wishlist:true,
+        share:true, categoryBar:true, search:true, topVideo:true, viewAll:true,
+        hideOut:false, soldCount:false, cod:true, onlinePay:true,
+        couponBox:true, orderCancel:true };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3345,13 +3396,76 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var fgSearchTimer = null;
       function applyShopSettings(data){
         if (!data || !data.ok) return;
-        window.__fgShop = {
+        var prevSet = window.__fgShop || {};
+        var nextSet = {
           open: data.shopOpen !== false,
           delivery: Number(data.delivery) || 0,
           sizeChart: data.sizeChart || "",
-          sizeChartText: data.sizeChartText || ""
+          sizeChartText: data.sizeChartText || "",
+          cartBottom: data.cartBottom !== false,
+          topBarTop: data.topBarTop === true,
+          mixProducts: data.mixProducts !== false,
+          cardNamePrice: data.cardNamePrice === true,
+          likeComment: data.likeComment !== false,
+          showReviews: data.showReviews !== false,
+          writeReviews: data.writeReviews !== false,
+          wishlist: data.wishlist !== false,
+          share: data.share !== false,
+          categoryBar: data.categoryBar !== false,
+          search: data.search !== false,
+          topVideo: data.topVideo !== false,
+          viewAll: data.viewAll !== false,
+          hideOut: data.hideOut === true,
+          soldCount: data.soldCount === true,
+          cod: data.cod !== false,
+          onlinePay: data.onlinePay !== false,
+          couponBox: data.couponBox !== false,
+          orderCancel: data.orderCancel !== false
         };
-        document.documentElement.classList.toggle("fg-bar-on", data.photoBarTop === true);
+        // Dono payment ek saath band kabhi nahi.
+        if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
+        window.__fgShop = nextSet;
+        var rootCls = document.documentElement.classList;
+        rootCls.toggle("fg-bar-on", data.photoBarTop === true);
+        rootCls.toggle("fg-topbar-on", nextSet.topBarTop);
+        rootCls.toggle("fg-nocartstick", !nextSet.cartBottom);
+        rootCls.toggle("fg-cardinfo-on", nextSet.cardNamePrice);
+        rootCls.toggle("fg-nolike", !nextSet.likeComment);
+        rootCls.toggle("fg-noreviews", !nextSet.showReviews);
+        rootCls.toggle("fg-nowrite", !nextSet.writeReviews);
+        rootCls.toggle("fg-nowish", !nextSet.wishlist);
+        rootCls.toggle("fg-noshare", !nextSet.share);
+        rootCls.toggle("fg-nocat", !nextSet.categoryBar);
+        rootCls.toggle("fg-nosearch", !nextSet.search);
+        rootCls.toggle("fg-notopvideo", !nextSet.topVideo);
+        rootCls.toggle("fg-noviewall", !nextSet.viewAll);
+        rootCls.toggle("fg-sold-on", nextSet.soldCount);
+        rootCls.toggle("fg-nocoupon", !nextSet.couponBox);
+        rootCls.toggle("fg-nocod", !nextSet.cod);
+        rootCls.toggle("fg-nocancel", !nextSet.orderCancel);
+        if (!nextSet.topVideo) {
+          var peV = document.getElementById("shopPeVideo");
+          if (peV && !peV.paused) peV.pause();
+        } else if (prevSet.topVideo === false && typeof updateShopPePlayback === "function") {
+          updateShopPePlayback();
+        }
+        var setNeedRender = false;
+        if (!nextSet.categoryBar && state.board !== "all") {
+          state.board = "all";
+          document.querySelectorAll("[data-chip]").forEach(function(el){
+            el.classList.toggle("active", el.dataset.chip === "all");
+          });
+          setNeedRender = true;
+        }
+        if (prevSet.mixProducts !== undefined && prevSet.mixProducts !== nextSet.mixProducts) {
+          if (typeof fgApplyMixSetting === "function") fgApplyMixSetting();
+          setNeedRender = true;
+        }
+        if (prevSet.hideOut !== undefined && prevSet.hideOut !== nextSet.hideOut) setNeedRender = true;
+        if (nextSet.soldCount && typeof fgLoadSales === "function") fgLoadSales();
+        if (setNeedRender && typeof fgRenderKeepPlace === "function") {
+          try { fgRenderKeepPlace(); } catch(e){}
+        }
         var tl = document.getElementById("fgTopLine");
         if (tl) {
           tl.textContent = data.topLine || "";
@@ -3501,6 +3615,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
       function render(){
         var list = visibleItems().filter(function(it){
+          if (window.__fgShop && window.__fgShop.hideOut && it.out) return false;
           if (state.board !== "all" && it.cat !== state.board) return false;
           if (state.query){
             var q = state.query.toLowerCase();
@@ -3543,6 +3658,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<img src="' + it.img + '" alt="' + it.alt + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
             (it.out ? '<span class="fg-outbadge">Out of stock</span>' : '') +
+            fgCardExtra(it.title, it.price, it.id) +
             '<button class="scard-shop" data-open="' + it.id + '" aria-label="Shop — view ' + it.title + '">Shop</button>' +
           '</article>';
         }).join("");
@@ -3561,6 +3677,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         });
 
         syncProducts();
+        if (typeof fgFillSales === "function") fgFillSales();
       }
 
       /* ----- the 215 Meesho hoodies, below the featured photos -----
@@ -3591,7 +3708,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return cat === board;
       }
       function prodList(){
-        return SHOP_PRODUCTS.filter(function(p){ return prodMatch(p, state.board); });
+        return SHOP_PRODUCTS.filter(function(p){
+          if (window.__fgShop && window.__fgShop.hideOut && p[9]) return false;
+          return prodMatch(p, state.board);
+        });
+      }
+      function fgVisibleCatalogue(){
+        return SHOP_PRODUCTS.filter(function(p){
+          return !(window.__fgShop && window.__fgShop.hideOut && p[9]);
+        });
       }
       /* a catalogue row's viewer id: the Meesho hoodies open as
          "h-<code>"; the owner's own added products keep the
@@ -3600,7 +3725,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         return (typeof p[0] === "string" && p[0].indexOf("u-") === 0) ? p[0] : "h-" + p[0];
       }
       function prodIdsFor(board){
-        return SHOP_PRODUCTS.filter(function(p){ return prodMatch(p, board); })
+        return SHOP_PRODUCTS.filter(function(p){
+          if (window.__fgShop && window.__fgShop.hideOut && p[9]) return false;
+          return prodMatch(p, board);
+        })
           .map(function(p){ return prodIdOf(p); });
       }
       /* one catalogue card, in the featured photos' design:
@@ -3651,6 +3779,36 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function mediaThumb(u, custom){
         return isVideoLink(u) ? (custom || videoPoster(u)) : u;
       }
+      /* Chhote card par naam-daam aur biki ginti (panel
+         setting, Shiva 2026-12-28): dabba hamesha banta hai,
+         dikhna setting wali class se hota hai. */
+      function fgCardExtra(name, price, id){
+        return '<span class="fg-soldbadge" data-sold-id="' + escHTML(id) + '" data-sold-name="' + escHTML(name) + '"></span>' +
+          '<span class="fg-cardinfo"><b>' + escHTML(name) + '</b><span>₹' +
+          Number(price || 0).toLocaleString("en-IN") + '</span></span>';
+      }
+      var fgSalesData = null, fgSalesBusy = false;
+      function fgFillSales(){
+        if (!fgSalesData) return;
+        document.querySelectorAll("[data-sold-id]").forEach(function(el){
+          var id = el.getAttribute("data-sold-id");
+          var nm = el.getAttribute("data-sold-name");
+          var n = (fgSalesData.byId && fgSalesData.byId[id]) ||
+            (fgSalesData.byName && fgSalesData.byName[nm]) || 0;
+          el.textContent = n > 0 ? n + " sold" : "";
+        });
+      }
+      function fgLoadSales(){
+        if (fgSalesData) { fgFillSales(); return; }
+        if (fgSalesBusy) return;
+        fgSalesBusy = true;
+        fetch("/api/products?action=sales", { cache:"no-store" }).then(function(r){
+          return r.ok ? r.json() : null;
+        }).then(function(d){
+          fgSalesBusy = false;
+          if (d && d.ok) { fgSalesData = d; fgFillSales(); }
+        }).catch(function(){ fgSalesBusy = false; });
+      }
       function prodCardHTML(p){
         var name = escHTML(p[1]);
         var isVideo = isVideoLink(p[3]);
@@ -3660,6 +3818,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             (isVideo ? '<span class="pcard-play" aria-hidden="true">▶</span>' : '') +
           '</button>' +
           (p[9] ? '<span class="fg-outbadge">Out of stock</span>' : '') +
+          fgCardExtra(p[1], p[2], prodIdOf(p)) +
           '<button class="pcard-shop" data-open="' + prodIdOf(p) + '" aria-label="Shop — view ' + name + '">Shop</button>' +
         '</article>';
       }
@@ -3681,6 +3840,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           prodShown += next.length;
         }
         prodMoreWrap.hidden = prodShown >= list.length;
+        if (typeof fgFillSales === "function") fgFillSales();
       }
       document.getElementById("prodMoreBtn").addEventListener("click", function(){ appendProducts(); });
       /* one delegated tap handler for every product photo, in
@@ -3720,6 +3880,50 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
         }
         return arr;
+      }
+      /* Mix band ho to panel wala kram (Shiva, 2026-12-28):
+         panel me upar-neeche karke jo kram banaya, dukaan me
+         wahi dikhe. Kram tay na ho to purana kram. */
+      var fgFeaturedOrig = [];
+      function fgPanelSort(arr, sortOf){
+        var any = arr.some(function(x){ return (Number(sortOf(x)) || 0) > 0; });
+        if (!any) return arr;
+        return arr.map(function(x, i){ return [x, i]; }).sort(function(a, b){
+          var ka = Number(sortOf(a[0])) || 99999;
+          var kb = Number(sortOf(b[0])) || 99999;
+          return ka !== kb ? ka - kb : a[1] - b[1];
+        }).map(function(pair){ return pair[0]; });
+      }
+      function fgOrderCatalogue(){
+        if (window.__fgShop && window.__fgShop.mixProducts === false) {
+          var combined = fgUserRows.concat(fgShopRows);
+          SHOP_PRODUCTS = fgPanelSort(
+            combined.length === SHOP_PRODUCTS.length ? combined : SHOP_PRODUCTS.slice(),
+            function(r){ return r[10]; });
+        } else {
+          fgShuffle(SHOP_PRODUCTS);
+        }
+      }
+      function fgOrderFeatured(items){
+        fgFeaturedOrig = items.slice();
+        if (window.__fgShop && window.__fgShop.mixProducts === false) {
+          return fgPanelSort(items.slice(), function(it){ return it.sort; });
+        }
+        return fgShuffle(items.slice());
+      }
+      function fgApplyMixSetting(){
+        if (window.__fgShop && window.__fgShop.mixProducts === false) {
+          var combined = fgUserRows.concat(fgShopRows);
+          SHOP_PRODUCTS = fgPanelSort(
+            combined.length === SHOP_PRODUCTS.length ? combined : SHOP_PRODUCTS.slice(),
+            function(r){ return r[10]; });
+          ITEMS = fgPanelSort(
+            (fgFeaturedOrig.length === ITEMS.length ? fgFeaturedOrig : ITEMS).slice(),
+            function(it){ return it.sort; });
+        } else {
+          fgShuffle(SHOP_PRODUCTS);
+          fgShuffle(ITEMS);
+        }
       }
       function fgKeepOrder(newRows, oldRows, idOf){
         var pos = {};
@@ -3776,8 +3980,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             /* newest first at the head of the catalogue, ahead of
                the shuffled hoodies */
             for (var ri = rows.length - 1; ri >= 0; ri--) SHOP_PRODUCTS.unshift(rows[ri]);
-            /* har khulne par mix (Shiva) */
-            fgShuffle(SHOP_PRODUCTS);
+            /* har khulne par mix, ya panel kram (setting) */
+            fgOrderCatalogue();
             /* rebuild the shop grid + viewer order with the new
                rows in place: reset the chunked product grid, then
                render() re-deals the featured photos and syncs the
@@ -3812,8 +4016,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             var rows = data.products.slice();
             fgShopRows = rows;
             SHOP_PRODUCTS = SHOP_PRODUCTS.concat(rows);
-            /* har khulne par mix (Shiva) */
-            fgShuffle(SHOP_PRODUCTS);
+            /* har khulne par mix, ya panel kram (setting) */
+            fgOrderCatalogue();
             shopCatalogueLoaded = true;
             prodShown = 0;
             prodGrid.innerHTML = "";
@@ -3841,8 +4045,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }).then(function(data){
             if (data) fgSig.featured = JSON.stringify(data);
             if (!data || !data.ok || !Array.isArray(data.items) || !data.items.length) return;
-            /* har khulne par mix (Shiva) */
-            ITEMS = fgShuffle(data.items.slice());
+            /* har khulne par mix, ya panel kram (setting) */
+            ITEMS = fgOrderFeatured(data.items);
             GALLERY = data.gallery || {};
             featuredLoaded = true;
             prodShown = 0;
@@ -3938,6 +4142,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             needRender = true;
           }
           if (data.shop && data.shop.ok && Array.isArray(data.shop.products)) {
+            if (window.__fgShop && window.__fgShop.mixProducts === false) {
+              fgShopRows = data.shop.products.slice();
+              needRender = true;
+            } else {
             var oldOrder = {};
             fgShopRows.forEach(function(r, i){ oldOrder[r[0]] = i; });
             fgShopRows = data.shop.products.slice().sort(function(a, b){
@@ -3948,15 +4156,26 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               return ai - bi;
             });
             needRender = true;
+            }
           }
           if (data.featured && data.featured.ok && Array.isArray(data.featured.items)) {
-            ITEMS = fgKeepOrder(data.featured.items, ITEMS, function(it){ return it.id; });
+            if (window.__fgShop && window.__fgShop.mixProducts === false) {
+              ITEMS = fgOrderFeatured(data.featured.items);
+            } else {
+              fgFeaturedOrig = data.featured.items.slice();
+              ITEMS = fgKeepOrder(data.featured.items, ITEMS, function(it){ return it.id; });
+            }
             GALLERY = data.featured.gallery || {};
             needRender = true;
           }
           if (data.user || data.shop) {
-            SHOP_PRODUCTS = fgKeepOrder(fgUserRows.concat(fgShopRows), SHOP_PRODUCTS,
-              function(r){ return r[0]; });
+            if (window.__fgShop && window.__fgShop.mixProducts === false) {
+              SHOP_PRODUCTS = fgPanelSort(fgUserRows.concat(fgShopRows),
+                function(r){ return r[10]; });
+            } else {
+              SHOP_PRODUCTS = fgKeepOrder(fgUserRows.concat(fgShopRows), SHOP_PRODUCTS,
+                function(r){ return r[0]; });
+            }
           }
           if (needRender) fgRenderKeepPlace();
         }).catch(function(){ fgFreshBusy = false; });
@@ -4328,6 +4547,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var fgCoupon = { code:"", kind:"", value:0 };
       function fgCouponDiscount(){
         var t = fgCartTotal();
+        if (window.__fgShop && window.__fgShop.couponBox === false) return 0;
         if (!fgCoupon.code || !t) return 0;
         var d = fgCoupon.kind === "percent"
           ? Math.floor(t * Math.min(100, fgCoupon.value) / 100)
@@ -4390,7 +4610,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function fgCancelHTML(o){
         var st = o.trackStatus || "new";
-        if (st === "new") return '<button type="button" class="fg-cancel-btn" data-cancel-oid="' + escHTML(o.oid || "") + '">Cancel order</button>';
+        if (st === "new") {
+          if (window.__fgShop && window.__fgShop.orderCancel === false) return "";
+          return '<button type="button" class="fg-cancel-btn" data-cancel-oid="' + escHTML(o.oid || "") + '">Cancel order</button>';
+        }
         if (st === "packed") return '<div class="fg-cancel-note">Order packed — cannot be cancelled now</div>';
         if (st === "shipped") return '<div class="fg-cancel-note">Order shipped — cannot be cancelled now</div>';
         return "";
@@ -4869,7 +5092,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           lines.innerHTML = lh;
         }
         var couponRow = document.getElementById("fgCouponRow");
-        if (couponRow) couponRow.style.display = fgCart.length ? "" : "none";
+        if (couponRow) couponRow.style.display =
+          (fgCart.length && !(window.__fgShop && window.__fgShop.couponBox === false)) ? "" : "none";
         var tot = document.getElementById("fgCartTotal");
         if (tot) tot.textContent = "₹" + fgCartPayable().toLocaleString("en-IN");
         var payRow = document.getElementById("fgCartPayRow");
@@ -4889,11 +5113,23 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          aur order ho jane par chunav pehle jaisa (Razorpay) karo;
          customer khud COD dabaye tabhi kaala ho. */
       function fgCartPayReset(){
-        fgCartPay = "advance";
+        var codOff = !!(window.__fgShop && window.__fgShop.cod === false);
+        var onlineOff = !!(window.__fgShop && window.__fgShop.onlinePay === false);
+        if (codOff && onlineOff) onlineOff = false;
+        fgCartPay = onlineOff ? "cod" : "advance";
         var cod = document.getElementById("fgCartCod");
-        if (cod){ cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false"); cod.disabled = false; }
+        if (cod){
+          cod.classList.toggle("sel", onlineOff);
+          cod.setAttribute("aria-pressed", onlineOff ? "true" : "false");
+          cod.disabled = false;
+          cod.style.display = codOff ? "none" : "";
+        }
         var rzp = document.getElementById("fgCartRzp");
-        if (rzp){ rzp.disabled = false; fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true); }
+        if (rzp){
+          rzp.disabled = false;
+          if (onlineOff) fgRzpSetLabel(rzp, "Place Order (Cash on Delivery)", false);
+          else fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
+        }
       }
       /* India-only delivery (Shiva, 2026-12-26): dukaan sabko
          dikhti hai, sirf order bahar wale ka rukta hai. Desh
@@ -5038,7 +5274,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           document.getElementById("fgCartCod").addEventListener("click", function(){
             var cod = document.getElementById("fgCartCod");
             var rzp = document.getElementById("fgCartRzp");
+            if (window.__fgShop && window.__fgShop.cod === false) return;
             if (fgCartPay === "cod"){
+              // Online band ho to COD hi ekmatra rasta hai.
+              if (window.__fgShop && window.__fgShop.onlinePay === false) return;
               fgCartPay = "advance"; cod.classList.remove("sel"); cod.setAttribute("aria-pressed", "false");
               fgRzpSetLabel(rzp, "Pay with Razorpay (UPI / Card)", true);
             } else {
@@ -5211,6 +5450,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function fgCartOrderGo(){
         if (fgCartPlacing) return;
         if (!fgCart.length) return;
+        if (window.__fgShop && window.__fgShop.onlinePay === false) fgCartPay = "cod";
+        if (window.__fgShop && window.__fgShop.cod === false && window.__fgShop.onlinePay !== false) fgCartPay = "advance";
         var v = {
           name: document.getElementById("fgCartName").value.trim(),
           mobile: document.getElementById("fgCartMobile").value.replace(/\D/g, ""),
@@ -5443,12 +5684,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (feedProdGrid && feedMoreBtn){
             var feedShown = feedProdGrid.querySelectorAll(".pcard").length;
             feedMoreBtn.addEventListener("click", function(){
-              var next = SHOP_PRODUCTS.slice(feedShown, feedShown + MORE_CHUNK);
+              var visList = fgVisibleCatalogue();
+              var next = visList.slice(feedShown, feedShown + MORE_CHUNK);
               if (next.length){
                 feedProdGrid.insertAdjacentHTML("beforeend", next.map(prodCardHTML).join(""));
                 feedShown += next.length;
               }
-              if (feedShown >= SHOP_PRODUCTS.length) feedMoreBtn.parentNode.style.display = "none";
+              if (feedShown >= visList.length) feedMoreBtn.parentNode.style.display = "none";
+              if (typeof fgFillSales === "function") fgFillSales();
             });
           }
         }
@@ -5513,17 +5756,20 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             var rList2 = sec.querySelector(".m-rlist");
             var rTop2 = sec.querySelector(".m-rtop");
             if (!rForm2) return;
-            rForm2.hidden = false;
+            var canWrite = !(window.__fgShop && window.__fgShop.writeReviews === false);
+            rForm2.hidden = !canWrite;
             if (rList2) rList2.hidden = false;
             if (rTop2){
               rTop2.setAttribute("aria-expanded", "true");
               rTop2.setAttribute("aria-label", "Hide reviews");
             }
-            rForm2.scrollIntoView({ behavior:"smooth", block:"center" });
-            var nameIn2 = rForm2.querySelector(".r-name");
-            setTimeout(function(){
-              try { if (nameIn2) nameIn2.focus({ preventScroll:true }); } catch(e){}
-            }, 450);
+            (canWrite ? rForm2 : (rList2 || rForm2)).scrollIntoView({ behavior:"smooth", block:"center" });
+            if (canWrite) {
+              var nameIn2 = rForm2.querySelector(".r-name");
+              setTimeout(function(){
+                try { if (nameIn2) nameIn2.focus({ preventScroll:true }); } catch(e){}
+              }, 450);
+            }
           });
         }
         /* Like/Comment ginti har 5 second me taaza, jab tak
@@ -5643,8 +5889,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var rList = sec.querySelector(".m-rlist");
           if (rTop){
             rTop.addEventListener("click", function(){
-              var willOpen = rForm.hidden;
-              rForm.hidden = !willOpen;
+              var canWrite = !(window.__fgShop && window.__fgShop.writeReviews === false);
+              var willOpen = canWrite ? rForm.hidden : (rList ? rList.hidden : false);
+              rForm.hidden = canWrite ? !willOpen : true;
               if (rList) rList.hidden = !willOpen;
               rTop.setAttribute("aria-expanded", willOpen ? "true" : "false");
               rTop.setAttribute("aria-label", willOpen ? "Hide reviews" : "Show reviews");
@@ -6211,7 +6458,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          in moreFeedHTML */
       function shopFeedItems(){
         var buckets = {};
-        visibleItems().forEach(function(it){
+        visibleItems().filter(function(it){
+          return !(window.__fgShop && window.__fgShop.hideOut && it.out);
+        }).forEach(function(it){
           if (!buckets[it.board]) buckets[it.board] = [];
           buckets[it.board].push(it);
         });
@@ -6250,11 +6499,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               '<img src="' + f.img + '" alt="' + f.alt + '" width="880" height="1100" loading="lazy" />' +
             '</button>' +
             (f.out ? '<span class="fg-outbadge">Out of stock</span>' : '') +
+            fgCardExtra(f.title, f.price, f.id) +
             '<button class="scard-shop" data-open="' + f.id + '" aria-label="Shop — view ' + f.title + '">Shop</button>' +
           '</article>';
         }).join("");
-        var prods = SHOP_PRODUCTS.slice(0, MORE_CHUNK).map(prodCardHTML).join("");
-        var moreBtn = SHOP_PRODUCTS.length > MORE_CHUNK
+        var prods = fgVisibleCatalogue().slice(0, MORE_CHUNK).map(prodCardHTML).join("");
+        var moreBtn = fgVisibleCatalogue().length > MORE_CHUNK
           ? '<div class="m-morebtnwrap"><button type="button" class="m-morebtn">Load more</button></div>' : '';
         return '<div class="m-morefeed"><h4 class="m-more-title">View all products</h4>' +
           '<div class="m-moregrid">' + cards + '</div>' +
@@ -6345,7 +6595,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 : '') +
               '</p>' +
               (it.out ? '<p class="m-outline">Out of stock</p>' : '') +
-              '<p class="m-noreturn">No return. Exchange only if the product is damaged.</p>' : '') + ratingHTML + actHTML +
+              '<p class="m-noreturn">No return. Exchange only if the product is damaged.</p>' +
+              '<p class="m-sold" data-sold-id="' + escHTML(it.id) + '" data-sold-name="' + escHTML(it.title) + '"></p>' : '') + ratingHTML + actHTML +
             ((!it.nosize && window.__fgShop && (window.__fgShop.sizeChart || window.__fgShop.sizeChartText))
               ? '<div class="m-sizechart"><button type="button" class="m-scbtn" aria-expanded="false">Size chart</button>' +
                 '<div class="body" hidden>' +
@@ -6441,6 +6692,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         backdrop.setAttribute("aria-hidden","false");
         document.body.style.overflow = "hidden";
         modalCard.scrollTop = 0;
+        if (window.__fgShop && window.__fgShop.soldCount && typeof fgLoadSales === "function") fgLoadSales();
+        if (typeof fgFillSales === "function") fgFillSales();
         /* video wala product: khulte hi video chal jaye,
            ek hi tap me (Shiva, 2026-12-27) */
         var fgMainVideo = modalCard.querySelector(".m-item .m-photo video");

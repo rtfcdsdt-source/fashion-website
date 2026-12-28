@@ -454,6 +454,87 @@
         <div class="ok" id="sh-setOk" style="display:none"></div>
       </div>
       <div class="card">
+        <h2>Shop settings</h2>
+        <div class="switchRow">
+          <div class="grow"><b>Keep cart buttons at bottom</b><span id="sh-set-note-cartBottom">Add to Cart and Buy Now stay at the bottom.</span></div>
+          <button class="fgSwitch" id="sh-set-cartBottom" data-setting="cartBottom" role="switch" aria-checked="true" aria-label="Keep cart buttons at bottom"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Keep top bar on top</b><span id="sh-set-note-topBarTop">Top bar hides while scrolling down.</span></div>
+          <button class="fgSwitch" id="sh-set-topBarTop" data-setting="topBarTop" role="switch" aria-checked="false" aria-label="Keep top bar on top"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Mix products every time</b><span id="sh-set-note-mixProducts">Products mix every time the shop opens.</span></div>
+          <button class="fgSwitch" id="sh-set-mixProducts" data-setting="mixProducts" role="switch" aria-checked="true" aria-label="Mix products every time"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show name and price on small cards</b><span id="sh-set-note-cardNamePrice">Only the photo shows on small cards.</span></div>
+          <button class="fgSwitch" id="sh-set-cardNamePrice" data-setting="cardNamePrice" role="switch" aria-checked="false" aria-label="Show name and price on small cards"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Like and Comment</b><span id="sh-set-note-likeComment">Like and Comment show on products.</span></div>
+          <button class="fgSwitch" id="sh-set-likeComment" data-setting="likeComment" role="switch" aria-checked="true" aria-label="Show Like and Comment"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show reviews and stars</b><span id="sh-set-note-showReviews">Stars and reviews show on products.</span></div>
+          <button class="fgSwitch" id="sh-set-showReviews" data-setting="showReviews" role="switch" aria-checked="true" aria-label="Show reviews and stars"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Allow writing reviews</b><span id="sh-set-note-writeReviews">Customers can write reviews.</span></div>
+          <button class="fgSwitch" id="sh-set-writeReviews" data-setting="writeReviews" role="switch" aria-checked="true" aria-label="Allow writing reviews"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Wishlist heart</b><span id="sh-set-note-wishlist">Wishlist shows on products.</span></div>
+          <button class="fgSwitch" id="sh-set-wishlist" data-setting="wishlist" role="switch" aria-checked="true" aria-label="Show Wishlist heart"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Share button</b><span id="sh-set-note-share">Share button shows on products.</span></div>
+          <button class="fgSwitch" id="sh-set-share" data-setting="share" role="switch" aria-checked="true" aria-label="Show Share button"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show category bar</b><span id="sh-set-note-categoryBar">Category bar shows in the shop.</span></div>
+          <button class="fgSwitch" id="sh-set-categoryBar" data-setting="categoryBar" role="switch" aria-checked="true" aria-label="Show category bar"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show search</b><span id="sh-set-note-search">Search shows at the top.</span></div>
+          <button class="fgSwitch" id="sh-set-search" data-setting="search" role="switch" aria-checked="true" aria-label="Show search"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show top video</b><span id="sh-set-note-topVideo">Top video shows in the shop.</span></div>
+          <button class="fgSwitch" id="sh-set-topVideo" data-setting="topVideo" role="switch" aria-checked="true" aria-label="Show top video"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show View all products</b><span id="sh-set-note-viewAll">Other products show below an open product.</span></div>
+          <button class="fgSwitch" id="sh-set-viewAll" data-setting="viewAll" role="switch" aria-checked="true" aria-label="Show View all products"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Hide out-of-stock products</b><span id="sh-set-note-hideOut">Out-of-stock products show with a label.</span></div>
+          <button class="fgSwitch" id="sh-set-hideOut" data-setting="hideOut" role="switch" aria-checked="false" aria-label="Hide out-of-stock products"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show sold count</b><span id="sh-set-note-soldCount">Sold count is hidden.</span></div>
+          <button class="fgSwitch" id="sh-set-soldCount" data-setting="soldCount" role="switch" aria-checked="false" aria-label="Show sold count"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Cash on Delivery</b><span id="sh-set-note-cod">Customers can order with Cash on Delivery.</span></div>
+          <button class="fgSwitch" id="sh-set-cod" data-setting="cod" role="switch" aria-checked="true" aria-label="Cash on Delivery"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Online payment</b><span id="sh-set-note-onlinePay">Customers can pay online.</span></div>
+          <button class="fgSwitch" id="sh-set-onlinePay" data-setting="onlinePay" role="switch" aria-checked="true" aria-label="Online payment"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show coupon box</b><span id="sh-set-note-couponBox">Coupon box shows in the cart.</span></div>
+          <button class="fgSwitch" id="sh-set-couponBox" data-setting="couponBox" role="switch" aria-checked="true" aria-label="Show coupon box"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Allow order cancel</b><span id="sh-set-note-orderCancel">Customers can cancel before packing.</span></div>
+          <button class="fgSwitch" id="sh-set-orderCancel" data-setting="orderCancel" role="switch" aria-checked="true" aria-label="Allow order cancel"></button>
+        </div>
+        <div class="err" id="sh-19Err" style="display:none"></div>
+        <div class="ok" id="sh-19Ok" style="display:none"></div>
+      </div>
+      <div class="card">
         <h2>Banner</h2>
         <img class="bannerPrev" id="sh-bannerPrev" alt="">
         <div class="row">
@@ -2754,6 +2835,91 @@
       renderBar();
     }
   });
+  /* Panel ki 19 on-off setting (Shiva, 2026-12-28). Shuruaat
+     waisi jaisi dukaan abhi chalti hai. COD aur online payment
+     dono ek saath band nahi honge — ek band karne par dusra
+     khud chalu ho jayega. */
+  var FG19 = [
+    ["cartBottom", true, "Cart buttons will stay at the bottom.", "Cart buttons will scroll away."],
+    ["topBarTop", false, "Top bar will always show.", "Top bar will hide while scrolling."],
+    ["mixProducts", true, "Products will mix every time.", "Products will show in panel order."],
+    ["cardNamePrice", false, "Name and price will show on small cards.", "Only the photo will show on small cards."],
+    ["likeComment", true, "Like and Comment will show.", "Like and Comment are hidden."],
+    ["showReviews", true, "Reviews and stars will show.", "Reviews and stars are hidden."],
+    ["writeReviews", true, "Customers can write reviews.", "New reviews are closed."],
+    ["wishlist", true, "Wishlist will show.", "Wishlist is hidden."],
+    ["share", true, "Share button will show.", "Share button is hidden."],
+    ["categoryBar", true, "Category bar will show.", "Category bar is hidden."],
+    ["search", true, "Search will show.", "Search is hidden."],
+    ["topVideo", true, "Top video will show.", "Top video is hidden."],
+    ["viewAll", true, "Other products will show below.", "Only the open product will show."],
+    ["hideOut", false, "Out-of-stock products will not show.", "Out-of-stock products will show with a label."],
+    ["soldCount", false, "Sold count will show.", "Sold count is hidden."],
+    ["cod", true, "Cash on Delivery is on.", "Cash on Delivery is off."],
+    ["onlinePay", true, "Online payment is on.", "Online payment is off."],
+    ["couponBox", true, "Coupon box will show in the cart.", "Coupon box is hidden."],
+    ["orderCancel", true, "Customers can cancel orders.", "Order cancel is off."]
+  ];
+  var fg19State = {};
+  FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
+  var FG19_NOTES = {
+    cartBottom: ["Add to Cart and Buy Now stay at the bottom.", "Cart buttons scroll away with the page."],
+    topBarTop: ["Menu, logo and search always show.", "Top bar hides while scrolling down."],
+    mixProducts: ["Products mix every time the shop opens.", "Products show in panel order."],
+    cardNamePrice: ["Name and price show on small cards.", "Only the photo shows on small cards."],
+    likeComment: ["Like and Comment show on products.", "Like and Comment are hidden."],
+    showReviews: ["Stars and reviews show on products.", "Stars and reviews are hidden."],
+    writeReviews: ["Customers can write reviews.", "New reviews are closed."],
+    wishlist: ["Wishlist shows on products.", "Wishlist is hidden."],
+    share: ["Share button shows on products.", "Share button is hidden."],
+    categoryBar: ["Category bar shows in the shop.", "Category bar is hidden."],
+    search: ["Search shows at the top.", "Search is hidden."],
+    topVideo: ["Top video shows in the shop.", "Top video is hidden."],
+    viewAll: ["Other products show below an open product.", "Only the open product shows."],
+    hideOut: ["Out-of-stock products do not show.", "Out-of-stock products show with a label."],
+    soldCount: ["Sold count shows on products.", "Sold count is hidden."],
+    cod: ["Customers can order with Cash on Delivery.", "Cash on Delivery is off."],
+    onlinePay: ["Customers can pay online.", "Online payment is off."],
+    couponBox: ["Coupon box shows in the cart.", "Coupon box is hidden."],
+    orderCancel: ["Customers can cancel before packing.", "Order cancel is off."]
+  };
+  function render19() {
+    FG19.forEach(function (row) {
+      var k = row[0], on = !!fg19State[k];
+      var btn = document.getElementById("sh-set-" + k);
+      var note = document.getElementById("sh-set-note-" + k);
+      if (btn) btn.setAttribute("aria-checked", on ? "true" : "false");
+      if (note) note.textContent = FG19_NOTES[k][on ? 0 : 1];
+    });
+  }
+  FG19.forEach(function (row) {
+    var k = row[0];
+    var btn = document.getElementById("sh-set-" + k);
+    if (!btn) return;
+    btn.addEventListener("click", async function () {
+      var old = {};
+      Object.keys(fg19State).forEach(function (x) { old[x] = fg19State[x]; });
+      fg19State[k] = !fg19State[k];
+      var body = {};
+      body[k] = fg19State[k];
+      var okText = fg19State[k] ? row[2] : row[3];
+      // Dono payment ek saath band nahi: dusra khud chalu.
+      if (k === "cod" && !fg19State.cod && !fg19State.onlinePay) {
+        fg19State.onlinePay = true; body.onlinePay = true;
+        okText = "Cash on Delivery is off. Online payment is on.";
+      }
+      if (k === "onlinePay" && !fg19State.onlinePay && !fg19State.cod) {
+        fg19State.cod = true; body.cod = true;
+        okText = "Online payment is off. Cash on Delivery is on.";
+      }
+      render19();
+      if (!await setSetting(body, "sh-19Err", "sh-19Ok", okText)) {
+        fg19State = old;
+        render19();
+      }
+    });
+  });
+  render19();
   document.getElementById("sh-topLineBtn").addEventListener("click", function () {
     setSetting({ topLine: document.getElementById("sh-topLine").value.trim() },
       "sh-setErr", "sh-setOk", "Top line saved.");
@@ -2962,6 +3128,11 @@
       renderOpen();
       photoBarTop = settings.photoBarTop === true;
       renderBar();
+      FG19.forEach(function (row) {
+        if (typeof settings[row[0]] === "boolean") fg19State[row[0]] = settings[row[0]];
+      });
+      if (!fg19State.cod && !fg19State.onlinePay) fg19State.onlinePay = true;
+      render19();
       document.getElementById("sh-topLine").value = settings.topLine || "";
       document.getElementById("sh-delivery").value = settings.delivery || "";
       document.getElementById("sh-searchWords").value = settings.searchWords || "";

@@ -93,24 +93,29 @@ module.exports = async function (req, res) {
   body = body || {};
   // Panel shop control (2026-12-27): dukaan band ho to Razorpay
   // order bane hi na; delivery charge + coupon chhoot rakam me.
-  var shopCfg = { open: true, delivery: 0 };
+  var shopCfg = { open: true, delivery: 0, onlinePay: true, couponBox: true };
   try {
     var cfgConn = getConnString();
     if (cfgConn) {
       var cfgRows = await neonQuery(cfgConn,
-        "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge')", []);
+        "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge','online_pay','coupon_box')", []);
       cfgRows.forEach(function (r) {
         if (r.skey === "shop_open") shopCfg.open = r.sval !== "0";
         if (r.skey === "delivery_charge") shopCfg.delivery = parseInt(r.sval, 10) || 0;
+        if (r.skey === "online_pay") shopCfg.onlinePay = r.sval !== "0";
+        if (r.skey === "coupon_box") shopCfg.couponBox = r.sval !== "0";
       });
     }
   } catch (e) { /* table na ho to chalu, muft */ }
   if (!shopCfg.open) {
     return send(res, 403, { ok: false, error: "Shop is closed. Please come back later." });
   }
+  if (!shopCfg.onlinePay) {
+    return send(res, 403, { ok: false, error: "Online payment is not available right now. Please use Cash on Delivery." });
+  }
   async function couponPaise(itemsPaise) {
     var code = typeof body.coupon === "string" ? body.coupon.trim().toUpperCase().slice(0, 30) : "";
-    if (!code) return { discount: 0 };
+    if (!code || !shopCfg.couponBox) return { discount: 0 };
     try {
       var rows = await neonQuery(getConnString(),
         "SELECT kind, value FROM shop_coupons WHERE code = $1 AND active = TRUE", [code]);
