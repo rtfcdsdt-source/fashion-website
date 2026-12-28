@@ -445,6 +445,10 @@
     <div id="tab-shop" style="display:none">
       <div class="card">
         <div class="switchRow">
+          <div class="grow"><b>Private shop</b><span id="sh-set-note-shopPrivate">Shop is public. Everyone can see it.</span></div>
+          <button class="fgSwitch" id="sh-set-shopPrivate" data-setting="shopPrivate" role="switch" aria-checked="false" aria-label="Private shop"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
           <div class="grow"><b id="sh-openTitle">Shop is open</b><span id="sh-openNote">Customers can order.</span></div>
           <button class="pillBtn" id="sh-openBtn">Close shop</button>
         </div>
@@ -3090,6 +3094,7 @@
      dono ek saath band nahi honge — ek band karne par dusra
      khud chalu ho jayega. */
   var FG19 = [
+    ["shopPrivate", false, "Shop is private. Only you can see it.", "Shop is public. Everyone can see it."],
     ["reelScroll", false, "Reel scroll shop is on.", "Reel scroll shop is off."],
     ["cartBottom", true, "Cart buttons will stay at the bottom.", "Cart buttons will scroll away."],
     ["topBarTop", false, "Top bar will always show.", "Top bar will hide while scrolling."],
@@ -3163,6 +3168,7 @@
   var fg19State = {};
   FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
   var FG19_NOTES = {
+    shopPrivate: ["Shop is private. Only you can see it.", "Shop is public. Everyone can see it."],
     reelScroll: ["Products show one by one, like a reel.", "Shop shows normally."],
     cartBottom: ["Add to Cart and Buy Now stay at the bottom.", "Cart buttons scroll away with the page."],
     topBarTop: ["Menu, logo and search always show.", "Top bar hides while scrolling down."],

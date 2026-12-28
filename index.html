@@ -2755,6 +2755,38 @@
     <script async defer src="https://accounts.google.com/gsi/client"></script>
   </head>
   <body>
+    <script>
+    /* Private shop (Shiva, 2026-12-28): panel se private on ho
+       to dukaan sirf Shiva ko dikhe — usi phone par jahan panel
+       login save hai. Dusre ko sirf private wala page dikhega.
+       Password nahi hai, Facebook jaisa private-public hai. */
+    window.fgPrivateApply = function (priv) {
+      try { localStorage.setItem("fg-shop-private", priv ? "1" : "0"); } catch (e) {}
+      var owner = false;
+      try { owner = !!localStorage.getItem("fg-admin-token"); } catch (e) {}
+      var el = document.getElementById("fgPrivatePage");
+      if (priv && !owner) {
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "fgPrivatePage";
+          el.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,sans-serif");
+          el.innerHTML = '<div style="width:76px;height:76px;border-radius:24px;background:#e4002b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">FG</div>' +
+            '<div style="font-size:24px;font-weight:800;color:#111">This shop is private</div>' +
+            '<div style="font-size:15px;color:#667085;max-width:300px">The owner has made this shop private. Please come back later.</div>';
+          document.body.appendChild(el);
+        }
+        el.style.display = "flex";
+        document.documentElement.style.overflow = "hidden";
+        document.querySelectorAll("video").forEach(function (v) { try { v.pause(); } catch (e) {} });
+      } else if (el) {
+        el.style.display = "none";
+        document.documentElement.style.overflow = "";
+      }
+    };
+    try {
+      if (localStorage.getItem("fg-shop-private") === "1") window.fgPrivateApply(true);
+    } catch (e) {}
+    </script>
     <header class="topbar">
       <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-haspopup="true">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -3794,11 +3826,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           vidUploadInstagram: data.vidUploadInstagram !== false,
           vidUploadOwn: data.vidUploadOwn !== false,
           vidUploadOwnThumb: data.vidUploadOwnThumb !== false,
-          vidUploadAutoThumb: data.vidUploadAutoThumb !== false
+          vidUploadAutoThumb: data.vidUploadAutoThumb !== false,
+          shopPrivate: data.shopPrivate === true
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
         window.__fgShop = nextSet;
+        if (typeof window.fgPrivateApply === "function") window.fgPrivateApply(nextSet.shopPrivate);
         var rootCls = document.documentElement.classList;
         rootCls.toggle("fg-bar-on", data.photoBarTop === true);
         rootCls.toggle("fg-bar-scroll", data.photoBarScroll === true);
