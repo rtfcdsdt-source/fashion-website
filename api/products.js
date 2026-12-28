@@ -2075,14 +2075,17 @@ module.exports = async (req, res) => {
         "SELECT skey, sval FROM shop_settings", []);
       const m = {};
       rows.forEach(function (r) { m[r.skey] = r.sval; });
-      // Shiva, 2026-12-28: teen chhoti photo aur Like-Comment
-      // badi photo ke saath scroll me chale jayen. Isliye
-      // "Photo bar scrolls with photo" ab shuruaat me ON hai
-      // (nayi chaabi photo_bar_scroll2; panel se off karne par
-      // "0" save hoga). Dono setting ek dusre ke ulta hain:
-      // scrolls ON ho to "Keep photo bar on top" off rahega,
-      // taaki patti chipke nahi.
-      const barScroll = m.photo_bar_scroll2 !== "0";
+      // Shiva, 2026-12-28 shaam: subah wali setting wapas —
+      // teen chhoti photo aur Like-Comment scroll par upar
+      // chipki rahen, Add to Cart aur Buy Now neeche chipke
+      // rahen. Dopahar wali nayi chaabi photo_bar_scroll2 ne
+      // "saath jaye" zabardasti ON kar diya tha, isliye panel
+      // se "Keep photo bar on top" chalu karne par bhi asar
+      // nahi dikha. Ab nayi chaabiyan photo_bar_top2 (shuruaat
+      // ON) aur photo_bar_scroll3 (shuruaat OFF) hain; panel
+      // se badalne par yahi chaabiyan save hongi. Dono setting
+      // ek dusre ke ulta hain.
+      const barScroll = m.photo_bar_scroll3 === "1";
       send(res, 200, {
         ok: true,
         logo: m.logo_url || "",
@@ -2093,7 +2096,7 @@ module.exports = async (req, res) => {
         topLine: m.top_line || "",
         sizeChart: m.size_chart_url || "",
         sizeChartText: m.size_chart_text || "",
-        photoBarTop: !barScroll && m.photo_bar_top === "1",
+        photoBarTop: !barScroll && m.photo_bar_top2 !== "0",
         photoBarScroll: barScroll,
         cartBottom: m.cart_bottom !== "0",
         topBarTop: m.top_bar_top === "1",
@@ -2221,7 +2224,7 @@ module.exports = async (req, res) => {
           sets.push(["size_chart_url", v]);
         }
         if (typeof body.sizeChartText === "string") sets.push(["size_chart_text", body.sizeChartText.trim().slice(0, 2000)]);
-        if (typeof body.photoBarTop === "boolean") sets.push(["photo_bar_top", body.photoBarTop ? "1" : "0"]);
+        if (typeof body.photoBarTop === "boolean") sets.push(["photo_bar_top2", body.photoBarTop ? "1" : "0"]);
         // Panel ki 19 on-off setting (Shiva, 2026-12-28).
         const boolKeys = {
           cartBottom: "cart_bottom", topBarTop: "top_bar_top",
@@ -2234,7 +2237,7 @@ module.exports = async (req, res) => {
           soldCount: "sold_count", cod: "cod",
           onlinePay: "online_pay", couponBox: "coupon_box",
           orderCancel: "order_cancel", reelScroll: "reel_scroll",
-          photoBarScroll: "photo_bar_scroll2",
+          photoBarScroll: "photo_bar_scroll3",
           cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like",
           autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size"
         };
