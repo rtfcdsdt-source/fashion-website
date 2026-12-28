@@ -2800,15 +2800,58 @@
         window.fgPrivateApply(true, localStorage.getItem("fg-private-epoch") || "");
       }
     } catch (e) {}
-    /* Taaza haal turant jaancho (baki page ke bharose mat
-       raho): private on ho to dusre ko dukaan dikhe hi nahi,
-       chahe page purana khula ho ya naya. */
-    try {
-      fetch("/api/products?action=settings", { cache: "no-store" })
+    /* Taaza haal turant jaancho (Shiva, 2026-12-28: "ho to
+       jata hai lekin kabhi ek baar bahut late hota hai").
+       Pehle private haal 10 second wali badi jaanch ke saath
+       aata tha — 6 cheezein ek saath, ek slow ho to private
+       bhi ruk jata tha. Ab sirf private ki halki jaanch har
+       2 second me alag chalti hai, baki page ke bharose nahi.
+       Panel dusre tab me badle to storage se turant lagega. */
+    window.__fgPrivateLast = "";
+    window.fgPrivateCheck = function () {
+      if (window.__fgPrivateBusy) return;
+      window.__fgPrivateBusy = true;
+      var ctrl = null, timer = null;
+      try {
+        if (typeof AbortController !== "undefined") {
+          ctrl = new AbortController();
+          timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4000);
+        }
+      } catch (e) {}
+      fetch("/api/products?action=private", { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
-          if (d && d.ok) window.fgPrivateApply(d.shopPrivate === true, d.shopPrivateEpoch || "");
-        }).catch(function () {});
+          if (timer) clearTimeout(timer);
+          window.__fgPrivateBusy = false;
+          if (!d || !d.ok) return;
+          var sig = (d.shopPrivate === true ? "1" : "0") + "|" + (d.shopPrivateEpoch || "");
+          if (sig === window.__fgPrivateLast) return;
+          window.__fgPrivateLast = sig;
+          window.fgPrivateApply(d.shopPrivate === true, d.shopPrivateEpoch || "");
+        }).catch(function () {
+          if (timer) clearTimeout(timer);
+          window.__fgPrivateBusy = false;
+        });
+    };
+    try {
+      window.fgPrivateCheck();
+      setInterval(window.fgPrivateCheck, 2000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) window.fgPrivateCheck();
+      });
+      window.addEventListener("pageshow", window.fgPrivateCheck);
+      window.addEventListener("focus", window.fgPrivateCheck);
+      window.addEventListener("storage", function (e) {
+        if (e && (e.key === "fg-shop-private" || e.key === "fg-private-owner")) {
+          window.__fgPrivateLast = "";
+          try {
+            window.fgPrivateApply(localStorage.getItem("fg-shop-private") === "1",
+              localStorage.getItem("fg-private-owner") ||
+              localStorage.getItem("fg-private-epoch") || "");
+          } catch (err) {}
+          window.fgPrivateCheck();
+        }
+      });
     } catch (e) {}
     </script>
     <header class="topbar">

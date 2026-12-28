@@ -2070,6 +2070,29 @@ module.exports = async (req, res) => {
       send(res, 200, { ok: true, categories: rows.map(function (r) { return { id: r.cid, name: r.name }; }) });
       return;
     }
+    // Halki private jaanch (Shiva, 2026-12-28): dukaan har
+    // 2 second me sirf ye poochhti hai, taaki panel se
+    // private-public badalte hi turant lage, der na ho.
+    if (req.method === "GET" && action === "private") {
+      const rows = await neonQuery(connString,
+        "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_private','shop_private_epoch')", []);
+      const m = {};
+      rows.forEach(function (r) { m[r.skey] = r.sval; });
+      if (m.shop_private === "1" && !m.shop_private_epoch) {
+        m.shop_private_epoch = Date.now().toString(36) + "-" +
+          Math.random().toString(36).slice(2, 10) +
+          Math.random().toString(36).slice(2, 10);
+        await neonQuery(connString,
+          "INSERT INTO shop_settings (skey, sval) VALUES ('shop_private_epoch',$1) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval",
+          [m.shop_private_epoch]).catch(function () {});
+      }
+      send(res, 200, {
+        ok: true,
+        shopPrivate: m.shop_private === "1",
+        shopPrivateEpoch: m.shop_private_epoch || ""
+      });
+      return;
+    }
     if (req.method === "GET" && action === "settings") {
       const rows = await neonQuery(connString,
         "SELECT skey, sval FROM shop_settings", []);
