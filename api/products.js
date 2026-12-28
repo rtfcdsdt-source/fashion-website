@@ -2075,6 +2075,14 @@ module.exports = async (req, res) => {
         "SELECT skey, sval FROM shop_settings", []);
       const m = {};
       rows.forEach(function (r) { m[r.skey] = r.sval; });
+      // Shiva, 2026-12-28: teen chhoti photo aur Like-Comment
+      // badi photo ke saath scroll me chale jayen. Isliye
+      // "Photo bar scrolls with photo" ab shuruaat me ON hai
+      // (nayi chaabi photo_bar_scroll2; panel se off karne par
+      // "0" save hoga). Dono setting ek dusre ke ulta hain:
+      // scrolls ON ho to "Keep photo bar on top" off rahega,
+      // taaki patti chipke nahi.
+      const barScroll = m.photo_bar_scroll2 !== "0";
       send(res, 200, {
         ok: true,
         logo: m.logo_url || "",
@@ -2085,8 +2093,8 @@ module.exports = async (req, res) => {
         topLine: m.top_line || "",
         sizeChart: m.size_chart_url || "",
         sizeChartText: m.size_chart_text || "",
-        photoBarTop: m.photo_bar_top === "1",
-        photoBarScroll: m.photo_bar_scroll === "1",
+        photoBarTop: !barScroll && m.photo_bar_top === "1",
+        photoBarScroll: barScroll,
         cartBottom: m.cart_bottom !== "0",
         topBarTop: m.top_bar_top === "1",
         mixProducts: m.mix_products !== "0",
@@ -2226,7 +2234,7 @@ module.exports = async (req, res) => {
           soldCount: "sold_count", cod: "cod",
           onlinePay: "online_pay", couponBox: "coupon_box",
           orderCancel: "order_cancel", reelScroll: "reel_scroll",
-          photoBarScroll: "photo_bar_scroll",
+          photoBarScroll: "photo_bar_scroll2",
           cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like",
           autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size"
         };

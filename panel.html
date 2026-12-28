@@ -2901,14 +2901,18 @@
       ? "Photo bar stays on top while scrolling."
       : "Photo bar scrolls away with the page.";
   }
+  /* Dono photo bar setting ek dusre ke ulta hain (Shiva,
+     2026-12-28): ek on karne par dusri khud off ho jayegi,
+     taaki confusion na ho ki patti chipkegi ya saath jayegi. */
   document.getElementById("sh-barBtn").addEventListener("click", async function () {
-    var oldBar = photoBarTop;
+    var oldBar = photoBarTop, oldScroll = photoBarScroll;
     photoBarTop = !photoBarTop;
-    renderBar();
-    if (!await setSetting({ photoBarTop: photoBarTop }, "sh-setErr", "sh-setOk",
+    photoBarScroll = !photoBarTop;
+    renderBar(); renderBarScroll();
+    if (!await setSetting({ photoBarTop: photoBarTop, photoBarScroll: photoBarScroll }, "sh-setErr", "sh-setOk",
         photoBarTop ? "Photo bar will stay on top." : "Photo bar will scroll away.")) {
-      photoBarTop = oldBar;
-      renderBar();
+      photoBarTop = oldBar; photoBarScroll = oldScroll;
+      renderBar(); renderBarScroll();
     }
   });
   var photoBarScroll = false;
@@ -2919,13 +2923,14 @@
       : "Photo bar stays as it is.";
   }
   document.getElementById("sh-barScrollBtn").addEventListener("click", async function () {
-    var oldScroll = photoBarScroll;
+    var oldScroll = photoBarScroll, oldBar = photoBarTop;
     photoBarScroll = !photoBarScroll;
-    renderBarScroll();
-    if (!await setSetting({ photoBarScroll: photoBarScroll }, "sh-setErr", "sh-setOk",
-        photoBarScroll ? "Photo bar will scroll with the photo." : "Photo bar will stay as it is.")) {
-      photoBarScroll = oldScroll;
-      renderBarScroll();
+    photoBarTop = !photoBarScroll;
+    renderBarScroll(); renderBar();
+    if (!await setSetting({ photoBarScroll: photoBarScroll, photoBarTop: photoBarTop }, "sh-setErr", "sh-setOk",
+        photoBarScroll ? "Photo bar will scroll with the photo." : "Photo bar will stay on top.")) {
+      photoBarScroll = oldScroll; photoBarTop = oldBar;
+      renderBarScroll(); renderBar();
     }
   });
   /* Panel ki 19 on-off setting (Shiva, 2026-12-28). Shuruaat

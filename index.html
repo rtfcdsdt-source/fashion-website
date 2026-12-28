@@ -1028,6 +1028,13 @@
          saath-saath scroll me upar chale jayen, chipke nahi
          (Shiva, 2026-12-28). OFF par jaisa abhi hai waisa. */
       html.fg-bar-scroll .m-thumbrow{position:static}
+      /* Scrolls wali setting ON ho to patti kisi bhi haal me
+         chipkegi nahi — Keep on top / photo-behind / story
+         wali chipkane wali line se upar rahegi (Shiva,
+         2026-12-28). */
+      html.fg-bar-scroll.fg-bar-on .m-thumbrow,
+      html.fg-bar-scroll.fg-photobehind-on.fg-bar-on .m-thumbrow,
+      html.fg-bar-scroll.fg-story-on.fg-bar-on .m-thumbrow{position:static}
       /* Panel ki 19 on-off setting (Shiva, 2026-12-28): har
          setting ka asar yahi class se hota hai. Shuruaat waisi
          jaisi dukaan pehle chalti thi. */
