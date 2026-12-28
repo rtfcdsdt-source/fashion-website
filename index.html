@@ -1048,6 +1048,25 @@
         html.fg-nocartstick .modal .m-cartbar{order:4}
         html.fg-nocartstick .modal .m-morefeed{order:5}
       }
+      /* Panel setting "Cart buttons stop below size" ON ho to
+         Add to Cart / Buy Now scroll karte-karte size ke neeche
+         wali jagah par atak jayen, wahi ruken; wapas paas aane
+         par phir neeche chipak jayen (Shiva, 2026-12-28).
+         Demo jaisa hi: button apni jagah (body ke neeche, View
+         all products ke upar) par sticky bottom rehte hain.
+         Shuruaat OFF se hai. */
+      html.fg-cartstop-on .modal .m-cartbar{position:sticky;bottom:0;visibility:visible;grid-row:3}
+      html.fg-cartstop-on .modal .m-cartbar.fg-current{position:sticky;left:auto;width:auto;bottom:0;visibility:visible}
+      html.fg-cartstop-on .modal .m-morefeed{grid-row:4}
+      html.fg-cartstop-on .m-item{padding-bottom:0}
+      @media (max-width:760px){
+        html.fg-cartstop-on .m-item{display:flex;flex-direction:column}
+        html.fg-cartstop-on .m-photocol{order:1}
+        html.fg-cartstop-on .m-thumbrow{order:2;align-self:stretch}
+        html.fg-cartstop-on .modal .m-body{order:3}
+        html.fg-cartstop-on .modal .m-cartbar{order:4}
+        html.fg-cartstop-on .modal .m-morefeed{order:5}
+      }
       html.fg-nolike .m-lc{display:none}
       html.fg-nolike .m-thumbrow-solo{display:none}
       html.fg-noreviews .modal .m-rating,html.fg-noreviews .modal .m-rnone,
@@ -3363,7 +3382,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         hideOut:false, soldCount:false, cod:true, onlinePay:true,
         couponBox:true, orderCancel:true, reelScroll:false,
         cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false,
-        autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false };
+        autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false, cartStopSize:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3592,7 +3611,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           scrubBubble: data.scrubBubble === true,
           peekNext: data.peekNext === true,
           continuePlace: data.continuePlace === true,
-          pullOffer: data.pullOffer === true
+          pullOffer: data.pullOffer === true,
+          cartStopSize: data.cartStopSize === true
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
@@ -3633,6 +3653,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rootCls.toggle("fg-peek-on", nextSet.peekNext);
         rootCls.toggle("fg-continue-on", nextSet.continuePlace);
         rootCls.toggle("fg-pulloffer-on", nextSet.pullOffer);
+        rootCls.toggle("fg-cartstop-on", nextSet.cartStopSize);
         if (typeof window.fgScrollSettingsApply === "function") window.fgScrollSettingsApply();
         if (prevSet.reelScroll !== nextSet.reelScroll && typeof fgReelApply === "function") fgReelApply();
         if (!nextSet.topVideo) {

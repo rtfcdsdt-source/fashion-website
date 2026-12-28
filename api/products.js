@@ -2123,6 +2123,7 @@ module.exports = async (req, res) => {
         peekNext: m.peek_next === "1",
         continuePlace: m.continue_place === "1",
         pullOffer: m.pull_offer === "1",
+        cartStopSize: m.cart_stop_size === "1",
       });
       return;
     }
@@ -2227,7 +2228,7 @@ module.exports = async (req, res) => {
           orderCancel: "order_cancel", reelScroll: "reel_scroll",
           photoBarScroll: "photo_bar_scroll",
           cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like",
-          autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer"
+          autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);
