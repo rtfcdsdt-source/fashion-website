@@ -20,7 +20,8 @@
   .topbar { background: rgba(255,255,255,.92); color: #17202b; position: sticky; top: 0; z-index: 30; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .tabs { max-width: 760px; margin: 0 auto; padding: 12px; display: flex; gap: 4px; }
   .tabsInner { flex: 1; display: flex; gap: 4px; background: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 4px 18px rgba(20,30,45,.10); }
-  .tabBtn { flex: 1; background: transparent; color: #5b6675; border: 0; border-radius: 999px; padding: 11px 2px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .tabBtn { flex: 1 1 0; min-width: 0; background: transparent; color: #5b6675; border: 0; border-radius: 999px; padding: 11px 1px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .tabBtn[data-tab="add"] { flex: 1.45 1 0; }
   .tabBtn.active { background: #E7000C; color: #fff; box-shadow: 0 4px 12px rgba(231,0,12,.30); }
   .wrap { max-width: 760px; margin: 0 auto; padding: 14px 12px 46px; }
   .loginWrap { max-width: 400px; margin: 42px auto 0; }
@@ -239,6 +240,21 @@
 #tab-shop .fgSwitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .22s ease; }
 #tab-shop .fgSwitch[aria-checked="true"] { background: linear-gradient(135deg, #ff2b2b, #d40000); }
 #tab-shop .fgSwitch[aria-checked="true"]::after { transform: translateX(24px); }
+#tab-video, #tab-video .card { min-width: 0; max-width: 100%; }
+#tab-video .card { background: #fff; border-radius: 20px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 8px 26px rgba(20,30,45,.08); }
+#tab-video .card h2 { margin: 0 0 10px; font-size: 17px; }
+#tab-video input[type=search] { padding: 12px; border-radius: 12px; border: 1.5px solid #dfe5ee; background: #fbfcfe; color: #17202b; min-width: 0; font-family: inherit; font-size: 15px; }
+#tab-video input:focus { outline: 2px solid #E7000C; outline-offset: 0; border-color: #E7000C; }
+#tab-video .switchRow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#tab-video .switchRow .grow { flex: 1; min-width: 0; }
+#tab-video .switchRow b { font-size: 16px; }
+#tab-video .switchRow span { display: block; color: #667085; font-size: 13px; margin-top: 2px; }
+#tab-video .fgSwitch { flex: none; width: 62px; height: 38px; border: none; border-radius: 999px; background: #d8d8de; position: relative; cursor: pointer; padding: 0; transition: background .22s ease; -webkit-tap-highlight-color: transparent; }
+#tab-video .fgSwitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .22s ease; }
+#tab-video .fgSwitch[aria-checked="true"] { background: linear-gradient(135deg, #ff2b2b, #d40000); }
+#tab-video .fgSwitch[aria-checked="true"]::after { transform: translateX(24px); }
+#tab-video .err { color: #b42318; font-size: 14px; margin-top: 8px; font-weight: 600; }
+#tab-video .ok { color: #067647; font-size: 14px; margin-top: 8px; font-weight: 600; }
 #tab-shop .bannerPrev { width: 100%; height: 120px; object-fit: cover; border-radius: 14px; display: none; margin-bottom: 10px; background: #eef2f7; }
 #tab-shop .fileLbl { display: inline-block; background: #fff; color: #344054; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(20,30,45,.10); }
 #tab-shop .prod .sold { color: #067647; font-size: 12.5px; font-weight: 800; }
@@ -272,6 +288,7 @@
     <button class="tabBtn" data-tab="photos">Photos</button>
     <button class="tabBtn" data-tab="add">Add Product</button>
     <button class="tabBtn" data-tab="shop">Shop</button>
+    <button class="tabBtn" data-tab="video">Video</button>
    </div>
   </div>
   <div class="installBar" id="fgInstallBar" style="display:none">
@@ -607,66 +624,6 @@
           <div class="grow"><b>Pull for a surprise offer</b><span id="sh-set-note-pullOffer">No surprise offer at the end.</span></div>
           <button class="fgSwitch" id="sh-set-pullOffer" data-setting="pullOffer" role="switch" aria-checked="false" aria-label="Pull for a surprise offer"></button>
         </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Continue Watching</b><span id="sh-set-note-vidContinue">Continue Watching shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-vidContinue" data-setting="vidContinue" role="switch" aria-checked="true" aria-label="Show Continue Watching"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Today's film</b><span id="sh-set-note-vidDaily">Today's film shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-vidDaily" data-setting="vidDaily" role="switch" aria-checked="true" aria-label="Show Today's film"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show My List</b><span id="sh-set-note-vidMyList">My List shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-vidMyList" data-setting="vidMyList" role="switch" aria-checked="true" aria-label="Show My List"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Video plays by itself</b><span id="sh-set-note-vidAutoplay">Video starts playing by itself.</span></div>
-          <button class="fgSwitch" id="sh-set-vidAutoplay" data-setting="vidAutoplay" role="switch" aria-checked="true" aria-label="Video plays by itself"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Next video plays by itself</b><span id="sh-set-note-vidAutoNext">Next video starts when one ends.</span></div>
-          <button class="fgSwitch" id="sh-set-vidAutoNext" data-setting="vidAutoNext" role="switch" aria-checked="true" aria-label="Next video plays by itself"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show notification bell</b><span id="sh-set-note-vidBell">Notification bell shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-vidBell" data-setting="vidBell" role="switch" aria-checked="true" aria-label="Show notification bell"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show video search</b><span id="sh-set-note-vidSearch">Search button shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-vidSearch" data-setting="vidSearch" role="switch" aria-checked="true" aria-label="Show video search"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Movies</b><span id="sh-set-note-catMovies">Movies shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catMovies" data-setting="catMovies" role="switch" aria-checked="true" aria-label="Show Movies"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Wild Explore</b><span id="sh-set-note-catWild">Wild Explore shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catWild" data-setting="catWild" role="switch" aria-checked="true" aria-label="Show Wild Explore"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Turkish Drama</b><span id="sh-set-note-catTurkish">Turkish Drama shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catTurkish" data-setting="catTurkish" role="switch" aria-checked="true" aria-label="Show Turkish Drama"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Trailers</b><span id="sh-set-note-catTrailers">Trailers shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catTrailers" data-setting="catTrailers" role="switch" aria-checked="true" aria-label="Show Trailers"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Gym</b><span id="sh-set-note-catGym">Gym shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catGym" data-setting="catGym" role="switch" aria-checked="true" aria-label="Show Gym"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Music</b><span id="sh-set-note-catMusic">Music shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catMusic" data-setting="catMusic" role="switch" aria-checked="true" aria-label="Show Music"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Games</b><span id="sh-set-note-catGames">Games shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catGames" data-setting="catGames" role="switch" aria-checked="true" aria-label="Show Games"></button>
-        </div>
-        <div class="switchRow" style="margin-top:14px">
-          <div class="grow"><b>Show Cartoon</b><span id="sh-set-note-catCartoon">Cartoon shows in videos.</span></div>
-          <button class="fgSwitch" id="sh-set-catCartoon" data-setting="catCartoon" role="switch" aria-checked="true" aria-label="Show Cartoon"></button>
-        </div>
         <div class="err" id="sh-19Err" style="display:none"></div>
         <div class="ok" id="sh-19Ok" style="display:none"></div>
       </div>
@@ -765,6 +722,121 @@
         <div class="ok" id="sh-msg" style="display:none"></div>
       </div>
     </div>
+    <div id="tab-video" style="display:none">
+      <div class="card">
+        <h2>Video settings</h2>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Continue Watching</b><span id="sh-set-note-vidContinue">Continue Watching shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidContinue" data-setting="vidContinue" role="switch" aria-checked="true" aria-label="Show Continue Watching"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Today's film</b><span id="sh-set-note-vidDaily">Today's film shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidDaily" data-setting="vidDaily" role="switch" aria-checked="true" aria-label="Show Today's film"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show My List</b><span id="sh-set-note-vidMyList">My List shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidMyList" data-setting="vidMyList" role="switch" aria-checked="true" aria-label="Show My List"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Video plays by itself</b><span id="sh-set-note-vidAutoplay">Video starts playing by itself.</span></div>
+          <button class="fgSwitch" id="sh-set-vidAutoplay" data-setting="vidAutoplay" role="switch" aria-checked="true" aria-label="Video plays by itself"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Next video plays by itself</b><span id="sh-set-note-vidAutoNext">Next video starts when one ends.</span></div>
+          <button class="fgSwitch" id="sh-set-vidAutoNext" data-setting="vidAutoNext" role="switch" aria-checked="true" aria-label="Next video plays by itself"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show notification bell</b><span id="sh-set-note-vidBell">Notification bell shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidBell" data-setting="vidBell" role="switch" aria-checked="true" aria-label="Show notification bell"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video search</b><span id="sh-set-note-vidSearch">Search button shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidSearch" data-setting="vidSearch" role="switch" aria-checked="true" aria-label="Show video search"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Movies</b><span id="sh-set-note-catMovies">Movies shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catMovies" data-setting="catMovies" role="switch" aria-checked="true" aria-label="Show Movies"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Wild Explore</b><span id="sh-set-note-catWild">Wild Explore shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catWild" data-setting="catWild" role="switch" aria-checked="true" aria-label="Show Wild Explore"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Turkish Drama</b><span id="sh-set-note-catTurkish">Turkish Drama shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catTurkish" data-setting="catTurkish" role="switch" aria-checked="true" aria-label="Show Turkish Drama"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Trailers</b><span id="sh-set-note-catTrailers">Trailers shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catTrailers" data-setting="catTrailers" role="switch" aria-checked="true" aria-label="Show Trailers"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Gym</b><span id="sh-set-note-catGym">Gym shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catGym" data-setting="catGym" role="switch" aria-checked="true" aria-label="Show Gym"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Music</b><span id="sh-set-note-catMusic">Music shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catMusic" data-setting="catMusic" role="switch" aria-checked="true" aria-label="Show Music"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Games</b><span id="sh-set-note-catGames">Games shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catGames" data-setting="catGames" role="switch" aria-checked="true" aria-label="Show Games"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Cartoon</b><span id="sh-set-note-catCartoon">Cartoon shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catCartoon" data-setting="catCartoon" role="switch" aria-checked="true" aria-label="Show Cartoon"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show History button</b><span id="sh-set-note-vidHistory">History button shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidHistory" data-setting="vidHistory" role="switch" aria-checked="true" aria-label="Show History button"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Rotate button</b><span id="sh-set-note-vidRotate">Rotate button shows on wide videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidRotate" data-setting="vidRotate" role="switch" aria-checked="true" aria-label="Show Rotate button"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Pin by holding Rotate</b><span id="sh-set-note-vidPin">Holding Rotate for 2 seconds pins the video.</span></div>
+          <button class="fgSwitch" id="sh-set-vidPin" data-setting="vidPin" role="switch" aria-checked="true" aria-label="Pin by holding Rotate"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Same artist row</b><span id="sh-set-note-vidSameArtist">Same artist videos show in pin mode.</span></div>
+          <button class="fgSwitch" id="sh-set-vidSameArtist" data-setting="vidSameArtist" role="switch" aria-checked="true" aria-label="Same artist row"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show add video button</b><span id="sh-set-note-vidAddVideo">Logo button to add a video shows.</span></div>
+          <button class="fgSwitch" id="sh-set-vidAddVideo" data-setting="vidAddVideo" role="switch" aria-checked="true" aria-label="Show add video button"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video Like</b><span id="sh-set-note-vidLike">Like button shows under videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidLike" data-setting="vidLike" role="switch" aria-checked="true" aria-label="Show video Like"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video Views</b><span id="sh-set-note-vidViews">Views count shows under videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidViews" data-setting="vidViews" role="switch" aria-checked="true" aria-label="Show video Views"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video comments</b><span id="sh-set-note-vidComments">Comment button shows under videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidComments" data-setting="vidComments" role="switch" aria-checked="true" aria-label="Show video comments"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video Share</b><span id="sh-set-note-vidShare">Share button shows under videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidShare" data-setting="vidShare" role="switch" aria-checked="true" aria-label="Show video Share"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video Save</b><span id="sh-set-note-vidSave">Save button shows under videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidSave" data-setting="vidSave" role="switch" aria-checked="true" aria-label="Show video Save"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Friends button</b><span id="sh-set-note-vidFriends">Friends button shows in comments.</span></div>
+          <button class="fgSwitch" id="sh-set-vidFriends" data-setting="vidFriends" role="switch" aria-checked="true" aria-label="Show Friends button"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Visitors</b><span id="sh-set-note-vidVisitors">Visitors button shows in Friends.</span></div>
+          <button class="fgSwitch" id="sh-set-vidVisitors" data-setting="vidVisitors" role="switch" aria-checked="true" aria-label="Show Visitors"></button>
+        </div>
+        <div class="err" id="vid-19Err" style="display:none"></div>
+        <div class="ok" id="vid-19Ok" style="display:none"></div>
+      </div>
+    </div>
   </div>
 </div>
 <div id="fg-confirmSheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="fg-confirmTitle">
@@ -827,7 +899,7 @@
   });
 
   window.__fgTab = function (name) {
-    ["orders", "photos", "add", "shop"].forEach(function (t) {
+    ["orders", "photos", "add", "shop", "video"].forEach(function (t) {
       document.getElementById("tab-" + t).style.display = t === name ? "block" : "none";
     });
     tabsEl.querySelectorAll(".tabBtn").forEach(function (b) {
@@ -844,7 +916,7 @@
       if (name === "orders" && window.__fgReloadOrders) window.__fgReloadOrders();
       if (name === "photos" && window.__fgStartPhotos) window.__fgStartPhotos();
       if (name === "add" && window.__fgReloadAdd) window.__fgReloadAdd();
-      if (name === "shop" && !window.__fgShopDirty && window.__fgStartShop) window.__fgStartShop();
+      if ((name === "shop" || name === "video") && !window.__fgShopDirty && window.__fgStartShop) window.__fgStartShop();
     }
   };
   function fgPanelFresh() {
@@ -852,7 +924,7 @@
     var cur = (location.hash || "#orders").replace("#", "");
     if (cur === "photos" && window.__fgStartPhotos) window.__fgStartPhotos();
     if (cur === "add" && window.__fgReloadAdd) window.__fgReloadAdd();
-    if (cur === "shop" && !window.__fgShopDirty && window.__fgStartShop) window.__fgStartShop();
+    if ((cur === "shop" || cur === "video") && !window.__fgShopDirty && window.__fgStartShop) window.__fgStartShop();
   }
   document.addEventListener("visibilitychange", fgPanelFresh);
   window.addEventListener("pageshow", fgPanelFresh);
@@ -885,7 +957,7 @@
     var start = "orders";
     try {
       var h = (location.hash || "").replace("#", "");
-      if (["orders", "photos", "add", "shop"].indexOf(h) !== -1) start = h;
+      if (["orders", "photos", "add", "shop", "video"].indexOf(h) !== -1) start = h;
       if (new URLSearchParams(location.search).get("photo")) start = "add";
     } catch (e) {}
     window.__fgTab(start);
@@ -3049,7 +3121,19 @@
     ["catGym", true, "Gym will show in videos.", "Gym is hidden in videos."],
     ["catMusic", true, "Music will show in videos.", "Music is hidden in videos."],
     ["catGames", true, "Games will show in videos.", "Games is hidden in videos."],
-    ["catCartoon", true, "Cartoon will show in videos.", "Cartoon is hidden in videos."]
+    ["catCartoon", true, "Cartoon will show in videos.", "Cartoon is hidden in videos."],
+    ["vidHistory", true, "History button will show.", "History button is hidden."],
+    ["vidRotate", true, "Rotate button will show.", "Rotate button is hidden."],
+    ["vidPin", true, "Pin by holding Rotate is on.", "Pin by holding Rotate is off."],
+    ["vidSameArtist", true, "Same artist row will show in pin mode.", "Same artist row is hidden."],
+    ["vidAddVideo", true, "Add video button will show.", "Add video button is hidden."],
+    ["vidLike", true, "Video Like will show.", "Video Like is hidden."],
+    ["vidViews", true, "Video Views will show.", "Video Views is hidden."],
+    ["vidComments", true, "Video comments will show.", "Video comments are hidden."],
+    ["vidShare", true, "Video Share will show.", "Video Share is hidden."],
+    ["vidSave", true, "Video Save will show.", "Video Save is hidden."],
+    ["vidFriends", true, "Friends button will show.", "Friends button is hidden."],
+    ["vidVisitors", true, "Visitors will show.", "Visitors is hidden."]
   ];
   var fg19State = {};
   FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
@@ -3105,7 +3189,19 @@
     catGym: ["Gym shows in videos.", "Gym is hidden in videos."],
     catMusic: ["Music shows in videos.", "Music is hidden in videos."],
     catGames: ["Games shows in videos.", "Games is hidden in videos."],
-    catCartoon: ["Cartoon shows in videos.", "Cartoon is hidden in videos."]
+    catCartoon: ["Cartoon shows in videos.", "Cartoon is hidden in videos."],
+    vidHistory: ["History button shows in videos.", "History button is hidden."],
+    vidRotate: ["Rotate button shows on wide videos.", "Rotate button is hidden."],
+    vidPin: ["Holding Rotate for 2 seconds pins the video.", "Pin is off. Rotate tap still works."],
+    vidSameArtist: ["Same artist videos show in pin mode.", "Same artist row is hidden."],
+    vidAddVideo: ["Logo button to add a video shows.", "Add video button is hidden."],
+    vidLike: ["Like button shows under videos.", "Video Like button is hidden."],
+    vidViews: ["Views count shows under videos.", "Video Views is hidden."],
+    vidComments: ["Comment button shows under videos.", "Video comments are hidden."],
+    vidShare: ["Share button shows under videos.", "Video Share button is hidden."],
+    vidSave: ["Save button shows under videos.", "Video Save button is hidden."],
+    vidFriends: ["Friends button shows in comments.", "Friends button is hidden."],
+    vidVisitors: ["Visitors button shows in Friends.", "Visitors button is hidden."]
   };
   function render19() {
     FG19.forEach(function (row) {
@@ -3137,7 +3233,8 @@
         okText = "Online payment is off. Cash on Delivery is on.";
       }
       render19();
-      if (!await setSetting(body, "sh-19Err", "sh-19Ok", okText)) {
+      var inVideo = !!(btn.closest && btn.closest("#tab-video"));
+      if (!await setSetting(body, inVideo ? "vid-19Err" : "sh-19Err", inVideo ? "vid-19Ok" : "sh-19Ok", okText)) {
         fg19State = old;
         render19();
       }
@@ -3816,40 +3913,46 @@ setInterval(function(){paintProductRows();paintOrders();},2000);
 
 <script>
 /* Setting saaf — hisso me baantna aur dhoondhna (Shiva, 2026-12-28).
+   Video wali setting alag Video tab me (Shiva, 2026-12-28).
    Koi setting hati nahi, koi haal badla nahi, sirf jagah aur search. */
 (function(){
 "use strict";
-var GROUPS=[
+var SHOP_GROUPS=[
  ["Scroll",["reelScroll","cartBottom","cartStopSize","topBarTop","cartHideScroll","miniBar","categoryTop","backTop","scrollLine","floatLike","autoScroll","scrubBubble","peekNext","continuePlace"]],
  ["Photo",["photoBehind","sideSwipe","turnScroll","wipeScroll","storyScroll"]],
  ["Show or hide",["mixProducts","cardNamePrice","likeComment","showReviews","writeReviews","wishlist","share","categoryBar","search","topVideo","viewAll","hideOut","soldCount"]],
  ["Cart and payment",["cod","onlinePay","couponBox","orderCancel"]],
- ["Sale and offer",["pullOffer"]],
- ["Video",["vidContinue","vidDaily","vidMyList","vidAutoplay","vidAutoNext","vidBell","vidSearch"]],
+ ["Sale and offer",["pullOffer"]]
+];
+var VIDEO_GROUPS=[
+ ["Video",["vidContinue","vidDaily","vidMyList","vidAutoplay","vidAutoNext","vidBell","vidSearch","vidHistory","vidRotate","vidPin","vidSameArtist","vidAddVideo"]],
+ ["Like and Comment",["vidLike","vidViews","vidComments","vidShare","vidSave","vidFriends","vidVisitors"]],
  ["Video categories",["catMovies","catWild","catTurkish","catTrailers","catGym","catMusic","catGames","catCartoon"]]
 ];
 function rowOf(key){
   var b=document.getElementById("sh-set-"+key);
   return b?b.closest(".switchRow"):null;
 }
-function organize(){
-  var tab=document.getElementById("tab-shop");
-  if(!tab||document.getElementById("fgSetSearch"))return;
+function organizeTab(tabId,cardTitle,groups,searchId,noneId,example,errId,okId){
+  var tab=document.getElementById(tabId);
+  if(!tab||document.getElementById(searchId))return;
   var settingsCard=null;
-  tab.querySelectorAll(".card h2").forEach(function(h){if(h.textContent.trim()==="Shop settings")settingsCard=h.parentElement;});
+  tab.querySelectorAll(".card h2").forEach(function(h){if(h.textContent.trim()===cardTitle)settingsCard=h.parentElement;});
   if(!settingsCard)return;
   /* search dabba sabse upar */
   var searchCard=document.createElement("div");
-  searchCard.className="card";searchCard.id="fgSetSearchCard";
-  searchCard.innerHTML='<h2>Find a setting</h2><input type="search" id="fgSetSearch" placeholder="Search setting, example: reel" autocomplete="off" style="width:100%;box-sizing:border-box"><div id="fgSetNone" style="display:none;color:#667085;font-size:14px;margin-top:10px">No setting found.</div>';
+  searchCard.className="card";searchCard.id=searchId+"Card";
+  searchCard.innerHTML='<h2>Find a setting</h2><input type="search" id="'+searchId+'" placeholder="Search setting, example: '+example+'" autocomplete="off" style="width:100%;box-sizing:border-box"><div id="'+noneId+'" style="display:none;color:#667085;font-size:14px;margin-top:10px">No setting found.</div>';
   tab.insertBefore(searchCard,tab.firstChild);
-  /* photo bar wali do setting Scroll hisse me lao */
-  ["sh-barBtn","sh-barScrollBtn"].forEach(function(id){
-    var b=document.getElementById(id);if(!b)return;
-    var r=b.closest(".switchRow");if(r)settingsCard.appendChild(r);
-  });
-  var err=document.getElementById("sh-19Err"),ok=document.getElementById("sh-19Ok");
-  GROUPS.forEach(function(g){
+  if(tabId==="tab-shop"){
+    /* photo bar wali do setting Scroll hisse me lao */
+    ["sh-barBtn","sh-barScrollBtn"].forEach(function(id){
+      var b=document.getElementById(id);if(!b)return;
+      var r=b.closest(".switchRow");if(r)settingsCard.appendChild(r);
+    });
+  }
+  var err=document.getElementById(errId),ok=document.getElementById(okId);
+  groups.forEach(function(g){
     var head=document.createElement("h3");
     head.className="fgGroupHead";head.textContent=g[0];
     head.style.cssText="margin:20px 0 4px;font-size:15px;color:#c40000";
@@ -3866,12 +3969,12 @@ function organize(){
   });
   if(err)settingsCard.appendChild(err);
   if(ok)settingsCard.appendChild(ok);
-  var input=document.getElementById("fgSetSearch");
+  var input=document.getElementById(searchId);
   input.addEventListener("input",function(){
     var q=input.value.trim().toLowerCase();
     var any=false;
     tab.querySelectorAll(".card").forEach(function(card){
-      if(card.id==="fgSetSearchCard")return;
+      if(card.id===searchId+"Card")return;
       var rows=card.querySelectorAll(".switchRow");
       if(!q){card.style.display="";rows.forEach(function(r){r.style.display="";});
         card.querySelectorAll(".fgGroupHead").forEach(function(h){h.style.display="";});return;}
@@ -3893,8 +3996,12 @@ function organize(){
         h.style.display=vis?"":"none";
       });
     });
-    document.getElementById("fgSetNone").style.display=(q&&!any)?"block":"none";
+    document.getElementById(noneId).style.display=(q&&!any)?"block":"none";
   });
+}
+function organize(){
+  organizeTab("tab-shop","Shop settings",SHOP_GROUPS,"fgSetSearch","fgSetNone","reel","sh-19Err","sh-19Ok");
+  organizeTab("tab-video","Video settings",VIDEO_GROUPS,"fgVidSetSearch","fgVidSetNone","movies","vid-19Err","vid-19Ok");
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",organize);
 else organize();

@@ -1091,7 +1091,18 @@
       html.fg-nocancel .fg-cancel-btn{display:none}
       /* Video hisse ki panel setting (Shiva, 2026-12-28):
          shuruaat sab ON, website jaisi hai waisi. */
-      html.fg-vidnocw #rvCwRow,html.fg-vidnocw #rvHistBtn{display:none!important}
+      html.fg-vidnocw #rvCwRow{display:none!important}
+      html.fg-vidnohist #rvHistBtn{display:none!important}
+      html.fg-vidnorotate .rv-rotate{display:none!important}
+      html.fg-vidnosame .rv-relwrap{display:none!important}
+      html.fg-vidnoadd #rvAddBtn{display:none!important}
+      html.fg-vidnolike #rvActLike{display:none!important}
+      html.fg-vidnoviews #rvActViews{display:none!important}
+      html.fg-vidnocomments #rvActComment{display:none!important}
+      html.fg-vidnoshare #rvActShare{display:none!important}
+      html.fg-vidnosave #rvActSave{display:none!important}
+      html.fg-vidnofriends #rvFriendsBtn{display:none!important}
+      html.fg-vidnovisitors #rvVisitorsBtn{display:none!important}
       html.fg-vidnodaily #rvDailyRow{display:none!important}
       html.fg-vidnomylist #rvSavedRow,html.fg-vidnomylist #rvSavedBtn{display:none!important}
       html.fg-vidnobell #rvBellBtn{display:none!important}
@@ -3405,7 +3416,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         couponBox:true, orderCancel:true, reelScroll:false,
         cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false,
         autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false, cartStopSize:false,
-        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true };
+        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3650,7 +3661,19 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           catGym: data.catGym !== false,
           catMusic: data.catMusic !== false,
           catGames: data.catGames !== false,
-          catCartoon: data.catCartoon !== false
+          catCartoon: data.catCartoon !== false,
+          vidHistory: data.vidHistory !== false,
+          vidRotate: data.vidRotate !== false,
+          vidPin: data.vidPin !== false,
+          vidSameArtist: data.vidSameArtist !== false,
+          vidAddVideo: data.vidAddVideo !== false,
+          vidLike: data.vidLike !== false,
+          vidViews: data.vidViews !== false,
+          vidComments: data.vidComments !== false,
+          vidShare: data.vidShare !== false,
+          vidSave: data.vidSave !== false,
+          vidFriends: data.vidFriends !== false,
+          vidVisitors: data.vidVisitors !== false
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
@@ -3705,6 +3728,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rootCls.toggle("fg-nocat-music", !nextSet.catMusic);
         rootCls.toggle("fg-nocat-games", !nextSet.catGames);
         rootCls.toggle("fg-nocat-cartoon", !nextSet.catCartoon);
+        rootCls.toggle("fg-vidnohist", !nextSet.vidHistory);
+        rootCls.toggle("fg-vidnorotate", !nextSet.vidRotate);
+        rootCls.toggle("fg-vidnopin", !nextSet.vidPin);
+        rootCls.toggle("fg-vidnosame", !nextSet.vidSameArtist);
+        rootCls.toggle("fg-vidnoadd", !nextSet.vidAddVideo);
+        rootCls.toggle("fg-vidnolike", !nextSet.vidLike);
+        rootCls.toggle("fg-vidnoviews", !nextSet.vidViews);
+        rootCls.toggle("fg-vidnocomments", !nextSet.vidComments);
+        rootCls.toggle("fg-vidnoshare", !nextSet.vidShare);
+        rootCls.toggle("fg-vidnosave", !nextSet.vidSave);
+        rootCls.toggle("fg-vidnofriends", !nextSet.vidFriends);
+        rootCls.toggle("fg-vidnovisitors", !nextSet.vidVisitors);
         /* Jo category panel se band ho gayi aur wahi khuli
            hai, to All par wapas aa jao. */
         var fgActiveCat = document.querySelector(".rv-cat.is-active[data-cat]");
@@ -8301,6 +8336,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvPinToastTimer = setTimeout(function(){ rvPinToastEl.classList.remove("on"); }, 1900);
       }
       function rvStickToggle(){
+        /* Panel setting (Shiva, 2026-12-28): pin band ho to
+           Rotate dabaye rakhne se pin nahi lagegi; pehle se
+           lagi pin band karna phir bhi chalega. */
+        if (!rvStickOn && window.__fgShop && window.__fgShop.vidPin === false) return;
         rvStickOn = !rvStickOn;
         rvStickSync();
         if (navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
