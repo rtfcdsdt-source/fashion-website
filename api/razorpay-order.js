@@ -98,13 +98,27 @@ module.exports = async function (req, res) {
     var cfgConn = getConnString();
     if (cfgConn) {
       var cfgRows = await neonQuery(cfgConn,
-        "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge','online_pay','coupon_box')", []);
+        "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge','online_pay','coupon_box','x_free_above','x_sale_on','x_sale_pct','x_sale_ends','x_schedule_on','x_open_time','x_close_time')", []);
       cfgRows.forEach(function (r) {
         if (r.skey === "shop_open") shopCfg.open = r.sval !== "0";
         if (r.skey === "delivery_charge") shopCfg.delivery = parseInt(r.sval, 10) || 0;
         if (r.skey === "online_pay") shopCfg.onlinePay = r.sval !== "0";
         if (r.skey === "coupon_box") shopCfg.couponBox = r.sval !== "0";
+        if (r.skey === "x_free_above") shopCfg.freeAbove = parseInt(r.sval, 10) || 0;
+        if (r.skey === "x_sale_on") shopCfg.saleOn = r.sval === "1";
+        if (r.skey === "x_sale_pct") shopCfg.salePct = Math.min(90, parseInt(r.sval, 10) || 0);
+        if (r.skey === "x_sale_ends") shopCfg.saleEnds = r.sval;
+        if (r.skey === "x_schedule_on") shopCfg._sched = r.sval === "1";
+        if (r.skey === "x_open_time") shopCfg._openT = r.sval;
+        if (r.skey === "x_close_time") shopCfg._closeT = r.sval;
       });
+      if (shopCfg._sched && /^\d{2}:\d{2}$/.test(shopCfg._openT || "") && /^\d{2}:\d{2}$/.test(shopCfg._closeT || "")) {
+        var nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
+        var curT = String(nowIst.getUTCHours()).padStart(2, "0") + ":" + String(nowIst.getUTCMinutes()).padStart(2, "0");
+        var inTime = shopCfg._openT <= shopCfg._closeT ? (curT >= shopCfg._openT && curT < shopCfg._closeT) : (curT >= shopCfg._openT || curT < shopCfg._closeT);
+        if (!inTime) shopCfg.open = false;
+      }
+      if (shopCfg.saleOn && shopCfg.saleEnds && Date.parse(shopCfg.saleEnds) && Date.now() > Date.parse(shopCfg.saleEnds)) shopCfg.saleOn = false;
     }
   } catch (e) { /* table na ho to chalu, muft */ }
   if (!shopCfg.open) {
@@ -112,6 +126,15 @@ module.exports = async function (req, res) {
   }
   if (!shopCfg.onlinePay) {
     return send(res, 403, { ok: false, error: "Online payment is not available right now. Please use Cash on Delivery." });
+  }
+  // Sale % kam + itne ke upar free delivery — orders.js jaisa
+  // hi hisaab, taaki payment aur order ki rakam mile.
+  function fgSaleFree(itemsPaise, discountPaise) {
+    var items = itemsPaise;
+    if (shopCfg.saleOn && shopCfg.salePct > 0) items = Math.max(100, Math.round(items * (100 - shopCfg.salePct) / 100));
+    var after = items - discountPaise;
+    var del = (shopCfg.freeAbove > 0 && after >= shopCfg.freeAbove * 100) ? 0 : (shopCfg.delivery || 0) * 100;
+    return after + del;
   }
   async function couponPaise(itemsPaise) {
     var code = typeof body.coupon === "string" ? body.coupon.trim().toUpperCase().slice(0, 30) : "";
@@ -166,7 +189,7 @@ module.exports = async function (req, res) {
     }
     var cpn = await couponPaise(cartAmount);
     if (cpn.error) return send(res, 400, { ok: false, error: cpn.error });
-    cartAmount = cartAmount - cpn.discount + shopCfg.delivery * 100;
+    cartAmount = fgSaleFree(cartAmount, cpn.discount);
     body = { productId: "cart", _cartAmount: cartAmount, _cartName: cartNames.join("; ").slice(0, 400) };
   }
   var productId = body.productId;
@@ -231,7 +254,7 @@ module.exports = async function (req, res) {
   if (!body._cartAmount) {
     var cpn2 = await couponPaise(amountPaise);
     if (cpn2.error) return send(res, 400, { ok: false, error: cpn2.error });
-    amountPaise = amountPaise - cpn2.discount + shopCfg.delivery * 100;
+    amountPaise = fgSaleFree(amountPaise, cpn2.discount);
   }
   var keyId = process.env.RAZORPAY_KEY_ID;
   var secret = process.env.RAZORPAY_KEY_SECRET;

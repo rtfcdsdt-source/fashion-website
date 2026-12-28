@@ -3273,5 +3273,291 @@ if (window.__fgCode) { window.__fgOpenPanel(); }
   }
 })();
 </script>
+<script>
+/* 25 khaas cheezein — panel hissa (Shiva, 2026-12-28).
+   Saari setting panel par, saaf English, kam likha. */
+(function(){
+"use strict";
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function rs(n){return "₹"+Number(n||0).toLocaleString("en-IN");}
+function code(){return window.__fgCode||localStorage.getItem("fg-admin-token")||"";}
+async function xpost(action,body){
+  body=body||{};body.code=code();
+  var r=await fetch("/api/extra?action="+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  var d=null;try{d=await r.json();}catch(e){}
+  return{ok:r.ok&&d&&d.ok,d:d};
+}
+var style=document.createElement("style");
+style.textContent=".fgx-row{display:flex;gap:8px;align-items:center;margin:8px 0}.fgx-row input,.fgx-row select{flex:1;min-width:0}"+
+".fgx-note{font-size:13px;color:#15803d;font-weight:700}.fgx-err{font-size:13px;color:#c40000;font-weight:700}"+
+".fgx-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}"+
+".fgx-stat{background:#fafafa;border:1px solid #eee;border-radius:14px;padding:10px;text-align:center}"+
+".fgx-stat b{display:block;font-size:18px}.fgx-stat span{font-size:12px;color:#666}"+
+".fgx-item{border-top:1px solid #f0f0f0;padding:9px 0;font-size:14px}";
+document.head.appendChild(style);
+
+var catalogue=[]; /* {id,name,price,img} */
+async function loadCatalogue(){
+  try{
+    var f=await(await fetch("/api/products?action=featured",{cache:"no-store"})).json();
+    (f.items||[]).forEach(function(it){catalogue.push({id:it.id,name:it.title,price:it.price,img:it.img});});
+    var s=await(await fetch("/api/products?action=shop",{cache:"no-store"})).json();
+    (s.products||[]).forEach(function(p){catalogue.push({id:"h-"+p[0],name:p[1],price:p[2],img:p[3]});});
+    var u=await(await fetch("/api/products",{cache:"no-store"})).json();
+    (u.products||[]).forEach(function(p){catalogue.push({id:p.id,name:p.name,price:p.price,img:p.photo});});
+  }catch(e){}
+}
+function byName(name){return catalogue.filter(function(p){return p.name===name;})[0];}
+
+function buildCard(){
+  var tab=document.getElementById("tab-shop");
+  if(!tab||document.getElementById("fgxCard"))return;
+  var card=document.createElement("div");card.className="card";card.id="fgxCard";
+  card.innerHTML=
+  "<h2>More shop tools</h2>"+
+  '<span class="lbl">Free delivery above (₹, 0 = off)</span><div class="fgx-row"><input type="number" id="fgx-freeAbove" min="0" inputmode="numeric" placeholder="Example: 999"><button id="fgx-freeBtn">Save</button></div>'+
+  '<div class="switchRow" style="margin-top:12px"><div class="grow"><b>Sale on all products</b><span id="fgx-saleNote">Sale is off.</span></div>'+
+  '<button class="fgSwitch" id="fgx-saleOn" role="switch" aria-checked="false" aria-label="Sale on all products"></button></div>'+
+  '<span class="lbl">Sale percent off</span><div class="fgx-row"><input type="number" id="fgx-salePct" min="0" max="90" inputmode="numeric" placeholder="Example: 10"><button id="fgx-salePctBtn">Save</button></div>'+
+  '<span class="lbl">Sale ends (date and time)</span><div class="fgx-row"><input type="datetime-local" id="fgx-saleEnds"><button id="fgx-saleEndsBtn">Save</button></div>'+
+  '<span class="lbl">Customers also bought (choose up to 3)</span><div id="fgx-also"></div>'+
+  '<span class="lbl">Delivery days (pincode check)</span><div class="fgx-row"><input type="text" id="fgx-pinDays" placeholder="Example: 6–8 days"><button id="fgx-pinBtn">Save</button></div>'+
+  '<div class="switchRow" style="margin-top:12px"><div class="grow"><b>Open and close by time</b><span id="fgx-schedNote">Shop stays as you set it.</span></div>'+
+  '<button class="fgSwitch" id="fgx-schedOn" role="switch" aria-checked="false" aria-label="Open and close by time"></button></div>'+
+  '<span class="lbl">Open time / Close time</span><div class="fgx-row"><input type="time" id="fgx-openTime"><input type="time" id="fgx-closeTime"><button id="fgx-timeBtn">Save</button></div>'+
+  '<div class="fgx-note" id="fgx-ok"></div><div class="fgx-err" id="fgx-err"></div>'+
+  "<h2 style='margin-top:22px'>Sales report</h2><div id='fgx-report'>Loading…</div>"+
+  "<h2 style='margin-top:22px'>Questions from customers</h2><div id='fgx-qa'>Loading…</div>"+
+  "<h2 style='margin-top:22px'>Poster and QR code</h2>"+
+  '<span class="lbl">Choose product for poster</span><div class="fgx-row"><select id="fgx-posterSel"></select><button id="fgx-posterBtn">Make poster</button></div>'+
+  '<div class="fgx-row"><button id="fgx-qrBtn">Download shop QR code</button></div>'+
+  '<div id="fgx-qrBox" style="text-align:center"></div>';
+  tab.insertBefore(card,tab.children[1]||null);
+  wireCard(card);
+}
+function ok(msg){var e=document.getElementById("fgx-ok");if(e){e.textContent=msg;setTimeout(function(){e.textContent="";},3500);}}
+function err(msg){var e=document.getElementById("fgx-err");if(e){e.textContent=msg;setTimeout(function(){e.textContent="";},3500);}}
+async function save(body,msg){
+  var r=await xpost("set",body);
+  if(r.ok)ok(msg);else err("Not saved. Try again.");
+  return r.ok;
+}
+function wireCard(card){
+  function on(id,fn){var e=document.getElementById(id);if(e)e.addEventListener("click",fn);}
+  on("fgx-freeBtn",function(){save({freeAbove:parseInt(document.getElementById("fgx-freeAbove").value,10)||0},"Free delivery saved.");});
+  on("fgx-salePctBtn",function(){save({salePct:parseInt(document.getElementById("fgx-salePct").value,10)||0},"Sale percent saved.");});
+  on("fgx-saleEndsBtn",function(){
+    var v=document.getElementById("fgx-saleEnds").value;
+    save({saleEnds:v?new Date(v).toISOString():""},"Sale end saved.");
+  });
+  on("fgx-pinBtn",function(){save({pinDays:document.getElementById("fgx-pinDays").value.trim()},"Delivery days saved.");});
+  on("fgx-timeBtn",function(){save({openTime:document.getElementById("fgx-openTime").value,closeTime:document.getElementById("fgx-closeTime").value},"Shop time saved.");});
+  var saleBtn=document.getElementById("fgx-saleOn");
+  saleBtn.addEventListener("click",async function(){
+    var next=saleBtn.getAttribute("aria-checked")!=="true";
+    saleBtn.setAttribute("aria-checked",next?"true":"false");
+    document.getElementById("fgx-saleNote").textContent=next?"Sale is on. Old price shows cut.":"Sale is off.";
+    if(!await save({saleOn:next},next?"Sale is on.":"Sale is off."))saleBtn.setAttribute("aria-checked",next?"false":"true");
+  });
+  var schedBtn=document.getElementById("fgx-schedOn");
+  schedBtn.addEventListener("click",async function(){
+    var next=schedBtn.getAttribute("aria-checked")!=="true";
+    schedBtn.setAttribute("aria-checked",next?"true":"false");
+    document.getElementById("fgx-schedNote").textContent=next?"Shop opens and closes by time.":"Shop stays as you set it.";
+    if(!await save({scheduleOn:next},next?"Time setting is on.":"Time setting is off."))schedBtn.setAttribute("aria-checked",next?"false":"true");
+  });
+  on("fgx-qrBtn",function(){
+    var url="https://fashion-website-theta-taupe.vercel.app";
+    var img="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data="+encodeURIComponent(url);
+    document.getElementById("fgx-qrBox").innerHTML='<img src="'+img+'" alt="Shop QR code" style="width:220px;height:220px"><br><a href="'+img+'" download="fashion-goals-qr.png" target="_blank" rel="noopener"><b>Save QR image</b></a>';
+  });
+  on("fgx-posterBtn",makePoster);
+  loadSettings();loadReport();loadQa();
+}
+async function loadSettings(){
+  try{
+    var d=await(await fetch("/api/extra?action=settings",{cache:"no-store"})).json();
+    if(!d.ok)return;
+    document.getElementById("fgx-freeAbove").value=d.freeAbove||"";
+    document.getElementById("fgx-salePct").value=d.salePct||"";
+    if(d.saleEnds){var dt=new Date(d.saleEnds);if(!isNaN(dt))document.getElementById("fgx-saleEnds").value=dt.toISOString().slice(0,16);}
+    document.getElementById("fgx-pinDays").value=d.pinDays||"";
+    document.getElementById("fgx-openTime").value=d.openTime||"";
+    document.getElementById("fgx-closeTime").value=d.closeTime||"";
+    document.getElementById("fgx-saleOn").setAttribute("aria-checked",d.saleOn?"true":"false");
+    document.getElementById("fgx-saleNote").textContent=d.saleOn?"Sale is on. Old price shows cut.":"Sale is off.";
+    document.getElementById("fgx-schedOn").setAttribute("aria-checked",d.scheduleOn?"true":"false");
+    document.getElementById("fgx-schedNote").textContent=d.scheduleOn?"Shop opens and closes by time.":"Shop stays as you set it.";
+    window.__fgxStock=d.stock||{};
+    /* Saath wala chunav */
+    var also=document.getElementById("fgx-also");
+    also.innerHTML=[0,1,2].map(function(i){
+      return '<div class="fgx-row"><select data-also="'+i+'"><option value="">None</option>'+
+        catalogue.map(function(p){return '<option value="'+esc(p.id)+'"'+((d.alsoIds||[])[i]===p.id?" selected":"")+'>'+esc(p.name)+'</option>';}).join("")+
+        "</select></div>";
+    }).join("")+'<div class="fgx-row"><button id="fgx-alsoBtn">Save</button></div>';
+    document.getElementById("fgx-alsoBtn").addEventListener("click",function(){
+      var ids=[].map.call(also.querySelectorAll("[data-also]"),function(s){return s.value;}).filter(Boolean);
+      save({alsoIds:ids},"Saved.");
+    });
+    var sel=document.getElementById("fgx-posterSel");
+    sel.innerHTML=catalogue.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+" — "+rs(p.price)+"</option>";}).join("");
+    paintProductRows();
+  }catch(e){}
+}
+async function loadReport(){
+  var box=document.getElementById("fgx-report");if(!box)return;
+  var r=await xpost("report",{});
+  if(!r.ok){box.textContent="Report will show after login.";return;}
+  var s=r.d.sums||{};
+  window.__fgxRepeat=r.d.repeatMobiles||[];
+  box.innerHTML='<div class="fgx-grid">'+
+    '<div class="fgx-stat"><b>'+(s.today_n||0)+'</b><span>Today orders</span><b>'+rs(s.today_rs)+'</b></div>'+
+    '<div class="fgx-stat"><b>'+(s.week_n||0)+'</b><span>7 days orders</span><b>'+rs(s.week_rs)+'</b></div>'+
+    '<div class="fgx-stat"><b>'+(s.month_n||0)+'</b><span>30 days orders</span><b>'+rs(s.month_rs)+'</b></div></div>'+
+    ((r.d.top||[]).length?'<div class="fgx-item"><b>Best selling:</b> '+r.d.top.map(function(t){return esc(t.product)+" ("+t.n+")";}).join(", ")+"</div>":"")+
+    ((r.d.lowStock||[]).length?'<div class="fgx-item" style="color:#c40000"><b>Low stock:</b> '+r.d.lowStock.map(function(t){return esc(t.name)+" — "+t.stock+" left";}).join(", ")+"</div>":"")+
+    ((r.d.views||[]).length?'<div class="fgx-item"><b>Most seen:</b><br>'+r.d.views.slice(0,10).map(function(v){
+      var p=catalogue.filter(function(x){return x.id===v.product_id;})[0];
+      return esc(p?p.name:v.product_id)+" — seen "+v.views+", liked "+(v.likes||0);
+    }).join("<br>")+"</div>":"");
+  paintOrders();
+}
+async function loadQa(){
+  var box=document.getElementById("fgx-qa");if(!box)return;
+  var r=await xpost("qa-list",{});
+  if(!r.ok){box.textContent="Questions will show after login.";return;}
+  if(!r.d.items.length){box.innerHTML='<div class="fgx-item">No questions yet.</div>';return;}
+  box.innerHTML=r.d.items.map(function(q){
+    var p=catalogue.filter(function(x){return x.id===q.product_id;})[0];
+    return '<div class="fgx-item" data-qa="'+q.id+'"><b>'+esc(p?p.name:q.product_id)+'</b><br>'+
+      esc(q.name||"Customer")+": "+esc(q.question)+
+      (q.answer?'<br><span class="fgx-note">Your answer: '+esc(q.answer)+"</span>":"")+
+      '<div class="fgx-row"><input type="text" placeholder="Write answer" value="'+esc(q.answer||"")+'"><button data-ans>Save</button><button data-del>Delete</button></div></div>';
+  }).join("");
+  box.querySelectorAll("[data-qa]").forEach(function(row){
+    var id=row.getAttribute("data-qa");
+    row.querySelector("[data-ans]").addEventListener("click",async function(){
+      var ans=row.querySelector("input").value.trim();
+      var rr=await xpost("qa-answer",{id:id,answer:ans});
+      if(rr.ok){ok("Answer saved.");loadQa();}else err("Not saved.");
+    });
+    row.querySelector("[data-del]").addEventListener("click",async function(){
+      var rr=await xpost("qa-delete",{id:id});
+      if(rr.ok){ok("Question deleted.");loadQa();}
+    });
+  });
+}
+function makePoster(){
+  var sel=document.getElementById("fgx-posterSel");
+  var p=catalogue.filter(function(x){return x.id===sel.value;})[0];
+  if(!p)return;
+  var cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
+  var ctx=cv.getContext("2d");
+  ctx.fillStyle="#111";ctx.fillRect(0,0,1080,1350);
+  function finish(){
+    ctx.fillStyle="#e7000c";ctx.fillRect(0,1080,1080,270);
+    ctx.fillStyle="#fff";ctx.textAlign="center";
+    ctx.font="800 54px system-ui";
+    var name=p.name.length>34?p.name.slice(0,34)+"…":p.name;
+    ctx.fillText(name,540,1160);
+    ctx.font="900 84px system-ui";ctx.fillText(rs(p.price),540,1260);
+    ctx.font="700 36px system-ui";ctx.fillText("Fashion Goals",540,1320);
+    var a=document.createElement("a");
+    a.href=cv.toDataURL("image/png");a.download="poster.png";a.click();
+    ok("Poster downloaded.");
+  }
+  var img=new Image();img.crossOrigin="anonymous";
+  img.onload=function(){
+    var scale=Math.max(1080/img.width,1080/img.height);
+    var w=img.width*scale,h=img.height*scale;
+    ctx.drawImage(img,(1080-w)/2,(1080-h)/2,w,h);finish();
+  };
+  img.onerror=finish;
+  img.src=p.img;
+}
+
+/* Product row par: stock ginti, chhupana, copy */
+function paintProductRows(){
+  document.querySelectorAll("#sh-prodList .prod").forEach(function(row){
+    if(row.querySelector(".fgx-prod"))return;
+    var nameEl=row.querySelector(".sh-name");if(!nameEl)return;
+    var p=byName(nameEl.value);if(!p)return;
+    var st=(window.__fgxStock||{})[p.id]||{};
+    var div=document.createElement("div");div.className="fgx-prod";
+    div.innerHTML='<div class="fgx-row"><input type="number" min="-1" inputmode="numeric" placeholder="Stock left" value="'+(st.stock!=null&&st.stock>=0?st.stock:"")+'" data-stock>'+
+      '<button class="small ghost" data-stockbtn>Save stock</button></div>'+
+      '<div class="acts" style="flex-wrap:wrap"><button class="small ghost" data-hide>'+(st.hidden?"Show in shop":"Hide from shop")+'</button>'+
+      (p.id.indexOf("u-")===0?'<button class="small ghost" data-copy>Make copy</button>':"")+"</div>";
+    var fields=row.querySelector(".fields")||row;
+    fields.appendChild(div);
+    div.querySelector("[data-stockbtn]").addEventListener("click",async function(){
+      var v=div.querySelector("[data-stock]").value;
+      var r=await xpost("product-extra",{id:p.id,stock:v===""?-1:parseInt(v,10)});
+      if(r.ok)ok("Stock saved.");else err("Stock not saved.");
+    });
+    div.querySelector("[data-hide]").addEventListener("click",async function(){
+      var btn=this;var hide=btn.textContent.indexOf("Hide")===0;
+      var r=await xpost("product-extra",{id:p.id,hidden:hide});
+      if(r.ok){btn.textContent=hide?"Show in shop":"Hide from shop";ok(hide?"Product hidden from shop.":"Product is back in shop.");}
+      else err("Not saved.");
+    });
+    var copyBtn=div.querySelector("[data-copy]");
+    if(copyBtn)copyBtn.addEventListener("click",async function(){
+      var r=await xpost("product-copy",{id:p.id});
+      if(r.ok)ok("Copy made. Refresh the list.");else err((r.d&&r.d.message)||"Copy not made.");
+    });
+  });
+}
+
+/* Order par: label, note, purana customer nishan */
+function paintOrders(){
+  document.querySelectorAll(".order").forEach(function(card){
+    var cust=card.querySelector(".cust");
+    if(cust&&window.__fgxRepeat){
+      var m=cust.textContent.match(/\b[6-9]\d{9}\b/);
+      if(m&&window.__fgxRepeat.indexOf(m[0])!==-1&&!card.querySelector(".fgx-repeat")){
+        var s=document.createElement("span");s.className="fgx-repeat badge";
+        s.style.cssText="background:#15803d;color:#fff;margin-left:6px";
+        s.textContent="Old customer";
+        var pr=card.querySelector(".priceRow");if(pr)pr.appendChild(s);
+      }
+    }
+    if(card.querySelector(".fgx-order"))return;
+    var meta=card.querySelector(".meta");
+    var oid=meta?(meta.textContent.match(/Order ID:\s*(\S+)/)||[])[1]:"";
+    var div=document.createElement("div");div.className="fgx-order";
+    div.innerHTML='<div class="fgx-row"><input type="text" placeholder="Note for customer" data-note><button class="small ghost" data-notebtn>Save note</button></div>'+
+      '<div class="acts"><button class="small ghost" data-label>Parcel label</button></div>';
+    card.appendChild(div);
+    div.querySelector("[data-notebtn]").addEventListener("click",async function(){
+      var note=div.querySelector("[data-note]").value.trim();
+      var r=await xpost("order-note",{orderId:oid,note:note});
+      if(r.ok)ok("Note saved. Customer will see it.");else err("Note not saved.");
+    });
+    div.querySelector("[data-label]").addEventListener("click",function(){
+      var prod=(card.querySelector(".prod")||{}).textContent||"";
+      var custText=cust?cust.innerText:"";
+      var cv=document.createElement("canvas");cv.width=900;cv.height=600;
+      var ctx=cv.getContext("2d");
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,900,600);
+      ctx.strokeStyle="#111";ctx.lineWidth=6;ctx.strokeRect(10,10,880,580);
+      ctx.fillStyle="#111";ctx.textAlign="left";
+      ctx.font="900 44px system-ui";ctx.fillText("Fashion Goals",40,75);
+      ctx.font="700 30px system-ui";
+      var lines=["Order ID: "+oid,prod].concat(custText.split("\n"));
+      lines.slice(0,10).forEach(function(l,i){ctx.fillText(l.slice(0,44),40,145+i*46);});
+      var a=document.createElement("a");
+      a.href=cv.toDataURL("image/png");a.download="label-"+oid+".png";a.click();
+      ok("Label downloaded.");
+    });
+  });
+}
+
+loadCatalogue().then(function(){buildCard();paintProductRows();paintOrders();});
+setInterval(function(){paintProductRows();paintOrders();},2000);
+})();
+</script>
+
 </body>
 </html>

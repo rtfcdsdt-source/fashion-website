@@ -939,6 +939,11 @@ module.exports = async (req, res) => {
       // matter nahi karta, us par size jabardasti na aaye.
       await neonQuery(connString,
         "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS no_size BOOLEAN NOT NULL DEFAULT FALSE", []);
+      // 25 khaas cheezein (2026-12-28): stock ginti + chhupana.
+      await neonQuery(connString,
+        "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS stock_qty INT NOT NULL DEFAULT -1", []);
+      await neonQuery(connString,
+        "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE", []);
     }
     await neonQuery(connString,
       "CREATE TABLE IF NOT EXISTS shop_coupons (code TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'flat', value INT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE)", []);

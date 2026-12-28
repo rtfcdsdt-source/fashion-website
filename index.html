@@ -17915,5 +17915,418 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          <head> from assets/vercel-insights.js — see the "VISITOR
          TRACKER" note there; do not add a second copy here or
          visits get counted twice -->
-  </body>
+  <script>
+/* 25 khaas cheezein — dukaan hissa (Shiva, 2026-12-28).
+   Nayi cheez band jab tak panel se set na ho. Photo sirf link. */
+(function(){
+"use strict";
+var X={freeAbove:0,saleEnds:"",saleOn:false,salePct:0,alsoIds:[],pinDays:"",stock:{}};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function rs(n){return "₹"+Number(n||0).toLocaleString("en-IN");}
+function ls(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
+function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var style=document.createElement("style");
+style.textContent=
+".fgx-bar{position:fixed;left:10px;right:10px;bottom:12px;z-index:9990;background:#111;color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px system-ui}"+
+".fgx-bar button{background:#e7000c;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800}"+
+".fgx-bar .x{background:transparent;color:#fff;padding:6px}"+
+".fgx-sale{background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;text-align:center;font:800 14px system-ui;padding:9px 10px}"+
+".fgx-sec{margin:18px 0;padding:14px;border:1px solid #eee;border-radius:16px;background:#fff}"+
+".fgx-sec h4{margin:0 0 10px;font-size:16px}"+
+".fgx-also{display:flex;gap:10px;overflow-x:auto}"+
+".fgx-also .a{min-width:110px;max-width:110px;border:1px solid #eee;border-radius:14px;overflow:hidden;background:#fff}"+
+".fgx-also img{width:100%;height:120px;object-fit:cover;display:block}"+
+".fgx-also .n{font-size:12px;font-weight:700;padding:7px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+".fgx-also .p{font-size:13px;font-weight:800;padding:2px 8px}"+
+".fgx-also .add{margin:6px 8px 9px;width:calc(100% - 16px);background:#e7000c;color:#fff;border:0;border-radius:9px;padding:8px;font-weight:800}"+
+".fgx-in{width:100%;box-sizing:border-box;border:1.5px solid #ddd;border-radius:12px;padding:11px 12px;font-size:15px;margin:6px 0}"+
+".fgx-btn{background:#e7000c;color:#fff;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:15px}"+
+".fgx-qa{border-top:1px solid #f0f0f0;padding:9px 0}.fgx-qa b{font-size:14px}.fgx-qa p{margin:3px 0;font-size:14px;color:#333}"+
+".fgx-qa .ans{background:#f6fff6;border-radius:10px;padding:8px 10px;margin-top:6px}"+
+".fgx-note{font-size:13px;color:#15803d;font-weight:700;margin-top:6px}"+
+".fgx-sort{display:flex;gap:8px;justify-content:center;padding:8px}"+
+".fgx-sort button{border:1.5px solid #ddd;background:#fff;border-radius:999px;padding:7px 14px;font-weight:700}"+
+".fgx-sort button.on{background:#111;color:#fff;border-color:#111}"+
+".fgx-badge{position:absolute;top:8px;left:8px;z-index:3;background:#15803d;color:#fff;font:800 11px system-ui;padding:4px 8px;border-radius:999px}"+
+".fgx-zoom{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;touch-action:none}"+
+".fgx-zoom img{max-width:100%;max-height:100%;transform-origin:center}"+
+".fgx-zoom .x{position:absolute;top:14px;right:14px;background:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:20px;font-weight:800}";
+document.head.appendChild(style);
+
+function saleActive(){return X.saleOn&&X.salePct>0&&(!X.saleEnds||Date.now()<=Date.parse(X.saleEnds));}
+function salePrice(p){return saleActive()?Math.max(1,Math.round(p*(100-X.salePct)/100)):p;}
+
+/* Cart ka hisaab: sale % kam + free delivery rakam.
+   Server (orders/razorpay) bhi yahi hisaab karta hai. */
+function patchCart(){
+  if(typeof window.fgCartPayable!=="function"||window.__fgxCart)return;
+  window.__fgxCart=true;
+  var origDelivery=window.fgDeliveryCharge;
+  window.fgDeliveryCharge=function(){
+    var d=origDelivery?origDelivery():0;
+    if(X.freeAbove>0&&typeof window.fgCartTotal==="function"){
+      var after=salePrice(window.fgCartTotal())-(typeof window.fgCouponDiscount==="function"?window.fgCouponDiscount():0);
+      if(after>=X.freeAbove)return 0;
+    }
+    return d;
+  };
+  window.fgCartPayable=function(){
+    var t=typeof window.fgCartTotal==="function"?window.fgCartTotal():0;
+    var c=typeof window.fgCouponDiscount==="function"?window.fgCouponDiscount():0;
+    return salePrice(t)-c+window.fgDeliveryCharge();
+  };
+}
+function cartNote(){
+  var lines=document.getElementById("fgCartLines");
+  if(!lines||typeof window.fgCartTotal!=="function")return;
+  var old=lines.querySelector(".fgx-cartnote");if(old)old.remove();
+  var t=window.fgCartTotal();if(!t)return;
+  var html="";
+  if(saleActive())html+='<div class="fg-cart-line"><span>Sale '+X.salePct+'% off</span><span class="minus">−'+rs(t-salePrice(t))+'</span></div>';
+  if(X.freeAbove>0){
+    var after=salePrice(t)-(typeof window.fgCouponDiscount==="function"?window.fgCouponDiscount():0);
+    html+='<div class="fg-cart-line fgx-cartnote"><span>'+(after>=X.freeAbove?"Delivery is free ✓":"Add "+rs(X.freeAbove-after)+" more for free delivery")+'</span><span></span></div>';
+  }
+  if(html)lines.insertAdjacentHTML("beforeend",html);
+}
+
+/* Sale ki ginti patti */
+function saleBar(){
+  var old=document.getElementById("fgxSale");if(old)old.remove();
+  if(!saleActive()||!X.saleEnds)return;
+  var end=Date.parse(X.saleEnds);if(!end||end<Date.now())return;
+  var bar=document.createElement("div");bar.id="fgxSale";bar.className="fgx-sale";
+  var anchor=document.getElementById("fgTopLine");
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(bar,anchor.nextSibling);
+  else document.body.insertBefore(bar,document.body.firstChild);
+  function tick(){
+    var ms=end-Date.now();
+    if(ms<=0){bar.remove();return;}
+    var d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000);
+    bar.textContent="Sale ends in "+(d>0?d+" day"+(d>1?"s ":" "):"")+h+"h "+m+"m — "+X.salePct+"% off";
+  }
+  tick();setInterval(tick,60000);
+}
+
+/* Chhupaya product dukaan me na dikhe; stock 0 par out badge */
+function applyStock(){
+  document.querySelectorAll("[data-open]").forEach(function(b){
+    var id=b.getAttribute("data-open");var st=X.stock[id];
+    var card=b.closest(".pcard,.scard,article");
+    if(st&&st.hidden&&card)card.style.display="none";
+  });
+}
+
+/* Daam girne / wapas aane ki khabar (wishlist) */
+function wishWatch(){
+  var wish=ls("fg-wishlist",[]);var seen=ls("fgx-wish-seen",{});
+  var notes=[];
+  wish.forEach(function(id){
+    var st=X.stock[id];
+    if(seen[id]&&seen[id].out&&!(st&&st.stock===0))notes.push(id);
+  });
+  document.querySelectorAll("[data-open]").forEach(function(b){
+    var id=b.getAttribute("data-open");
+    if(notes.indexOf(id)===-1)return;
+    var card=b.closest(".pcard,.scard,article");
+    if(card&&!card.querySelector(".fgx-badge")){
+      var s=document.createElement("span");s.className="fgx-badge";s.textContent="Back in stock";
+      card.appendChild(s);
+    }
+  });
+}
+
+/* Cart chhoda yaad */
+function cartReminder(){
+  var cart=ls("fg-cart",[]);
+  if(!cart.length||sessionStorage.getItem("fgx-cart-seen"))return;
+  var bar=document.createElement("div");bar.className="fgx-bar";
+  var n=cart.reduce(function(a,c){return a+(c.qty||1);},0);
+  bar.innerHTML="<span style='flex:1'>"+n+" product"+(n>1?"s are":" is")+" in your cart</span><button type='button'>View cart</button><button type='button' class='x' aria-label='Close'>✕</button>";
+  document.body.appendChild(bar);
+  bar.querySelector("button").addEventListener("click",function(){
+    bar.remove();sessionStorage.setItem("fgx-cart-seen","1");
+    var cb=document.getElementById("cartBtn")||document.querySelector("[data-menu-key='cart']");
+    if(cb)cb.click();
+  });
+  bar.querySelector(".x").addEventListener("click",function(){bar.remove();sessionStorage.setItem("fgx-cart-seen","1");});
+}
+
+/* Sasta / mehenga pehle */
+function sortBar(){
+  if(document.getElementById("fgxSort"))return;
+  var chips=document.getElementById("chips");if(!chips)return;
+  var bar=document.createElement("div");bar.id="fgxSort";bar.className="fgx-sort";
+  bar.innerHTML="<button type='button' data-s=''>All</button><button type='button' data-s='low'>Price: Low to High</button><button type='button' data-s='high'>Price: High to Low</button>";
+  chips.parentNode.insertBefore(bar,chips.nextSibling);
+  bar.addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    bar.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
+    sortCards(b.getAttribute("data-s"));
+  });
+}
+function cardPrice(card){
+  var el=card.querySelector(".fg-card-price,.pcard-price,.scard-price");
+  var m=el?el.textContent.replace(/[^0-9]/g,""):"";
+  if(m)return parseInt(m,10);
+  var open=card.querySelector("[data-open]");
+  var id=open?open.getAttribute("data-open"):"";
+  var known=ls("fgx-prices",{});
+  return known[id]||0;
+}
+function sortCards(dir){
+  if(!dir)return;
+  document.querySelectorAll(".pcard,.scard").forEach(function(card){
+    var p=card.parentNode;if(!p||p.__fgxSorted===dir)return;
+  });
+  var grids={};
+  document.querySelectorAll(".pcard,.scard").forEach(function(card){
+    var p=card.parentNode;if(!p)return;
+    (grids[p.id||"g"]=grids[p.id||"g"]||{p:p,cards:[]}).cards.push(card);
+  });
+  Object.keys(grids).forEach(function(k){
+    var g=grids[k];
+    g.cards.sort(function(a,b){return dir==="low"?cardPrice(a)-cardPrice(b):cardPrice(b)-cardPrice(a);});
+    g.cards.forEach(function(c){g.p.appendChild(c);});
+  });
+}
+
+/* Product khulne par: link, dekha hua, view ginti, saath
+   wala, pincode, sawal-jawab, sale daam, photo zoom */
+var lastModalId="";
+function productInfo(id){
+  var sec=document.querySelector('.m-item[data-item="'+CSS.escape(id)+'"]');
+  if(!sec)return null;
+  var h=sec.querySelector("h3");
+  var img=sec.querySelector(".m-photo img");
+  var priceEl=sec.querySelector(".m-price");
+  var pm=priceEl?priceEl.textContent.replace(/,/g,"").match(/₹\s*(\d+)/):null;
+  return{sec:sec,name:h?h.textContent.trim():"",img:img?img.src:"",price:pm?parseInt(pm[1],10):0};
+}
+function rememberPrices(){
+  var known=ls("fgx-prices",{});
+  document.querySelectorAll(".m-item[data-item]").forEach(function(sec){
+    var info=productInfo(sec.getAttribute("data-item"));
+    if(info&&info.price)known[sec.getAttribute("data-item")]=info.price;
+  });
+  lss("fgx-prices",known);
+}
+function onProductOpen(id){
+  if(!id||id===lastModalId)return;lastModalId=id;
+  fetch("/api/extra?action=view",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:id})}).catch(function(){});
+  var info=productInfo(id);if(!info)return;
+  var seen=ls("fgx-seen",[]).filter(function(x){return x.id!==id;});
+  seen.unshift({id:id,name:info.name,img:info.img,price:info.price});
+  lss("fgx-seen",seen.slice(0,12));
+  rememberPrices();
+  /* Sale daam kata hua purana daam ke saath */
+  var priceEl=info.sec.querySelector(".m-price");
+  if(priceEl&&saleActive()&&info.price&&!priceEl.querySelector(".fgx-saleprice")){
+    priceEl.innerHTML='<span class="fgx-saleprice">'+rs(salePrice(info.price))+'</span> <span class="mrp">'+rs(info.price)+'</span><span class="off">'+X.salePct+'% off</span>';
+  }
+  addProductExtras(info,id);
+}
+function addProductExtras(info,id){
+  var body=info.sec.querySelector(".m-body")||info.sec;
+  if(body.querySelector(".fgx-extras"))return;
+  var wrap=document.createElement("div");wrap.className="fgx-extras";
+  var html="";
+  if(X.alsoIds.length){
+    html+='<div class="fgx-sec"><h4>Customers also bought</h4><div class="fgx-also" data-also></div></div>';
+  }
+  html+='<div class="fgx-sec"><h4>Check delivery</h4>'+
+    '<input class="fgx-in" inputmode="numeric" maxlength="6" placeholder="Enter pincode" data-pin>'+
+    '<button type="button" class="fgx-btn" data-pinbtn>Check</button><div class="fgx-note" data-pinnote></div></div>';
+  html+='<div class="fgx-sec"><h4>Questions &amp; Answers</h4><div data-qa>Loading…</div>'+
+    '<input class="fgx-in" placeholder="Your name" data-qname>'+
+    '<input class="fgx-in" placeholder="Ask a question" data-qtext>'+
+    '<button type="button" class="fgx-btn" data-qbtn>Ask</button><div class="fgx-note" data-qnote></div></div>';
+  wrap.innerHTML=html;
+  var more=body.querySelector(".m-moreprod-wrap,.m-more");
+  if(more)body.insertBefore(wrap,more);else body.appendChild(wrap);
+  /* Saath me ye bhi lo */
+  var alsoBox=wrap.querySelector("[data-also]");
+  if(alsoBox){
+    X.alsoIds.filter(function(x){return x!==id;}).forEach(function(aid){
+      var card=document.querySelector('[data-open="'+CSS.escape(aid)+'"]');
+      var imgEl=card?card.querySelector("img"):null;
+      var name=card?(card.getAttribute("aria-label")||"").replace(/^View |^Shop — view /,""):"Product";
+      var d=document.createElement("div");d.className="a";
+      d.innerHTML=(imgEl?'<img src="'+esc(imgEl.src)+'" alt="">':"")+'<div class="n">'+esc(name)+'</div><button type="button" class="add">Add to Cart</button>';
+      d.querySelector(".add").addEventListener("click",function(){
+        if(typeof window.fgCartAdd==="function")window.fgCartAdd(aid,"M","");
+        else if(card)card.click();
+      });
+      d.addEventListener("click",function(e){if(e.target.tagName!=="BUTTON"&&card)card.click();});
+      alsoBox.appendChild(d);
+    });
+    if(!alsoBox.children.length)alsoBox.parentNode.remove();
+  }
+  /* Pincode jaanch */
+  wrap.querySelector("[data-pinbtn]").addEventListener("click",function(){
+    var pin=wrap.querySelector("[data-pin]").value.trim();
+    var note=wrap.querySelector("[data-pinnote]");
+    if(!/^[1-9]\d{5}$/.test(pin)){note.style.color="#c40000";note.textContent="Enter a correct 6-digit pincode.";return;}
+    note.style.color="#15803d";
+    note.textContent="Delivery available to "+pin+" in "+(X.pinDays||"6–8 days")+".";
+  });
+  /* Sawal-jawab */
+  function loadQa(){
+    fetch("/api/extra?action=qa&product="+encodeURIComponent(id),{cache:"no-store"})
+      .then(function(r){return r.json();}).then(function(d){
+        var box=wrap.querySelector("[data-qa]");
+        if(!d.ok||!d.items.length){box.innerHTML='<p style="color:#666;font-size:14px">No questions yet. Ask the first question.</p>';return;}
+        box.innerHTML=d.items.map(function(q){
+          return '<div class="fgx-qa"><b>'+esc(q.name||"Customer")+'</b><p>'+esc(q.question)+'</p>'+
+            (q.answer?'<div class="ans"><b>Fashion Goals:</b><p>'+esc(q.answer)+'</p></div>':"")+'</div>';
+        }).join("");
+      }).catch(function(){});
+  }
+  loadQa();
+  wrap.querySelector("[data-qbtn]").addEventListener("click",function(){
+    var name=wrap.querySelector("[data-qname]").value.trim();
+    var q=wrap.querySelector("[data-qtext]").value.trim();
+    var note=wrap.querySelector("[data-qnote]");
+    if(q.length<3){note.style.color="#c40000";note.textContent="Write your question first.";return;}
+    fetch("/api/extra?action=qa-ask",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({product:id,name:name,question:q})})
+      .then(function(r){return r.json();}).then(function(d){
+        if(d.ok){note.style.color="#15803d";note.textContent="Question sent. Answer will show here.";
+          wrap.querySelector("[data-qtext]").value="";loadQa();}
+        else{note.style.color="#c40000";note.textContent=d.message||"Try again.";}
+      }).catch(function(){note.textContent="Try again.";});
+  });
+}
+
+/* Photo paas se: do tap / ungli faila kar */
+document.addEventListener("dblclick",function(e){
+  var img=e.target.closest&&e.target.closest(".m-photo img");
+  if(!img)return;
+  var z=document.createElement("div");z.className="fgx-zoom";
+  z.innerHTML='<img src="'+esc(img.src)+'" alt=""><button type="button" class="x" aria-label="Close">✕</button>';
+  document.body.appendChild(z);
+  var im=z.querySelector("img"),scale=1,tx=0,ty=0,lastDist=0,sx=0,sy=0;
+  function paint(){im.style.transform="translate("+tx+"px,"+ty+"px) scale("+scale+")";}
+  z.querySelector(".x").addEventListener("click",function(){z.remove();});
+  z.addEventListener("touchstart",function(ev){
+    if(ev.touches.length===2)lastDist=Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX,ev.touches[0].clientY-ev.touches[1].clientY);
+    else{sx=ev.touches[0].clientX-tx;sy=ev.touches[0].clientY-ty;}
+  },{passive:true});
+  z.addEventListener("touchmove",function(ev){
+    ev.preventDefault();
+    if(ev.touches.length===2){
+      var d=Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX,ev.touches[0].clientY-ev.touches[1].clientY);
+      if(lastDist)scale=Math.min(4,Math.max(1,scale*d/lastDist));
+      lastDist=d;
+    }else{tx=ev.touches[0].clientX-sx;ty=ev.touches[0].clientY-sy;}
+    paint();
+  },{passive:false});
+  im.addEventListener("dblclick",function(){scale=scale>1?1:2;tx=ty=0;paint();});
+});
+
+/* Share: product ka apna link */
+document.addEventListener("click",function(e){
+  var btn=e.target.closest&&e.target.closest(".m-share");
+  if(!btn)return;
+  var sec=btn.closest(".m-item");if(!sec)return;
+  var id=sec.getAttribute("data-item");if(!id)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  var info=productInfo(id);
+  var url=location.origin+location.pathname+"?p="+encodeURIComponent(id);
+  var data={title:"Fashion Goals",text:(info?info.name:"Product")+" — Fashion Goals",url:url};
+  if(navigator.share){navigator.share(data).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){if(typeof window.toast==="function")toast("Link copied");});}
+},true);
+
+/* Dekhe hue product + phir se order + bill + order note */
+function seenRow(){
+  var seen=ls("fgx-seen",[]);
+  if(seen.length<2||document.getElementById("fgxSeen"))return;
+  var grid=document.querySelector(".pcard,.scard");
+  if(!grid)return;
+  var sec=document.createElement("div");sec.id="fgxSeen";sec.className="fgx-sec";
+  sec.style.margin="14px 10px";
+  sec.innerHTML="<h4>You saw these</h4><div class='fgx-also'>"+seen.map(function(s){
+    return '<div class="a" data-seen="'+esc(s.id)+'">'+(s.img?'<img src="'+esc(s.img)+'" alt="">':"")+
+      '<div class="n">'+esc(s.name)+'</div>'+(s.price?'<div class="p">'+rs(salePrice(s.price))+'</div>':"")+'</div>';
+  }).join("")+"</div>";
+  grid.parentNode.parentNode.insertBefore(sec,grid.parentNode);
+  sec.addEventListener("click",function(e){
+    var a=e.target.closest("[data-seen]");if(!a)return;
+    var card=document.querySelector('[data-open="'+CSS.escape(a.getAttribute("data-seen"))+'"]');
+    if(card)card.click();
+  });
+}
+function orderExtras(){
+  var list=document.getElementById("fgOrdersList");
+  if(!list||list.__fgx)return;list.__fgx=true;
+  var orders=ls("fg-my-orders",[]);
+  var cards=list.querySelectorAll(".fg-order-card");
+  var ids=[];
+  cards.forEach(function(card,i){
+    var o=orders[i];if(!o)return;ids.push(o.oid);
+    if(card.querySelector(".fgx-orderbtns"))return;
+    var div=document.createElement("div");div.className="fgx-orderbtns";
+    div.style.cssText="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap";
+    div.innerHTML='<button type="button" class="fgx-btn" data-reorder>Order again</button>'+
+      '<button type="button" class="fgx-btn" style="background:#111" data-bill>Download bill</button>'+
+      '<div class="fgx-note" data-note style="flex-basis:100%"></div>';
+    card.appendChild(div);
+    div.querySelector("[data-reorder]").addEventListener("click",function(){
+      (o.items||[]).forEach(function(it){
+        if(typeof window.fgCartAdd==="function"&&it.id)window.fgCartAdd(it.id,it.size||"M",it.colour||"");
+      });
+      var cb=document.getElementById("cartBtn");if(cb)cb.click();
+    });
+    div.querySelector("[data-bill]").addEventListener("click",function(){
+      var lines=["Fashion Goals — Bill","Order ID: "+(o.oid||""),"Date: "+new Date(o.time).toLocaleString("en-IN"),""];
+      (o.items||[]).forEach(function(it){lines.push(it.name+" x"+(it.qty||1)+" — "+rs((it.price||0)*(it.qty||1)));});
+      lines.push("","Total: "+rs(o.total),"Payment: "+(o.payment||""));
+      var blob=new Blob([lines.join("\n")],{type:"text/plain"});
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+      a.download="bill-"+(o.oid||"order")+".txt";a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    });
+  });
+  if(ids.length){
+    fetch("/api/extra?action=order-notes&ids="+encodeURIComponent(ids.join(",")),{cache:"no-store"})
+      .then(function(r){return r.json();}).then(function(d){
+        if(!d.ok)return;
+        cards.forEach(function(card,i){
+          var o=orders[i];var note=o&&d.notes[o.oid];
+          var el=card.querySelector("[data-note]");
+          if(note&&el)el.textContent="Shop note: "+note;
+        });
+      }).catch(function(){});
+  }
+}
+
+/* Product link se seedha khule */
+function openFromLink(tries){
+  var p=new URLSearchParams(location.search).get("p");
+  if(!p)return;
+  var card=document.querySelector('[data-open="'+CSS.escape(p)+'"]');
+  if(card){card.click();return;}
+  if(typeof window.openModal==="function"){try{openModal(p);return;}catch(e){}}
+  if(tries<20)setTimeout(function(){openFromLink(tries+1);},700);
+}
+
+function tick(){
+  patchCart();cartNote();applyStock();wishWatch();sortBar();seenRow();orderExtras();
+  var sec=document.querySelector("#modalCard .m-item[data-item]");
+  var backdrop=document.getElementById("modalBackdrop");
+  if(sec&&backdrop&&backdrop.classList.contains("open"))onProductOpen(sec.getAttribute("data-item"));
+  else lastModalId="";
+}
+fetch("/api/extra?action=settings",{cache:"no-store"})
+  .then(function(r){return r.json();})
+  .then(function(d){if(d&&d.ok){X=d;saleBar();tick();openFromLink(0);}})
+  .catch(function(){});
+setInterval(tick,1500);
+document.addEventListener("DOMContentLoaded",function(){cartReminder();tick();});
+cartReminder();
+})();
+</script>
+
+</body>
 </html>

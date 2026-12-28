@@ -98,12 +98,12 @@ async function serverPrice(connString, productId) {
   if (FEATURED_PRICES[productId] || productId.indexOf("h-") === 0) {
     try {
       if (FEATURED_PRICES[productId]) {
-        const rows = await neonQuery(connString, "SELECT title, price, stock_out FROM featured_items WHERE item_id = $1", [productId]);
-        if (rows[0]) return { name: rows[0].title, price: parseInt(rows[0].price, 10), out: !!rows[0].stock_out };
+        const rows = await neonQuery(connString, "SELECT title, price, stock_out, hidden, stock_qty FROM featured_items WHERE item_id = $1", [productId]);
+        if (rows[0]) return { name: rows[0].title, price: parseInt(rows[0].price, 10), out: !!rows[0].stock_out || !!rows[0].hidden || rows[0].stock_qty === 0 };
         return null;
       }
-      const rows = await neonQuery(connString, "SELECT name, price, stock_out FROM shop_products WHERE pid = $1", [productId.slice(2)]);
-      if (rows[0]) return { name: rows[0].name, price: parseInt(rows[0].price, 10), out: !!rows[0].stock_out };
+      const rows = await neonQuery(connString, "SELECT name, price, stock_out, hidden, stock_qty FROM shop_products WHERE pid = $1", [productId.slice(2)]);
+      if (rows[0]) return { name: rows[0].name, price: parseInt(rows[0].price, 10), out: !!rows[0].stock_out || !!rows[0].hidden || rows[0].stock_qty === 0 };
       return null;
     } catch (e) {
       if (FEATURED_PRICES[productId]) return { name: FEATURED_PRICES[productId], price: 700 };
@@ -115,8 +115,8 @@ async function serverPrice(connString, productId) {
     const uid = parseInt(productId.slice(2), 10);
     if (!uid) return null;
     try {
-      const rows = await neonQuery(connString, "SELECT name, price, stock_out FROM user_products WHERE id = $1", [uid]);
-      if (rows[0]) return { name: rows[0].name, price: parseInt(rows[0].price, 10), out: !!rows[0].stock_out };
+      const rows = await neonQuery(connString, "SELECT name, price, stock_out, hidden, stock_qty FROM user_products WHERE id = $1", [uid]);
+      if (rows[0]) return { name: rows[0].name, price: parseInt(rows[0].price, 10), out: !!rows[0].stock_out || !!rows[0].hidden || rows[0].stock_qty === 0 };
     } catch (e) { return null; }
   }
   return null;
@@ -226,10 +226,11 @@ async function addOrderPhotos(connString, rows) {
 // coupon chhoot — sab panel se, server par jaanch kar.
 async function shopSettings(connString) {
   const out = { open: true, delivery: 0, cod: true, onlinePay: true,
-    couponBox: true, orderCancel: true, writeReviews: true };
+    couponBox: true, orderCancel: true, writeReviews: true,
+    freeAbove: 0, saleOn: false, salePct: 0, saleEnds: "" };
   try {
     const rows = await neonQuery(connString,
-      "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge','cod','online_pay','coupon_box','order_cancel','write_reviews')", []);
+      "SELECT skey, sval FROM shop_settings WHERE skey IN ('shop_open','delivery_charge','cod','online_pay','coupon_box','order_cancel','write_reviews','x_free_above','x_sale_on','x_sale_pct','x_sale_ends','x_schedule_on','x_open_time','x_close_time')", []);
     rows.forEach(function (r) {
       if (r.skey === "shop_open") out.open = r.sval !== "0";
       if (r.skey === "delivery_charge") out.delivery = parseInt(r.sval, 10) || 0;
@@ -238,7 +239,26 @@ async function shopSettings(connString) {
       if (r.skey === "coupon_box") out.couponBox = r.sval !== "0";
       if (r.skey === "order_cancel") out.orderCancel = r.sval !== "0";
       if (r.skey === "write_reviews") out.writeReviews = r.sval !== "0";
+      if (r.skey === "x_free_above") out.freeAbove = parseInt(r.sval, 10) || 0;
+      if (r.skey === "x_sale_on") out.saleOn = r.sval === "1";
+      if (r.skey === "x_sale_pct") out.salePct = Math.min(90, parseInt(r.sval, 10) || 0);
+      if (r.skey === "x_sale_ends") out.saleEnds = r.sval;
+      if (r.skey === "x_schedule_on") out._sched = r.sval === "1";
+      if (r.skey === "x_open_time") out._openT = r.sval;
+      if (r.skey === "x_close_time") out._closeT = r.sval;
     });
+    // Samay par dukaan band-chalu (panel, Shiva 2026-12-28):
+    // India ke samay se. Band samay me order rukega.
+    if (out._sched && /^\d{2}:\d{2}$/.test(out._openT || "") && /^\d{2}:\d{2}$/.test(out._closeT || "")) {
+      const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
+      const cur = String(nowIst.getUTCHours()).padStart(2, "0") + ":" + String(nowIst.getUTCMinutes()).padStart(2, "0");
+      const inTime = out._openT <= out._closeT
+        ? (cur >= out._openT && cur < out._closeT)
+        : (cur >= out._openT || cur < out._closeT);
+      if (!inTime) out.open = false;
+    }
+    // Sale ka samay khatam to sale band.
+    if (out.saleOn && out.saleEnds && Date.parse(out.saleEnds) && Date.now() > Date.parse(out.saleEnds)) out.saleOn = false;
     // Dono payment ek saath band kabhi nahi.
     if (!out.cod && !out.onlinePay) out.onlinePay = true;
   } catch (e) { /* table na ho to dukaan chalu, delivery muft */ }
@@ -732,9 +752,15 @@ module.exports = async (req, res) => {
         ? await couponDiscount(connString, body.coupon, price)
         : { discount: 0 };
       if (coup.error) { send(res, 400, { ok: false, error: coup.error, message: coup.message }); return; }
-      price = price - coup.discount + shopCfg.delivery;
+      // Sab par sale (panel switch): daam % kam, server par hi.
+      if (shopCfg.saleOn && shopCfg.salePct > 0) {
+        price = Math.max(1, Math.round(price * (100 - shopCfg.salePct) / 100));
+      }
+      // Itne ke upar free delivery (panel rakam).
+      const effDelivery = (shopCfg.freeAbove > 0 && price - coup.discount >= shopCfg.freeAbove) ? 0 : shopCfg.delivery;
+      price = price - coup.discount + effDelivery;
       if (coup.code) product = (product + " [Coupon " + coup.code + " -₹" + coup.discount + "]").slice(0, 1000);
-      if (shopCfg.delivery > 0) product = (product + " [Delivery ₹" + shopCfg.delivery + "]").slice(0, 1000);
+      if (effDelivery > 0) product = (product + " [Delivery ₹" + effDelivery + "]").slice(0, 1000);
       // Galat jaankari server par hi rukti hai (2026-12-26).
       const valid = validateCustomer(body);
       if (valid.error) {
@@ -842,6 +868,17 @@ module.exports = async (req, res) => {
         send(res, 409, { ok: false, error: "payment_already_used", message: "This payment is already used for another order." });
         return;
       }
+      // Stock ginti kam karo; khatam ho to out of stock.
+      try {
+        for (const si of soldItems) {
+          const t = si.id.indexOf("u-") === 0 ? ["user_products", "id", parseInt(si.id.slice(2), 10)]
+            : si.id.indexOf("h-") === 0 ? ["shop_products", "pid", si.id.slice(2)]
+            : ["featured_items", "item_id", si.id];
+          await neonQuery(connString,
+            "UPDATE " + t[0] + " SET stock_qty = GREATEST(0, stock_qty - $2), stock_out = CASE WHEN stock_qty - $2 <= 0 THEN TRUE ELSE stock_out END WHERE " + t[1] + " = $1 AND stock_qty >= 0",
+            [t[2], si.qty]);
+        }
+      } catch (e) { /* stock column na ho to order na ruke */ }
       send(res, 200, { ok: true, order_id: rows[0].order_id, price: rows[0].price, payment: rows[0].payment, status: rows[0].status });
       return;
     }
