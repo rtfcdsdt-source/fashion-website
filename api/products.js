@@ -2172,6 +2172,17 @@ module.exports = async (req, res) => {
         continuePlace: m.continue_place === "1",
         pullOffer: m.pull_offer === "1",
         cartStopSize: m.cart_stop_size === "1",
+        // Dukaan look wali 8 cheezein (Shiva, 2026-12-28):
+        // shuruaat sab OFF, dukaan jaisi hai waisi rahe.
+        lookTheme: m.look_theme === "1",
+        lookThemeColour: ["red","blue","green","purple","black"].indexOf(m.look_theme_colour) !== -1 ? m.look_theme_colour : "red",
+        lookFestival: m.look_festival === "1",
+        lookStories: m.look_stories === "1",
+        lookSlider: m.look_slider === "1",
+        lookDark: m.look_dark === "1",
+        lookRoundCats: m.look_round_cats === "1",
+        lookShopLook: m.look_shop_look === "1",
+        lookWelcome: m.look_welcome === "1",
         // Video hisse ki setting (Shiva, 2026-12-28):
         // shuruaat waisi jaisi website abhi hai — sab ON.
         vidContinue: m.vid_continue !== "0",
@@ -2311,12 +2322,20 @@ module.exports = async (req, res) => {
           photoBarScroll: "photo_bar_scroll3",
           cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like",
           autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size", shopPrivate: "shop_private",
+          lookTheme: "look_theme", lookFestival: "look_festival", lookStories: "look_stories", lookSlider: "look_slider", lookDark: "look_dark", lookRoundCats: "look_round_cats", lookShopLook: "look_shop_look", lookWelcome: "look_welcome",
           vidContinue: "vid_continue", vidDaily: "vid_daily", vidMyList: "vid_mylist", vidAutoplay: "vid_autoplay", vidAutoNext: "vid_autonext", vidBell: "vid_bell", vidSearch: "vid_search", catMovies: "cat_movies", catWild: "cat_wild", catTurkish: "cat_turkish", catTrailers: "cat_trailers", catGym: "cat_gym", catMusic: "cat_music", catGames: "cat_games", catCartoon: "cat_cartoon",
           vidHistory: "vid_history", vidRotate: "vid_rotate", vidPin: "vid_pin", vidSameArtist: "vid_same_artist", vidAddVideo: "vid_add_video", vidLike: "vid_like", vidViews: "vid_views", vidComments: "vid_comments", vidShare: "vid_share", vidSave: "vid_save", vidFriends: "vid_friends", vidVisitors: "vid_visitors", vidUploadYoutube: "vid_upload_youtube", vidUploadInstagram: "vid_upload_instagram", vidUploadOwn: "vid_upload_own", vidUploadOwnThumb: "vid_upload_own_thumb", vidUploadAutoThumb: "vid_upload_auto_thumb"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);
         });
+        // Shop colour theme ka rang (Shiva, 2026-12-28).
+        if (typeof body.lookThemeColour === "string") {
+          if (["red","blue","green","purple","black"].indexOf(body.lookThemeColour) === -1) {
+            send(res, 400, { ok: false, error: "bad_colour" }); return;
+          }
+          sets.push(["look_theme_colour", body.lookThemeColour]);
+        }
         // COD aur online payment dono ek saath band nahi honge:
         // ek band ho aur dusra pehle se band ho to dusra khud
         // chalu ho jayega, customer order kar sakega.
@@ -2346,6 +2365,16 @@ module.exports = async (req, res) => {
         for (const kv of sets) {
           await neonQuery(connString,
             "INSERT INTO shop_settings (skey, sval) VALUES ($1,$2) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval", kv);
+        }
+        // Welcome offer (Shiva, 2026-12-28): on karne par
+        // FIRST10 code asal me 10% off dega; off karne par
+        // code band ho jayega.
+        if (body.lookWelcome === true) {
+          await neonQuery(connString,
+            "INSERT INTO shop_coupons (code, kind, value, active) VALUES ('FIRST10','percent',10,TRUE) ON CONFLICT (code) DO UPDATE SET kind = 'percent', value = 10, active = TRUE", []);
+        } else if (body.lookWelcome === false) {
+          await neonQuery(connString,
+            "UPDATE shop_coupons SET active = FALSE WHERE code = 'FIRST10'", []).catch(function () {});
         }
         send(res, 200, privateEpoch ? { ok: true, shopPrivateEpoch: privateEpoch } : { ok: true });
         return;

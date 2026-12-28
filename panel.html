@@ -628,6 +628,48 @@
           <div class="grow"><b>Pull for a surprise offer</b><span id="sh-set-note-pullOffer">No surprise offer at the end.</span></div>
           <button class="fgSwitch" id="sh-set-pullOffer" data-setting="pullOffer" role="switch" aria-checked="false" aria-label="Pull for a surprise offer"></button>
         </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Shop colour theme</b><span id="sh-set-note-lookTheme">Shop colour is red.</span></div>
+          <button class="fgSwitch" id="sh-set-lookTheme" data-setting="lookTheme" role="switch" aria-checked="false" aria-label="Shop colour theme"></button>
+        </div>
+        <div class="switchRow" id="sh-lookColourRow" style="margin-top:10px">
+          <div class="grow"><b>Shop colour</b><span>Red, blue, green, purple, black.</span></div>
+          <div id="sh-lookColours" style="display:flex;gap:10px;flex:none">
+            <button type="button" data-colour="red" aria-label="Red" style="width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);background:#dc2626;cursor:pointer"></button>
+            <button type="button" data-colour="blue" aria-label="Blue" style="width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);background:#2563eb;cursor:pointer"></button>
+            <button type="button" data-colour="green" aria-label="Green" style="width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);background:#059669;cursor:pointer"></button>
+            <button type="button" data-colour="purple" aria-label="Purple" style="width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);background:#7c3aed;cursor:pointer"></button>
+            <button type="button" data-colour="black" aria-label="Black" style="width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);background:#111827;cursor:pointer"></button>
+          </div>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Festival decoration</b><span id="sh-set-note-lookFestival">No festival decoration.</span></div>
+          <button class="fgSwitch" id="sh-set-lookFestival" data-setting="lookFestival" role="switch" aria-checked="false" aria-label="Festival decoration"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Story circles on top</b><span id="sh-set-note-lookStories">No story circles.</span></div>
+          <button class="fgSwitch" id="sh-set-lookStories" data-setting="lookStories" role="switch" aria-checked="false" aria-label="Story circles on top"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Moving banner slider</b><span id="sh-set-note-lookSlider">No banner slider.</span></div>
+          <button class="fgSwitch" id="sh-set-lookSlider" data-setting="lookSlider" role="switch" aria-checked="false" aria-label="Moving banner slider"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Dark shop</b><span id="sh-set-note-lookDark">Shop shows in light look.</span></div>
+          <button class="fgSwitch" id="sh-set-lookDark" data-setting="lookDark" role="switch" aria-checked="false" aria-label="Dark shop"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Round category photos</b><span id="sh-set-note-lookRoundCats">Categories show as words.</span></div>
+          <button class="fgSwitch" id="sh-set-lookRoundCats" data-setting="lookRoundCats" role="switch" aria-checked="false" aria-label="Round category photos"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Shop the look</b><span id="sh-set-note-lookShopLook">No shop the look photo.</span></div>
+          <button class="fgSwitch" id="sh-set-lookShopLook" data-setting="lookShopLook" role="switch" aria-checked="false" aria-label="Shop the look"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Welcome offer popup</b><span id="sh-set-note-lookWelcome">No welcome offer.</span></div>
+          <button class="fgSwitch" id="sh-set-lookWelcome" data-setting="lookWelcome" role="switch" aria-checked="false" aria-label="Welcome offer popup"></button>
+        </div>
         <div class="err" id="sh-19Err" style="display:none"></div>
         <div class="ok" id="sh-19Ok" style="display:none"></div>
       </div>
@@ -3132,6 +3174,14 @@
     ["continuePlace", false, "Continue where you left is on.", "Continue where you left is off."],
     ["pullOffer", false, "Pull for a surprise offer is on.", "Pull for a surprise offer is off."],
     ["cartStopSize", false, "Cart buttons will stop below the size.", "Cart buttons will stay as they are."],
+    ["lookTheme", false, "Shop colour theme is on.", "Shop colour theme is off."],
+    ["lookFestival", false, "Festival decoration is on.", "Festival decoration is off."],
+    ["lookStories", false, "Story circles will show.", "Story circles are off."],
+    ["lookSlider", false, "Banner slider will show.", "Banner slider is off."],
+    ["lookDark", false, "Dark shop is on.", "Dark shop is off."],
+    ["lookRoundCats", false, "Round category photos will show.", "Round category photos are off."],
+    ["lookShopLook", false, "Shop the look will show.", "Shop the look is off."],
+    ["lookWelcome", false, "Welcome offer is on. Code FIRST10 gives 10% off.", "Welcome offer is off."],
     ["vidContinue", true, "Continue Watching will show.", "Continue Watching is hidden."],
     ["vidDaily", true, "Today's film will show.", "Today's film is hidden."],
     ["vidMyList", true, "My List will show.", "My List is hidden."],
@@ -3206,6 +3256,14 @@
     continuePlace: ["Shop remembers the place and offers Continue.", "Shop does not remember the place."],
     pullOffer: ["Surprise offer opens at the very end.", "No surprise offer at the end."],
     cartStopSize: ["Buttons stop below the size while scrolling.", "Cart buttons stay as they are."],
+    lookTheme: ["Shop colour changes from the colour below.", "Shop colour is red."],
+    lookFestival: ["Lights and sparkles show on the shop.", "No festival decoration."],
+    lookStories: ["Round story circles show above products.", "No story circles."],
+    lookSlider: ["Three big photos slide on top.", "No banner slider."],
+    lookDark: ["Whole shop shows in black look.", "Shop shows in light look."],
+    lookRoundCats: ["Categories show as round photos.", "Categories show as words."],
+    lookShopLook: ["Full photo with dots to buy that item.", "No shop the look photo."],
+    lookWelcome: ["New customer sees 10% off code FIRST10.", "No welcome offer."],
     vidContinue: ["Continue Watching shows in videos.", "Continue Watching is hidden."],
     vidDaily: ["Today's film shows in videos.", "Today's film is hidden."],
     vidMyList: ["My List shows in videos.", "My List is hidden."],
@@ -3292,6 +3350,25 @@
     });
   });
   render19();
+  /* Shop colour theme ke rang wale gole (Shiva, 2026-12-28). */
+  var lookColour = "red";
+  function paintLookColours() {
+    document.querySelectorAll("#sh-lookColours [data-colour]").forEach(function (b) {
+      b.style.outline = b.getAttribute("data-colour") === lookColour ? "3px solid #111827" : "";
+      b.style.outlineOffset = "2px";
+    });
+  }
+  document.querySelectorAll("#sh-lookColours [data-colour]").forEach(function (b) {
+    b.addEventListener("click", async function () {
+      var old = lookColour;
+      lookColour = b.getAttribute("data-colour");
+      paintLookColours();
+      if (!await setSetting({ lookThemeColour: lookColour }, "sh-19Err", "sh-19Ok", "Shop colour saved.")) {
+        lookColour = old; paintLookColours();
+      }
+    });
+  });
+  paintLookColours();
   document.getElementById("sh-topLineBtn").addEventListener("click", function () {
     setSetting({ topLine: document.getElementById("sh-topLine").value.trim() },
       "sh-setErr", "sh-setOk", "Top line saved.");
@@ -3517,6 +3594,8 @@
           localStorage.setItem("fg-shop-private", "1");
         }
       } catch (e) {}
+      if (typeof settings.lookThemeColour === "string") lookColour = settings.lookThemeColour;
+      paintLookColours();
       render19();
       document.getElementById("sh-topLine").value = settings.topLine || "";
       document.getElementById("sh-delivery").value = settings.delivery || "";
@@ -3984,6 +4063,7 @@ var SHOP_GROUPS=[
  ["Photo",["photoBehind","sideSwipe","turnScroll","wipeScroll","storyScroll"]],
  ["Show or hide",["mixProducts","cardNamePrice","likeComment","showReviews","writeReviews","wishlist","share","categoryBar","search","topVideo","viewAll","hideOut","soldCount"]],
  ["Cart and payment",["cod","onlinePay","couponBox","orderCancel"]],
+ ["Shop look",["lookTheme","lookFestival","lookStories","lookSlider","lookDark","lookRoundCats","lookShopLook","lookWelcome"]],
  ["Sale and offer",["pullOffer"]]
 ];
 var VIDEO_GROUPS=[
@@ -4022,6 +4102,7 @@ function organizeTab(tabId,cardTitle,groups,searchId,noneId,example,errId,okId){
     settingsCard.appendChild(head);
     g[1].forEach(function(key){
       var r=rowOf(key);if(r){r.style.marginTop="14px";settingsCard.appendChild(r);}
+      if(key==="lookTheme"){var cr=document.getElementById("sh-lookColourRow");if(cr){cr.style.marginTop="10px";settingsCard.appendChild(cr);}}
     });
     if(g[0]==="Scroll"){
       ["sh-barBtn","sh-barScrollBtn"].forEach(function(id){

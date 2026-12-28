@@ -2720,7 +2720,64 @@
         float:right;border:0;background:#f0f0f4;color:#17171c;width:34px;height:34px;
         border-radius:50%;font-size:16px;cursor:pointer;line-height:1;
       }
-    </style>
+    
+      /* Dukaan look wali 8 cheezein (Shiva, 2026-12-28).
+         Sab panel setting se, shuruaat OFF — dukaan jaisi
+         hai waisi rahe jab tak Shiva on na kare. */
+      html.fg-looktheme-on .brand .mark{background:var(--fg-theme,#dc2626);border-color:var(--fg-theme,#dc2626)}
+      html.fg-looktheme-on .modal .m-buynow,html.fg-looktheme-on .fg-reel-buy{background:var(--fg-theme,#dc2626);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+      html.fg-looktheme-on .modal .m-addcart{color:var(--fg-theme,#dc2626);border-color:var(--fg-theme,#dc2626)}
+      html.fg-looktheme-on .scard-shop,html.fg-looktheme-on .pcard-shop{background:var(--fg-theme,#dc2626)}
+      html.fg-lookdark-on{--bg:#111827;--surface:#1f2937;--surface-2:#1f2937;--ink:#f9fafb;--ink-soft:#d1d5db;--line:#374151;--chip:#1f2937;color-scheme:dark}
+      html.fg-lookdark-on body{background:#111827;color:#f9fafb}
+      html.fg-lookroundcats-on .filterbar{display:none}
+      .fglook-stories,.fglook-cats{display:flex;gap:14px;padding:14px;overflow-x:auto;scrollbar-width:none}
+      .fglook-stories::-webkit-scrollbar,.fglook-cats::-webkit-scrollbar{display:none}
+      .fglook-story,.fglook-cat{text-align:center;flex:none;cursor:pointer;background:none;border:0;color:inherit;font:inherit;padding:0}
+      .fglook-story .ring{width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#f59e0b,#ef4444,#8b5cf6)}
+      .fglook-story img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff;display:block}
+      .fglook-story span,.fglook-cat span{font-size:11px;font-weight:600;display:block;margin-top:4px}
+      .fglook-cat img{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;border:3px solid transparent}
+      .fglook-cat.sel img{border-color:#ef4444}
+      .fglook-cat span{font-size:12px;font-weight:700}
+      .fglook-slider{position:relative;height:190px;overflow:hidden;margin:10px 14px 0;border-radius:20px;background:#111}
+      .fglook-slide{position:absolute;inset:0;opacity:0;transition:opacity .6s;cursor:pointer}
+      .fglook-slide.act{opacity:1}
+      .fglook-slide img{width:100%;height:100%;object-fit:cover;display:block}
+      .fglook-slide .cap{position:absolute;left:16px;bottom:16px;color:#fff;font-size:21px;font-weight:800;text-shadow:0 2px 12px #000}
+      .fglook-slide .cap small{display:block;font-size:13px;font-weight:600}
+      .fglook-sdots{position:absolute;bottom:10px;right:14px;display:flex;gap:6px;z-index:2}
+      .fglook-sdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.55);display:block;cursor:pointer}
+      .fglook-sdots i.act{background:#fff;width:20px;border-radius:99px}
+      .fglook-look{position:relative;margin:14px;border-radius:20px;overflow:hidden}
+      .fglook-look>img{width:100%;height:380px;object-fit:cover;display:block}
+      .fglook-pin{position:absolute;width:26px;height:26px;border-radius:50%;background:#ef4444;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4);cursor:pointer;animation:fglookpulse 1.4s infinite;padding:0}
+      @keyframes fglookpulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}100%{box-shadow:0 0 0 14px rgba(239,68,68,0)}}
+      .fglook-card{position:absolute;left:14px;right:14px;bottom:14px;background:#fff;color:#111827;border-radius:16px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+      .fglook-card img{width:52px;height:52px;border-radius:12px;object-fit:cover}
+      .fglook-card b{font-size:14px}.fglook-card .pr{font-weight:800;font-size:14px}
+      .fglook-card .buy{margin-left:auto;border:0;border-radius:11px;padding:9px 16px;color:#fff;font-weight:700;font-size:13px;background:linear-gradient(135deg,#c40000,#ff3b30);cursor:pointer}
+      html.fg-looktheme-on .fglook-card .buy{background:var(--fg-theme,#dc2626)}
+      .fglook-fest{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+      .fglook-lights{display:flex;justify-content:space-between;padding:8px 16px 0}
+      .fglook-lights i{width:11px;height:11px;border-radius:50%;display:block;box-shadow:0 0 12px 3px currentColor;animation:fglookblink 1s infinite alternate}
+      @keyframes fglookblink{from{opacity:.35}to{opacity:1}}
+      .fglook-flake{position:absolute;top:-8px;width:7px;height:7px;border-radius:50%;opacity:0;animation:fglookfall 3.2s linear infinite}
+      @keyframes fglookfall{0%{transform:translateY(0);opacity:0}15%{opacity:.95}100%{transform:translateY(105vh);opacity:0}}
+      .fglook-storyview{position:fixed;inset:0;background:#000;z-index:90;display:none}
+      .fglook-storyview img{width:100%;height:100%;object-fit:cover;opacity:.92}
+      .fglook-storyview .cap{position:absolute;left:16px;bottom:84px;color:#fff;font-size:20px;font-weight:800;text-shadow:0 2px 10px #000}
+      .fglook-storyview .x{position:absolute;top:14px;right:14px;color:#fff;font-size:24px;cursor:pointer;background:none;border:0;text-shadow:0 2px 8px #000}
+      .fglook-storyview .see{position:absolute;left:16px;right:16px;bottom:22px;border:0;border-radius:13px;padding:14px;color:#fff;font-weight:800;font-size:15px;background:linear-gradient(135deg,#c40000,#ff3b30);cursor:pointer}
+      .fglook-pop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:95;padding:20px}
+      .fglook-popbox{background:#fff;color:#111827;border-radius:24px;padding:26px 22px;text-align:center;width:100%;max-width:300px}
+      .fglook-popbox .big{font-size:34px;font-weight:900;color:#dc2626}
+      .fglook-popbox h3{font-size:19px;margin:4px 0}
+      .fglook-popbox p{color:#6b7280;font-size:13px;margin:0 0 14px}
+      .fglook-popbox .code{border:2px dashed #fca5a5;background:#fef2f2;border-radius:12px;padding:10px;font-weight:800;letter-spacing:2px;margin-bottom:14px}
+      .fglook-popbox .start{display:block;width:100%;border:0;border-radius:11px;padding:12px;color:#fff;font-weight:700;font-size:14px;background:linear-gradient(135deg,#c40000,#ff3b30);cursor:pointer}
+      .fglook-popbox .later{margin-top:10px;color:#6b7280;font-size:13px;cursor:pointer;background:none;border:0}
+</style>
     <!-- ============================================================
          VISITOR TRACKER — Vercel Web Analytics — DO NOT REMOVE
          This is the "kitne log aaye" counter discussed with the
@@ -3631,7 +3688,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         couponBox:true, orderCancel:true, reelScroll:false,
         cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false,
         autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false, cartStopSize:false,
-        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true, vidUploadYoutube:true, vidUploadInstagram:true, vidUploadOwn:true, vidUploadOwnThumb:true, vidUploadAutoThumb:true };
+        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true, vidUploadYoutube:true, vidUploadInstagram:true, vidUploadOwn:true, vidUploadOwnThumb:true, vidUploadAutoThumb:true,
+        lookTheme:false, lookThemeColour:"red", lookFestival:false, lookStories:false, lookSlider:false, lookDark:false, lookRoundCats:false, lookShopLook:false, lookWelcome:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3894,6 +3952,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           vidUploadOwn: data.vidUploadOwn !== false,
           vidUploadOwnThumb: data.vidUploadOwnThumb !== false,
           vidUploadAutoThumb: data.vidUploadAutoThumb !== false,
+          lookTheme: data.lookTheme === true,
+          lookThemeColour: data.lookThemeColour || "red",
+          lookFestival: data.lookFestival === true,
+          lookStories: data.lookStories === true,
+          lookSlider: data.lookSlider === true,
+          lookDark: data.lookDark === true,
+          lookRoundCats: data.lookRoundCats === true,
+          lookShopLook: data.lookShopLook === true,
+          lookWelcome: data.lookWelcome === true,
           shopPrivate: data.shopPrivate === true,
           shopPrivateEpoch: data.shopPrivateEpoch || ""
         };
@@ -3974,6 +4041,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (fgAllCat) fgAllCat.click();
         }
         if (typeof window.fgScrollSettingsApply === "function") window.fgScrollSettingsApply();
+        if (typeof window.fgLookApply === "function") window.fgLookApply();
         if (prevSet.reelScroll !== nextSet.reelScroll && typeof fgReelApply === "function") fgReelApply();
         if (!nextSet.topVideo) {
           var peV = document.getElementById("shopPeVideo");
@@ -19723,6 +19791,253 @@ fetch("/api/products?action=x-settings",{cache:"no-store"})
 setInterval(tick,1500);
 document.addEventListener("DOMContentLoaded",function(){cartReminder();tick();});
 cartReminder();
+})();
+</script>
+
+<script>
+/* Dukaan look wali 8 cheezein (Shiva, 2026-12-28).
+   Panel setting se chalti hain, shuruaat sab OFF.
+   Photo sirf link se — product card ki photo hi use hoti hai. */
+(function(){
+"use strict";
+var COLOURS={red:"#dc2626",blue:"#2563eb",green:"#059669",purple:"#7c3aed",black:"#111827"};
+var priceMap={}, priceTried=false, built={}, sliderTimer=null, sliderCur=0, welcomeShown=false;
+function set(){return window.__fgShop||{};}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function cards(){
+  var out=[],seen={};
+  document.querySelectorAll(".scard-photo[data-open],.pcard-photo[data-open]").forEach(function(el){
+    var id=el.getAttribute("data-open");if(!id||seen[id])return;
+    var img=el.querySelector("img");if(!img||!img.getAttribute("src"))return;
+    seen[id]=1;
+    var name=(el.getAttribute("aria-label")||"").replace(/^View\s+/,"");
+    out.push({id:id,img:img.getAttribute("src"),name:name});
+  });
+  return out;
+}
+function loadPrices(){
+  if(priceTried)return;priceTried=true;
+  fetch("/api/products?action=featured",{cache:"no-store"}).then(function(r){return r.json();})
+  .then(function(d){
+    (d&&d.items||[]).forEach(function(it){if(it&&it.id&&it.price)priceMap[it.id]=Number(it.price);});
+    built={};tick();
+  }).catch(function(){});
+}
+function openProduct(id){
+  var card=document.querySelector('[data-open="'+CSS.escape(id)+'"]');
+  if(card)card.click();
+}
+function el(id,cls,html){
+  var e=document.getElementById(id);
+  if(!e){e=document.createElement("div");e.id=id;if(cls)e.className=cls;if(html)e.innerHTML=html;}
+  return e;
+}
+function placeAfter(node,ref){if(ref&&ref.parentNode)ref.parentNode.insertBefore(node,ref.nextSibling);}
+function hide(id){var e=document.getElementById(id);if(e)e.style.display="none";}
+function show(id){var e=document.getElementById(id);if(e)e.style.display="";}
+
+function buildStories(list){
+  var names=["New","Sale","Hoodies","Shirts","Jeans"];
+  var sig=list.slice(0,5).map(function(c){return c.id;}).join(",");
+  var box=el("fgLookStories","fglook-stories");
+  if(built.stories!==sig){
+    built.stories=sig;
+    box.innerHTML=names.map(function(n,i){
+      var c=list[i%list.length];
+      return '<button type="button" class="fglook-story" data-story="'+i+'"><span class="ring"><img src="'+esc(c.img)+'" alt=""></span><span>'+n+'</span></button>';
+    }).join("");
+    box.querySelectorAll("[data-story]").forEach(function(b){
+      b.addEventListener("click",function(){openStory(+b.getAttribute("data-story"),list);});
+    });
+  }
+  placeAfter(box,document.getElementById("feed"));
+  show("fgLookStories");
+}
+function openStory(i,list){
+  var names=["New","Sale","Hoodies","Shirts","Jeans"];
+  var boards=["all","all","hoodies","shirts","jeans"];
+  var c=list[i%list.length];
+  var v=el("fgLookStoryView","fglook-storyview");
+  v.innerHTML='<img src="'+esc(c.img)+'" alt=""><button type="button" class="x" aria-label="Close">✕</button>'+
+    '<div class="cap">'+names[i]+'</div><button type="button" class="see">See products</button>';
+  document.body.appendChild(v);
+  v.style.display="block";
+  v.querySelector(".x").addEventListener("click",function(){v.style.display="none";});
+  v.querySelector(".see").addEventListener("click",function(){
+    v.style.display="none";
+    var chip=document.querySelector('[data-chip="'+boards[i]+'"]');
+    if(chip)chip.click();
+    var feed=document.getElementById("feed");
+    if(feed)feed.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+}
+function buildSlider(list){
+  var caps=[["Big Sale","Up to 50% off today"],["New Hoodies","Fresh winter styles"],["Best Sellers","Loved by customers"]];
+  var sig=list.slice(0,3).map(function(c){return c.id;}).join(",");
+  var box=el("fgLookSlider","fglook-slider");
+  if(built.slider!==sig){
+    built.slider=sig;sliderCur=0;
+    box.innerHTML=caps.map(function(s,i){
+      var c=list[i%list.length];
+      return '<div class="fglook-slide'+(i===0?" act":"")+'" data-slide="'+i+'" data-open-id="'+esc(c.id)+'"><img src="'+esc(c.img)+'" alt=""><div class="cap">'+s[0]+'<small>'+s[1]+'</small></div></div>';
+    }).join("")+'<div class="fglook-sdots">'+caps.map(function(s,i){
+      return '<i data-dot="'+i+'" class="'+(i===0?"act":"")+'"></i>';
+    }).join("")+"</div>";
+    box.querySelectorAll("[data-slide]").forEach(function(sl){
+      sl.addEventListener("click",function(){openProduct(sl.getAttribute("data-open-id"));});
+    });
+    box.querySelectorAll("[data-dot]").forEach(function(d){
+      d.addEventListener("click",function(ev){ev.stopPropagation();goSlide(+d.getAttribute("data-dot"));restartSlider();});
+    });
+    restartSlider();
+  }
+  var banner=document.getElementById("fgBanner");
+  placeAfter(box,banner);
+  show("fgLookSlider");
+}
+function goSlide(i){
+  sliderCur=i;
+  document.querySelectorAll("#fgLookSlider .fglook-slide").forEach(function(x,k){x.classList.toggle("act",k===i);});
+  document.querySelectorAll("#fgLookSlider .fglook-sdots i").forEach(function(x,k){x.classList.toggle("act",k===i);});
+}
+function restartSlider(){
+  if(sliderTimer)clearInterval(sliderTimer);
+  sliderTimer=setInterval(function(){
+    if(!set().lookSlider)return;
+    goSlide((sliderCur+1)%3);
+  },2600);
+}
+function buildRoundCats(list){
+  var chips=[].slice.call(document.querySelectorAll("#chips .chip[data-chip]"));
+  if(!chips.length)return;
+  var sig=chips.map(function(c){return c.getAttribute("data-chip");}).join(",")+"|"+list.slice(0,5).map(function(c){return c.id;}).join(",");
+  var box=el("fgLookCats","fglook-cats");
+  if(built.cats!==sig){
+    built.cats=sig;
+    box.innerHTML=chips.map(function(ch,i){
+      var c=list[i%list.length];
+      return '<button type="button" class="fglook-cat" data-cat="'+esc(ch.getAttribute("data-chip"))+'"><img src="'+esc(c.img)+'" alt=""><span>'+esc(ch.textContent.trim())+'</span></button>';
+    }).join("");
+    box.querySelectorAll("[data-cat]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var chip=document.querySelector('[data-chip="'+CSS.escape(b.getAttribute("data-cat"))+'"]');
+        if(chip)chip.click();
+        syncCats();
+      });
+    });
+  }
+  var stories=document.getElementById("fgLookStories");
+  placeAfter(box,stories&&stories.style.display!=="none"?stories:document.getElementById("feed"));
+  show("fgLookCats");
+  syncCats();
+}
+function syncCats(){
+  var active=document.querySelector("#chips .chip.active[data-chip]");
+  var id=active?active.getAttribute("data-chip"):"all";
+  document.querySelectorAll("#fgLookCats .fglook-cat").forEach(function(b){
+    b.classList.toggle("sel",b.getAttribute("data-cat")===id);
+  });
+}
+function buildLook(list){
+  var sig=list.slice(0,3).map(function(c){return c.id;}).join(",");
+  var box=el("fgLookLook","fglook-look");
+  if(built.look!==sig){
+    built.look=sig;
+    var pins=[{top:"26%",left:"44%",i:1},{top:"62%",left:"56%",i:2}];
+    box.innerHTML='<img src="'+esc(list[0].img)+'" alt="">'+
+      pins.map(function(p){
+        return '<button type="button" class="fglook-pin" style="top:'+p.top+';left:'+p.left+'" data-pin="'+p.i+'" aria-label="Shop this item"></button>';
+      }).join("")+
+      '<div class="fglook-card" id="fgLookCard"><img alt=""><div><b></b><div class="pr"></div></div><button type="button" class="buy">Buy Now</button></div>';
+    box.querySelectorAll("[data-pin]").forEach(function(pin){
+      pin.addEventListener("click",function(){
+        var c=list[(+pin.getAttribute("data-pin"))%list.length];
+        var card=document.getElementById("fgLookCard");
+        card.querySelector("img").src=c.img;
+        card.querySelector("b").textContent=c.name||"Product";
+        card.querySelector(".pr").textContent=priceMap[c.id]?"₹"+Number(priceMap[c.id]).toLocaleString("en-IN"):"";
+        card.style.display="flex";
+        card.querySelector(".buy").onclick=function(){openProduct(c.id);};
+      });
+    });
+  }
+  var grid=document.getElementById("feedGrid");
+  if(grid&&grid.parentNode)grid.parentNode.insertBefore(box,grid);
+  show("fgLookLook");
+}
+function buildFestival(){
+  var box=el("fgLookFest","fglook-fest");
+  if(!built.fest){
+    built.fest=1;
+    var cols=["#f59e0b","#ef4444","#22c55e","#3b82f6","#ec4899"];
+    var lights="",flakes="",i;
+    for(i=0;i<9;i++)lights+='<i style="background:'+cols[i%5]+';color:'+cols[i%5]+';animation-delay:'+(i*0.13)+'s"></i>';
+    for(i=0;i<16;i++)flakes+='<i class="fglook-flake" style="left:'+(4+i*6)+'%;animation-delay:'+(i*0.22)+'s;background:'+cols[i%4]+'"></i>';
+    box.innerHTML='<div class="fglook-lights">'+lights+"</div>"+flakes;
+    document.body.appendChild(box);
+  }
+  var reels=document.getElementById("reelsView");
+  var inReels=reels&&reels.getAttribute("aria-hidden")==="false";
+  box.style.display=(inReels||document.body.classList.contains("product-open"))?"none":"";
+}
+function maybeWelcome(){
+  if(welcomeShown)return;
+  var seen=false;
+  try{seen=localStorage.getItem("fg-look-welcome-seen")==="1";}catch(e){}
+  if(seen)return;
+  welcomeShown=true;
+  setTimeout(function(){
+    if(!set().lookWelcome)return;
+    var pop=el("fgLookPop","fglook-pop");
+    pop.innerHTML='<div class="fglook-popbox"><div class="big">10% OFF</div><h3>Welcome to Fashion Goals</h3>'+
+      '<p>Use this code on your first order</p><div class="code">FIRST10</div>'+
+      '<button type="button" class="start">Start shopping</button><br>'+
+      '<button type="button" class="later">Maybe later</button></div>';
+    document.body.appendChild(pop);
+    pop.style.display="flex";
+    function close(){
+      pop.style.display="none";
+      try{localStorage.setItem("fg-look-welcome-seen","1");}catch(e){}
+    }
+    pop.querySelector(".start").addEventListener("click",close);
+    pop.querySelector(".later").addEventListener("click",close);
+    pop.addEventListener("click",function(ev){if(ev.target===pop)close();});
+  },800);
+}
+function tick(){
+  var s=set();
+  var root=document.documentElement;
+  /* theme + dark */
+  root.classList.toggle("fg-looktheme-on",!!s.lookTheme);
+  root.classList.toggle("fg-lookdark-on",!!s.lookDark);
+  root.classList.toggle("fg-lookroundcats-on",!!s.lookRoundCats&&s.categoryBar!==false);
+  if(s.lookTheme){
+    var c=COLOURS[s.lookThemeColour]||COLOURS.red;
+    root.style.setProperty("--fg-theme",c);
+    root.style.setProperty("--accent",c);
+  }else{
+    root.style.removeProperty("--fg-theme");
+    root.style.removeProperty("--accent");
+  }
+  var needCards=s.lookStories||s.lookSlider||s.lookRoundCats||s.lookShopLook;
+  var list=needCards?cards():[];
+  if(list.length>=2){
+    if(s.lookStories||s.lookSlider||s.lookShopLook)loadPrices();
+    if(s.lookStories)buildStories(list);else hide("fgLookStories");
+    if(s.lookSlider)buildSlider(list);else hide("fgLookSlider");
+    if(s.lookRoundCats&&s.categoryBar!==false)buildRoundCats(list);else hide("fgLookCats");
+    if(s.lookShopLook)buildLook(list);else hide("fgLookLook");
+  }else{
+    hide("fgLookStories");hide("fgLookSlider");hide("fgLookCats");hide("fgLookLook");
+  }
+  if(s.lookFestival)buildFestival();else hide("fgLookFest");
+  if(s.lookWelcome)maybeWelcome();
+  else{var pop=document.getElementById("fgLookPop");if(pop)pop.style.display="none";}
+}
+window.fgLookApply=tick;
+setInterval(tick,1000);
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tick);
+else tick();
 })();
 </script>
 
