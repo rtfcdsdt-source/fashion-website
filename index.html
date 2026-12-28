@@ -2563,6 +2563,91 @@
         display:none;margin-top:12px;padding:10px;border-radius:7px;
         background:#292929;font-size:13px;line-height:1.5;overflow-wrap:anywhere;
       }
+      /* apna video + thumbnail (2026-12-28): saaf dabbe,
+         upload wale dabbe ke andar hi */
+      .rv-filebox{
+        display:block;width:100%;padding:16px 12px;border-radius:10px;
+        border:1.5px dashed #555;background:#101010;color:#eee;
+        font-size:14px;text-align:center;cursor:pointer;box-sizing:border-box;
+      }
+      .rv-filebox:active{border-color:#ff9900}
+      .rv-fileprev{width:100%;max-height:220px;border-radius:10px;background:#000;display:block;margin-top:10px}
+      .rv-thumbrow{display:flex;gap:12px;align-items:center;margin-top:4px}
+      .rv-thumbprev{
+        width:96px;height:64px;border-radius:8px;background:#101010;
+        border:1px solid #3a3a3a;overflow:hidden;flex:0 0 auto;
+        display:flex;align-items:center;justify-content:center;color:#888;font-size:11px;text-align:center;
+      }
+      .rv-thumbprev img{width:100%;height:100%;object-fit:cover;display:block}
+      .rv-thumbbtns{display:flex;flex-direction:column;gap:8px;flex:1}
+      .rv-thumbbtn{
+        display:block;padding:10px;border-radius:8px;border:1px solid #555;
+        background:#222;color:#fff;font-size:13px;text-align:center;cursor:pointer;
+      }
+      .rv-thumbbtn:active{border-color:#ff9900}
+      video.rv-player{object-fit:contain}
+      /* Upload dabba latest saaf look (2026-12-28): safed
+         sheet, gol kinare, kam likha — nakali nahi, apna
+         original design. Kaam bilkul waisa hi. */
+      #rvUploadModal{align-items:flex-end;padding:0;background:rgba(10,10,14,.55);backdrop-filter:blur(3px)}
+      #rvUploadModal .rv-modal-box{
+        width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;
+        background:#fff;color:#16161a;border:0;border-radius:28px 28px 0 0;
+        padding:10px 20px calc(20px + env(safe-area-inset-bottom));
+        box-shadow:0 -12px 44px rgba(0,0,0,.35);box-sizing:border-box;
+      }
+      @media(min-width:600px){
+        #rvUploadModal{align-items:center;padding:16px}
+        #rvUploadModal .rv-modal-box{border-radius:28px}
+      }
+      #rvUploadModal .rv-grab{width:44px;height:5px;border-radius:99px;background:#e3e3e8;margin:2px auto 14px}
+      #rvUploadModal .rv-uphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+      #rvUploadModal .rv-modal-box h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#16161a}
+      #rvUploadModal .rv-upclose{
+        width:34px;height:34px;border-radius:50%;border:0;background:#f1f1f4;
+        color:#444;font-size:15px;cursor:pointer;flex:0 0 auto;
+      }
+      #rvUploadModal .rv-field-label{display:block;font-size:13px;font-weight:700;color:#3c3c44;margin:16px 0 8px}
+      #rvUploadModal .rv-modal-box input[type="url"],
+      #rvUploadModal .rv-modal-box input[type="text"],
+      #rvUploadModal .rv-modal-box input[type="password"],
+      #rvUploadModal .rv-modal-box select{
+        width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid #e6e6eb;
+        background:#f7f7f9;color:#16161a;outline:none;font-size:15px;font-family:inherit;box-sizing:border-box;
+      }
+      #rvUploadModal .rv-modal-box input:focus,
+      #rvUploadModal .rv-modal-box select:focus{border-color:#e4002b;background:#fff}
+      #rvUploadModal .rv-seg{
+        display:flex;background:#f1f1f4;border-radius:14px;padding:4px;gap:4px;
+      }
+      #rvUploadModal .rv-seg button{
+        flex:1;border:0;background:transparent;color:#55555f;font-family:inherit;
+        font-size:13.5px;font-weight:700;padding:10px 4px;border-radius:11px;cursor:pointer;
+      }
+      #rvUploadModal .rv-seg button.on{
+        background:#fff;color:#16161a;box-shadow:0 2px 10px rgba(0,0,0,.12);
+      }
+      #rvUploadModal .rv-filebox{
+        border:1.5px dashed #cfcfd8;background:#f7f7f9;color:#3c3c44;
+        border-radius:16px;padding:22px 12px;font-weight:600;
+      }
+      #rvUploadModal .rv-filebox:active{border-color:#e4002b}
+      #rvUploadModal .rv-thumbprev{background:#f1f1f4;border:1px solid #e6e6eb;color:#8a8a94;border-radius:12px}
+      #rvUploadModal .rv-thumbbtn{
+        border:1.5px solid #e6e6eb;background:#fff;color:#16161a;
+        border-radius:12px;font-weight:700;padding:11px;
+      }
+      #rvUploadModal .rv-thumbbtn:active{border-color:#e4002b}
+      #rvUploadModal .rv-note{color:#8a8a94;font-size:12.5px;line-height:1.55;margin-top:10px}
+      #rvUploadModal .rv-message{background:#fdf0f2;color:#8f0f26;border-radius:12px;padding:12px}
+      #rvUploadModal .rv-modal-actions{display:flex;gap:10px;margin-top:20px}
+      #rvUploadModal .rv-modal-btn{flex:1;padding:15px 8px;border-radius:16px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+      #rvUploadModal .rv-btn-submit{
+        background:linear-gradient(180deg,#ff3b30,#c40000);color:#fff;
+        box-shadow:0 8px 22px rgba(228,0,43,.35);
+      }
+      #rvUploadModal .rv-btn-cancel{background:#f1f1f4;color:#3c3c44}
+      #rvUploadModal [hidden]{display:none!important}
       @media(min-width:600px){
         .rv-feed{padding-top:15px}
       }
@@ -3146,24 +3231,54 @@
 
       <div class="rv-modal" id="rvUploadModal">
         <div class="rv-modal-box">
-          <h2>Upload Video</h2>
+          <div class="rv-grab" aria-hidden="true"></div>
+          <div class="rv-uphead">
+            <h2>Upload Video</h2>
+            <button type="button" class="rv-upclose" id="rvUploadCloseBtn" aria-label="Close">✕</button>
+          </div>
           <form id="rvUploadForm">
-            <label class="rv-field-label" for="rvPlatform">Choose platform</label>
-            <select id="rvPlatform" required>
+            <div class="rv-seg" role="tablist" aria-label="Choose platform">
+              <button type="button" class="on" data-rvplatform="youtube">YouTube</button>
+              <button type="button" data-rvplatform="instagram">Instagram</button>
+              <button type="button" data-rvplatform="file">My video</button>
+            </div>
+            <select id="rvPlatform" hidden>
               <option value="youtube">YouTube</option>
               <option value="instagram">Instagram Reels</option>
+              <option value="file">My own video</option>
             </select>
 
-            <label class="rv-field-label" id="rvUrlLabel" for="rvVideoUrl">YouTube Video Link</label>
-            <input id="rvVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+            <div id="rvUrlWrap">
+              <label class="rv-field-label" id="rvUrlLabel" for="rvVideoUrl">YouTube Video Link</label>
+              <input id="rvVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+            </div>
+
+            <div id="rvFileWrap" hidden>
+              <label class="rv-field-label">Your video</label>
+              <label class="rv-filebox" for="rvVideoFile" id="rvFileBox">Tap to choose your video</label>
+              <input id="rvVideoFile" type="file" accept="video/*" hidden>
+              <video class="rv-fileprev" id="rvFilePrev" controls playsinline preload="metadata" hidden></video>
+              <p class="rv-note">Your video goes to your own storage. Only its link stays on the website, so the website stays light. Biggest video: 100 MB.</p>
+            </div>
+
+            <label class="rv-field-label">Video thumbnail</label>
+            <div class="rv-thumbrow">
+              <div class="rv-thumbprev" id="rvThumbPrev"><span id="rvThumbPrevText">Auto</span><img id="rvThumbImg" alt="Thumbnail preview" hidden></div>
+              <div class="rv-thumbbtns">
+                <label class="rv-thumbbtn" for="rvThumbFile">Choose thumbnail</label>
+                <button type="button" class="rv-thumbbtn" id="rvThumbAutoBtn">Use auto thumbnail</button>
+              </div>
+            </div>
+            <input id="rvThumbFile" type="file" accept="image/*" hidden>
+            <p class="rv-note">Choose your own thumbnail photo, or leave it — the thumbnail will be made automatically from the video.</p>
 
             <label class="rv-field-label" for="rvFit">Video Size</label>
             <select id="rvFit">
               <option value="auto">Auto — detect size from link</option>
-              <option value="tall">Khada · Vertical 9:16 (Shorts / Reels)</option>
+              <option value="tall">Vertical 9:16 (Shorts / Reels)</option>
               <option value="wide">Wide 16:9 (normal video)</option>
               <option value="portrait">Portrait 4:5</option>
-              <option value="square">Barabar · Square 1:1</option>
+              <option value="square">Square 1:1</option>
             </select>
             <p class="rv-note">The video will fit fully in its own size — no cropping, no squeezing.</p>
 
@@ -3175,7 +3290,7 @@
 
             <label class="rv-field-label" for="rvAdminCode">Secret Code</label>
             <input id="rvAdminCode" type="password" placeholder="Secret code (owner only)" autocomplete="off">
-            <p class="rv-note">Once added, the video will be visible to EVERYONE. The Secret Code is only for the owner — videos added with the code stay under the owner's full control.</p>
+            <p class="rv-note">Once added, everyone can see this video.</p>
 
             <div class="rv-message" id="rvMessage" role="status"></div>
 
@@ -7672,6 +7787,155 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvPlatformNote = document.getElementById("rvPlatformNote");
       var rvMessage = document.getElementById("rvMessage");
       var rvCodeInput = document.getElementById("rvAdminCode");
+      /* apna video + thumbnail (2026-12-28) */
+      var rvUrlWrap = document.getElementById("rvUrlWrap");
+      var rvFileWrap = document.getElementById("rvFileWrap");
+      var rvVideoFile = document.getElementById("rvVideoFile");
+      var rvFileBox = document.getElementById("rvFileBox");
+      var rvFilePrev = document.getElementById("rvFilePrev");
+      var rvThumbFile = document.getElementById("rvThumbFile");
+      var rvThumbImg = document.getElementById("rvThumbImg");
+      var rvThumbPrevText = document.getElementById("rvThumbPrevText");
+      var rvOwnFile = null;        /* chuna hua apna video file */
+      var rvOwnFit = "";           /* video ke naap se size */
+      var rvOwnThumb = null;       /* chuni thumbnail photo {dataUrl,mime} */
+      function rvAutoThumbUrl(videoUrl){
+        /* Cloudinary video link se pehli photo (so_0,f_jpg) —
+           dukaan wale video jaisa hi tarika */
+        if (videoUrl && videoUrl.indexOf("res.cloudinary.com/xf1nw9oh/video/upload/") !== -1){
+          return videoUrl.replace("/video/upload/", "/video/upload/so_0,f_jpg/")
+            .replace(/\.(mp4|webm|mov|m4v)(\?|#|$)/i, ".jpg$2");
+        }
+        return "";
+      }
+      function rvThumbPreviewSync(){
+        if (!rvThumbImg) return;
+        if (rvOwnThumb){
+          rvThumbImg.src = rvOwnThumb.dataUrl;
+          rvThumbImg.hidden = false;
+          if (rvThumbPrevText) rvThumbPrevText.hidden = true;
+          return;
+        }
+        var auto = "";
+        if (rvPlatform.value === "youtube"){
+          var yid = rvGetYouTubeId(rvVideoUrl.value.trim());
+          if (yid) auto = "https://i.ytimg.com/vi/" + yid + "/hqdefault.jpg";
+        }
+        if (auto){
+          rvThumbImg.src = auto;
+          rvThumbImg.hidden = false;
+          if (rvThumbPrevText) rvThumbPrevText.hidden = true;
+        } else {
+          rvThumbImg.removeAttribute("src");
+          rvThumbImg.hidden = true;
+          if (rvThumbPrevText){
+            rvThumbPrevText.hidden = false;
+            rvThumbPrevText.textContent = "Auto";
+          }
+        }
+      }
+      function rvResetOwnVideo(){
+        rvOwnFile = null;
+        rvOwnFit = "";
+        rvOwnThumb = null;
+        if (rvVideoFile) rvVideoFile.value = "";
+        if (rvThumbFile) rvThumbFile.value = "";
+        if (rvFileBox) rvFileBox.textContent = "Tap to choose your video";
+        if (rvFilePrev){
+          rvFilePrev.pause();
+          rvFilePrev.removeAttribute("src");
+          rvFilePrev.hidden = true;
+        }
+        rvThumbPreviewSync();
+      }
+      if (rvVideoFile) rvVideoFile.addEventListener("change", function(){
+        var f = rvVideoFile.files && rvVideoFile.files[0];
+        rvMessage.style.display = "none";
+        if (!f){ rvOwnFile = null; return; }
+        if (f.size > 100 * 1024 * 1024){
+          rvOwnFile = null;
+          rvVideoFile.value = "";
+          rvShowMessage("This video is bigger than 100 MB. Choose a smaller video.");
+          return;
+        }
+        rvOwnFile = f;
+        if (rvFileBox) rvFileBox.textContent = f.name;
+        if (rvFilePrev){
+          rvFilePrev.src = URL.createObjectURL(f);
+          rvFilePrev.hidden = false;
+          rvFilePrev.onloadedmetadata = function(){
+            var w = rvFilePrev.videoWidth || 0, h = rvFilePrev.videoHeight || 0;
+            if (w && h){
+              var r = w / h;
+              rvOwnFit = r >= 1.4 ? "wide" : (r <= 0.72 ? "tall" : (r < 0.92 ? "portrait" : "square"));
+            }
+          };
+        }
+        if (!rvVideoTitle.value.trim()){
+          rvVideoTitle.value = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 180);
+        }
+        rvThumbPreviewSync();
+      });
+      if (rvThumbFile) rvThumbFile.addEventListener("change", function(){
+        var f = rvThumbFile.files && rvThumbFile.files[0];
+        if (!f) return;
+        var img = new Image();
+        var objUrl = URL.createObjectURL(f);
+        img.onload = function(){
+          try{
+            var w = img.width, h = img.height, maxW = 1024;
+            if (w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+            var c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            rvOwnThumb = { dataUrl: c.toDataURL("image/jpeg", 0.8), mime: "image/jpeg" };
+          }catch(e){ rvOwnThumb = null; }
+          URL.revokeObjectURL(objUrl);
+          rvThumbPreviewSync();
+        };
+        img.onerror = function(){
+          URL.revokeObjectURL(objUrl);
+          rvShowMessage("Choose only a photo for the thumbnail.");
+        };
+        img.src = objUrl;
+      });
+      var rvThumbAutoBtn = document.getElementById("rvThumbAutoBtn");
+      if (rvThumbAutoBtn) rvThumbAutoBtn.addEventListener("click", function(){
+        rvOwnThumb = null;
+        if (rvThumbFile) rvThumbFile.value = "";
+        rvThumbPreviewSync();
+      });
+      if (rvVideoUrl) rvVideoUrl.addEventListener("input", rvThumbPreviewSync);
+      /* chuni thumbnail photo Neon par (photo wahi rehti hai),
+         website me sirf uska link jata hai */
+      function rvUploadThumb(code){
+        if (!rvOwnThumb) return Promise.resolve("");
+        return fetch("/api/photos", {
+          method: "POST", cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code, data: rvOwnThumb.dataUrl, mime: rvOwnThumb.mime })
+        }).then(function(r){
+          return r.json().catch(function(){ return null; }).then(function(d){
+            if (r.ok && d && d.ok && d.id) return "/api/photo?id=" + d.id;
+            throw new Error("thumb_failed");
+          });
+        });
+      }
+      /* apna video Cloudinary par, website me sirf link */
+      function rvUploadOwnVideo(){
+        var form = new FormData();
+        form.append("file", rvOwnFile);
+        form.append("upload_preset", "fashion_goals_video");
+        return fetch("https://api.cloudinary.com/v1_1/xf1nw9oh/video/upload", {
+          method: "POST", body: form
+        }).then(function(r){
+          return r.json().catch(function(){ return null; }).then(function(d){
+            var url = d && (d.secure_url || d.url) ? String(d.secure_url || d.url) : "";
+            if (r.ok && /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(url)) return url;
+            throw new Error("video_failed");
+          });
+        });
+      }
 
       /* ----- saved reels: videos the user adds are kept in THIS
          browser only (localStorage), so they survive a refresh or
@@ -7848,7 +8112,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            session token save rehta hai, isliye khana khaali
            rehne par bhi owner wala add chalta hai */
         if (rvCodeInput && !rvCodeInput.value && rvAdminCode()){
-          rvCodeInput.placeholder = "Owner login saved — khaali chhodo";
+          rvCodeInput.placeholder = "Owner login saved — leave empty";
         }
       }
       function rvCloseUpload(){
@@ -7864,6 +8128,17 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvOpenUpload();
       });
       document.getElementById("rvCancelBtn").addEventListener("click", rvCloseUpload);
+      var rvUploadCloseBtn = document.getElementById("rvUploadCloseBtn");
+      if (rvUploadCloseBtn) rvUploadCloseBtn.addEventListener("click", rvCloseUpload);
+      /* teen hisse wala chunav: dabane par wahi platform
+         chunta hai jo purane dabbe se chunta tha */
+      document.querySelectorAll("[data-rvplatform]").forEach(function(b){
+        b.addEventListener("click", function(){
+          if (rvPlatform.value === b.dataset.rvplatform) return;
+          rvPlatform.value = b.dataset.rvplatform;
+          rvPlatform.dispatchEvent(new Event("change"));
+        });
+      });
       rvModal.addEventListener("click", function(e){
         if (e.target === rvModal) rvCloseUpload();
       });
@@ -7879,7 +8154,21 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
       rvPlatform.addEventListener("change", function(){
         rvMessage.style.display = "none";
-        if (rvPlatform.value === "instagram"){
+        document.querySelectorAll("[data-rvplatform]").forEach(function(b){
+          b.classList.toggle("on", b.dataset.rvplatform === rvPlatform.value);
+        });
+        var isFile = rvPlatform.value === "file";
+        if (rvUrlWrap) rvUrlWrap.hidden = isFile;
+        if (rvFileWrap) rvFileWrap.hidden = !isFile;
+        rvVideoUrl.required = !isFile;
+        if (rvFit && rvFit.options[0]){
+          rvFit.options[0].textContent = isFile
+            ? "Auto — detect size from video"
+            : "Auto — detect size from link";
+        }
+        if (isFile){
+          rvPlatformNote.textContent = "Your own video will play on the website like the other videos. Enter your Secret Code to add it.";
+        } else if (rvPlatform.value === "instagram"){
           rvUrlLabel.textContent = "Instagram Reel / Post Link";
           rvVideoUrl.placeholder = "https://www.instagram.com/reel/SHORTCODE/";
           rvPlatformNote.textContent = "Must be a public Instagram Reel/Post. Instagram embeds do not play automatically — tap the reel to play.";
@@ -7888,6 +8177,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvVideoUrl.placeholder = "https://www.youtube.com/watch?v=...";
           rvPlatformNote.textContent = "The YouTube video will play with sound when you tap the card.";
         }
+        rvThumbPreviewSync();
       });
 
       function rvGetYouTubeId(input){
@@ -7983,7 +8273,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvMakeFacade(card){
         var d = document.createElement("div");
         d.className = "rv-facade rv-fit-" + (card._rvFit || "wide");
-        if (card._rvType === "youtube" && card._rvYtId){
+        /* apna thumbnail chuna ho to wahi photo, nahi to
+           video se bani auto photo (apna video / YouTube) */
+        var ownThumb = (card._rvRecord && card._rvRecord.thumb) || "";
+        if (ownThumb || card._rvType === "file"){
+          var timg = document.createElement("img");
+          timg.alt = "";
+          timg.setAttribute("loading", "lazy");
+          timg.src = ownThumb || rvAutoThumbUrl(card._rvSrc);
+          d.appendChild(timg);
+        } else if (card._rvType === "youtube" && card._rvYtId){
           var img = document.createElement("img");
           img.alt = "";
           img.setAttribute("loading", "lazy");
@@ -8032,6 +8331,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!card) return;
         var f = card.querySelector("iframe");
         if (f) f.remove();
+        var vf = card.querySelector("video.rv-player");
+        if (vf){ try{ vf.pause(); }catch(e){} vf.remove(); }
         if (!card._rvFacadeEl){
           card._rvFacadeEl = rvMakeFacade(card);
           card.insertBefore(card._rvFacadeEl, card.firstChild);
@@ -8045,9 +8346,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          a promotion added is re-applied by rvAutoplayCard);
          an Instagram embed can never autoplay, as before. */
       function rvMountPlayer(card){
-        if (!card || card.querySelector("iframe")) return;
+        if (!card || card.querySelector("iframe") || card.querySelector("video.rv-player")) return;
         var frame;
-        if (card._rvType === "instagram"){
+        if (card._rvType === "file"){
+          /* apna video: wahi bada frame, wahi size — chalana
+             pehle jaisa hi (setting on ho to apne aap chalega,
+             band ho to tap par) */
+          frame = document.createElement("video");
+          frame.className = "rv-player rv-fit-" + (card._rvFit || "wide");
+          frame.src = card._rvSrc;
+          frame.controls = true;
+          frame.setAttribute("playsinline", "");
+          frame.setAttribute("preload", "metadata");
+          frame.setAttribute("controlslist", "nodownload noplaybackrate nofullscreen");
+          frame.disablePictureInPicture = true;
+          var poster = (card._rvRecord && card._rvRecord.thumb) || rvAutoThumbUrl(card._rvSrc);
+          if (poster) frame.poster = poster;
+          frame.title = card._rvTitle || "My video";
+        } else if (card._rvType === "instagram"){
           frame = rvMakeIframe(null, card._rvSrc, "instagram", card._rvTitle, card._rvFit);
         } else {
           frame = document.createElement("iframe");
@@ -10990,6 +11306,18 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* Panel setting (Shiva, 2026-12-28): band ho to
            video apne aap nahi chalega, tap par chalega. */
         if (window.__fgShop && window.__fgShop.vidAutoplay === false) return;
+        var ownV = card.querySelector("video.rv-player");
+        if (ownV){
+          /* awaz ke saath koshish, browser roke to bina awaz —
+             tap karke awaz chalu ho jayegi */
+          var pr = ownV.play();
+          if (pr && pr.catch) pr.catch(function(){
+            ownV.muted = true;
+            var pr2 = ownV.play();
+            if (pr2 && pr2.catch) pr2.catch(function(){});
+          });
+          return;
+        }
         var f = card.querySelector("iframe");
         if (!f || f.classList.contains("rv-igplayer")) return;
         var s = f.getAttribute("src") || "";
@@ -11328,6 +11656,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvShowSaved("Video saved ✓");
         rvCloseUpload();
         rvForm.reset();
+        rvResetOwnVideo();
         rvPlatform.value = "youtube";
         rvPlatform.dispatchEvent(new Event("change"));
         /* the new card takes the BIG frame at the TOP of the
@@ -11351,6 +11680,78 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var fitPick = rvFit.value === "auto"
           ? rvDetectFit(url, selected)
           : rvFit.value;
+
+        /* apna thumbnail photo sirf Secret Code se lagti hai
+           (photo malik ke godam me jati hai) */
+        if (rvOwnThumb && !code){
+          rvShowMessage("Enter your Secret Code to use your own thumbnail, or tap Use auto thumbnail.");
+          return;
+        }
+
+        /* apna video: file Cloudinary par, website me sirf
+           link. Thumbnail chuna ho to wo photo, nahi to video
+           se apne aap bani photo. Chalna pehle jaisa hi. */
+        if (selected === "file"){
+          if (!rvOwnFile){
+            rvShowMessage("Tap to choose your video first.");
+            return;
+          }
+          if (!code){
+            rvShowMessage("Enter your Secret Code to add your own video.");
+            return;
+          }
+          var ownFit = rvFit.value === "auto" ? (rvOwnFit || "wide") : rvFit.value;
+          rvSubmitting = true;
+          rvShowMessage("Uploading your video… please wait.");
+          rvUploadOwnVideo().then(function(videoUrl){
+            return rvUploadThumb(code).then(function(thumb){
+              return { videoUrl: videoUrl, thumb: thumb };
+            });
+          }).then(function(up){
+            rvShowMessage("Adding video for everyone…");
+            return fetch("/api/reels", {
+              method:"POST", cache:"no-store",
+              headers:{ "Content-Type":"application/json" },
+              body: JSON.stringify({ code:code, url:up.videoUrl, size:ownFit, thumb:up.thumb, title:title })
+            }).then(function(r){
+              return r.json().catch(function(){ return null; }).then(function(data){
+                return { status:r.status, data:data, up:up };
+              });
+            });
+          }).then(function(out){
+            rvSubmitting = false;
+            if (out.data && out.data.ok && out.data.reel){
+              rvSaveAdminCode(out.data.token || (code.indexOf("v1.") === 0 ? code : ""));
+              var srec = rvSharedRecord(out.data.reel);
+              if (srec){
+                if (!rvSharedCards[srec.sid]){
+                  rvSharedRecs.push(srec);
+                  var pref = rvSharedOrderPref();
+                  if (pref.indexOf(srec.sid) === -1){
+                    pref.push(srec.sid);
+                    rvLsSet(RV_SORDER_KEY, pref);
+                  }
+                  rvSharedCards[srec.sid] = rvAddVideoCard(srec.src, srec.type, channel, title, srec.url, srec);
+                }
+                rvSharedShownKey = rvOrderedSharedRecs().map(function(r){ return r.sid; }).join(",");
+                rvFinishAdd();
+                return;
+              }
+            }
+            /* server par na jaye to video is phone par hi jud
+               jaye, khoye nahi */
+            rvAddLocalVideo({ type:"file", src:out.up.videoUrl, url:out.up.videoUrl,
+              channel:channel, title:title, fit:ownFit, thumb:out.up.thumb });
+            rvClearPromotions();
+            rvShowMessage(out.status === 401
+              ? "Wrong code — video added only on your phone"
+              : "Could not add for everyone — video added only on your phone");
+          }).catch(function(){
+            rvSubmitting = false;
+            rvShowMessage("Video could not upload. Check your internet and try again.");
+          });
+          return;
+        }
 
         var rec = null;
         if (selected === "youtube"){
@@ -11385,7 +11786,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           fetch("/api/reels", {
             method:"POST", cache:"no-store",
             headers:{ "Content-Type":"application/json" },
-            body: JSON.stringify({ url:url, size:fitPick })
+            body: JSON.stringify({ url:url, size:fitPick, title:title })
           }).then(function(r){
             return r.json().catch(function(){ return null; }).then(function(data){
               return { status:r.status, data:data };
@@ -11438,11 +11839,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
            says so; the link field is cleared so the same
            video cannot be added twice by tapping again. */
         rvSubmitting = true;
-        rvShowMessage("Adding video for everyone…");
-        fetch("/api/reels", {
-          method:"POST", cache:"no-store",
-          headers:{ "Content-Type":"application/json" },
-          body: JSON.stringify({ code:code, url:url, size:fitPick })
+        rvShowMessage(rvOwnThumb ? "Uploading your thumbnail…" : "Adding video for everyone…");
+        rvUploadThumb(code).then(function(thumb){
+          rvShowMessage("Adding video for everyone…");
+          return fetch("/api/reels", {
+            method:"POST", cache:"no-store",
+            headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify({ code:code, url:url, size:fitPick, thumb:thumb, title:title })
+          });
         }).then(function(r){
           return r.json().catch(function(){ return null; }).then(function(data){
             return { status:r.status, data:data };
@@ -14425,9 +14829,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvSharedRecord(row){
         var url = row && row.url ? String(row.url) : "";
         if (!url) return null;
-        var type = /instagram\.com/.test(url) ? "instagram" : "youtube";
+        var isOwn = /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\//.test(url);
+        var type = isOwn ? "file" : (/instagram\.com/.test(url) ? "instagram" : "youtube");
         var src = null;
-        if (type === "instagram"){
+        if (type === "file"){
+          src = url;
+        } else if (type === "instagram"){
           src = rvGetInstagramEmbed(url);
         } else {
           var yid = rvGetYouTubeId(url);
@@ -14437,7 +14844,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var fit = (row.size && RV_FITS.indexOf(row.size) !== -1)
           ? row.size : rvDetectFit(url, type);
         return { shared:true, sid:row.id, type:type, src:src, url:url,
-                 channel:"", title:"", fit:fit };
+                 channel:"", title:(row.title || ""), thumb:(row.thumb || ""), fit:fit };
       }
       /* the shared reels in THIS visitor's arrangement: the
          order their tap-promotions left them in, with any

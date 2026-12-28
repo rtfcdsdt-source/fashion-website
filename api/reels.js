@@ -370,6 +370,18 @@ function ensureSchema(connString) {
       "ALTER TABLE shared_reels ADD COLUMN IF NOT EXISTS pub BOOLEAN NOT NULL DEFAULT false",
       []
     );
+    // 2026-12-28: apna video (Cloudinary link) + apna thumbnail
+    // photo link + naam — teeno sirf link/naam, file nahi
+    await neonQuery(
+      connString,
+      "ALTER TABLE shared_reels ADD COLUMN IF NOT EXISTS thumb TEXT",
+      []
+    );
+    await neonQuery(
+      connString,
+      "ALTER TABLE shared_reels ADD COLUMN IF NOT EXISTS title TEXT",
+      []
+    );
     await neonQuery(
       connString,
       "CREATE TABLE IF NOT EXISTS reel_stats (video_key TEXT PRIMARY KEY, views BIGINT NOT NULL DEFAULT 0, likes BIGINT NOT NULL DEFAULT 0, shares BIGINT NOT NULL DEFAULT 0, saves BIGINT NOT NULL DEFAULT 0)",
@@ -482,7 +494,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "") {
       const rows = await neonQuery(
         connString,
-        "SELECT id, url, size, pub, created_at FROM shared_reels ORDER BY id ASC",
+        "SELECT id, url, size, pub, thumb, title, created_at FROM shared_reels ORDER BY id ASC",
         []
       );
       send(res, 200, { ok: true, reels: rows });
@@ -1367,9 +1379,22 @@ module.exports = async (req, res) => {
       const url = typeof body.url === "string" ? body.url.trim() : "";
       const allowed = ["auto", "wide", "tall", "portrait", "square"];
       const size = allowed.indexOf(body.size) >= 0 ? body.size : "auto";
+      // apna video: sirf Shiva ke apne Cloudinary ki video link
+      const isOwnVideo =
+        /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\/[A-Za-z0-9_\/.\-]+\.(mp4|webm|mov|m4v)$/i.test(url);
+      // apna thumbnail: sirf apni photo link (/api/photo?id=)
+      // ya video se bani auto photo — bahar ki photo link nahi
+      let thumb = typeof body.thumb === "string" ? body.thumb.trim() : "";
+      if (thumb && !(
+        /^\/api\/photo\?id=\d+$/.test(thumb) ||
+        /^https:\/\/res\.cloudinary\.com\/xf1nw9oh\/video\/upload\/so_0,f_jpg\/[A-Za-z0-9_\/.\-]+\.jpg$/i.test(thumb)
+      )) thumb = "";
+      const title = typeof body.title === "string"
+        ? body.title.trim().slice(0, 180) : "";
       if (
         !url ||
-        (url.indexOf("youtube.com") < 0 &&
+        (!isOwnVideo &&
+          url.indexOf("youtube.com") < 0 &&
           url.indexOf("youtu.be") < 0 &&
           url.indexOf("instagram.com") < 0)
       ) {
@@ -1378,13 +1403,19 @@ module.exports = async (req, res) => {
       }
       const hasCode =
         body && typeof body.code === "string" && body.code.length > 0;
+      // apna video sirf malik (Secret Code) dal sakta hai —
+      // Cloudinary usi ka hai, koi aur usme file na bhare
+      if (isOwnVideo && !hasCode) {
+        send(res, 401, { ok: false, error: "code_needed" });
+        return;
+      }
       if (hasCode) {
         // owner add — exactly as before, just marked pub=false
         if (!(await checkAdmin(req, res, body))) return;
         const rows = await neonQuery(
           connString,
-          "INSERT INTO shared_reels (url, size, pub) VALUES ($1, $2, false) RETURNING id, url, size, pub, created_at",
-          [url, size]
+          "INSERT INTO shared_reels (url, size, pub, thumb, title) VALUES ($1, $2, false, $3, $4) RETURNING id, url, size, pub, thumb, title, created_at",
+          [url, size, thumb || null, title || null]
         );
         send(res, 200, { ok: true, reel: rows[0] || null, token: req._adminToken || undefined });
         return;
@@ -1399,7 +1430,7 @@ module.exports = async (req, res) => {
       }
       const existing = await neonQuery(
         connString,
-        "SELECT id, url, size, pub, created_at FROM shared_reels ORDER BY id ASC",
+        "SELECT id, url, size, pub, thumb, title, created_at FROM shared_reels ORDER BY id ASC",
         []
       );
       const dup = existing.find(
@@ -1416,8 +1447,8 @@ module.exports = async (req, res) => {
       }
       const rows = await neonQuery(
         connString,
-        "INSERT INTO shared_reels (url, size, pub) VALUES ($1, $2, true) RETURNING id, url, size, pub, created_at",
-        [url, size]
+        "INSERT INTO shared_reels (url, size, pub, thumb, title) VALUES ($1, $2, true, $3, $4) RETURNING id, url, size, pub, thumb, title, created_at",
+        [url, size, thumb || null, title || null]
       );
       send(res, 200, { ok: true, reel: rows[0] || null });
       return;
