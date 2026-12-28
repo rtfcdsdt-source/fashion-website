@@ -1034,7 +1034,11 @@
       @media (max-width:760px){
         html.fg-nocartstick .m-item{display:flex;flex-direction:column}
         html.fg-nocartstick .m-photocol{order:1}
-        html.fg-nocartstick .m-thumbrow{order:2}
+        /* align-self:start (grid wali purani line) flex me patti
+           ko sikod deta tha — Like/Comment apni jagah se bayein
+           khisak jata tha (Shiva, 2026-12-28). Patti poori
+           chaudi rahe, Like/Comment wahi dayein jagah par. */
+        html.fg-nocartstick .m-thumbrow{order:2;align-self:stretch}
         html.fg-nocartstick .modal .m-body{order:3}
         html.fg-nocartstick .modal .m-cartbar{order:4}
         html.fg-nocartstick .modal .m-morefeed{order:5}
