@@ -607,6 +607,66 @@
           <div class="grow"><b>Pull for a surprise offer</b><span id="sh-set-note-pullOffer">No surprise offer at the end.</span></div>
           <button class="fgSwitch" id="sh-set-pullOffer" data-setting="pullOffer" role="switch" aria-checked="false" aria-label="Pull for a surprise offer"></button>
         </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Continue Watching</b><span id="sh-set-note-vidContinue">Continue Watching shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidContinue" data-setting="vidContinue" role="switch" aria-checked="true" aria-label="Show Continue Watching"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Today's film</b><span id="sh-set-note-vidDaily">Today's film shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidDaily" data-setting="vidDaily" role="switch" aria-checked="true" aria-label="Show Today's film"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show My List</b><span id="sh-set-note-vidMyList">My List shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidMyList" data-setting="vidMyList" role="switch" aria-checked="true" aria-label="Show My List"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Video plays by itself</b><span id="sh-set-note-vidAutoplay">Video starts playing by itself.</span></div>
+          <button class="fgSwitch" id="sh-set-vidAutoplay" data-setting="vidAutoplay" role="switch" aria-checked="true" aria-label="Video plays by itself"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Next video plays by itself</b><span id="sh-set-note-vidAutoNext">Next video starts when one ends.</span></div>
+          <button class="fgSwitch" id="sh-set-vidAutoNext" data-setting="vidAutoNext" role="switch" aria-checked="true" aria-label="Next video plays by itself"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show notification bell</b><span id="sh-set-note-vidBell">Notification bell shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidBell" data-setting="vidBell" role="switch" aria-checked="true" aria-label="Show notification bell"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show video search</b><span id="sh-set-note-vidSearch">Search button shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-vidSearch" data-setting="vidSearch" role="switch" aria-checked="true" aria-label="Show video search"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Movies</b><span id="sh-set-note-catMovies">Movies shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catMovies" data-setting="catMovies" role="switch" aria-checked="true" aria-label="Show Movies"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Wild Explore</b><span id="sh-set-note-catWild">Wild Explore shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catWild" data-setting="catWild" role="switch" aria-checked="true" aria-label="Show Wild Explore"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Turkish Drama</b><span id="sh-set-note-catTurkish">Turkish Drama shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catTurkish" data-setting="catTurkish" role="switch" aria-checked="true" aria-label="Show Turkish Drama"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Trailers</b><span id="sh-set-note-catTrailers">Trailers shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catTrailers" data-setting="catTrailers" role="switch" aria-checked="true" aria-label="Show Trailers"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Gym</b><span id="sh-set-note-catGym">Gym shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catGym" data-setting="catGym" role="switch" aria-checked="true" aria-label="Show Gym"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Music</b><span id="sh-set-note-catMusic">Music shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catMusic" data-setting="catMusic" role="switch" aria-checked="true" aria-label="Show Music"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Games</b><span id="sh-set-note-catGames">Games shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catGames" data-setting="catGames" role="switch" aria-checked="true" aria-label="Show Games"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
+          <div class="grow"><b>Show Cartoon</b><span id="sh-set-note-catCartoon">Cartoon shows in videos.</span></div>
+          <button class="fgSwitch" id="sh-set-catCartoon" data-setting="catCartoon" role="switch" aria-checked="true" aria-label="Show Cartoon"></button>
+        </div>
         <div class="err" id="sh-19Err" style="display:none"></div>
         <div class="ok" id="sh-19Ok" style="display:none"></div>
       </div>
@@ -2974,7 +3034,22 @@
     ["peekNext", false, "Next product peeking is on.", "Next product peeking is off."],
     ["continuePlace", false, "Continue where you left is on.", "Continue where you left is off."],
     ["pullOffer", false, "Pull for a surprise offer is on.", "Pull for a surprise offer is off."],
-    ["cartStopSize", false, "Cart buttons will stop below the size.", "Cart buttons will stay as they are."]
+    ["cartStopSize", false, "Cart buttons will stop below the size.", "Cart buttons will stay as they are."],
+    ["vidContinue", true, "Continue Watching will show.", "Continue Watching is hidden."],
+    ["vidDaily", true, "Today's film will show.", "Today's film is hidden."],
+    ["vidMyList", true, "My List will show.", "My List is hidden."],
+    ["vidAutoplay", true, "Video will play by itself.", "Video will start only after a tap."],
+    ["vidAutoNext", true, "Next video will play by itself.", "Video will stop when it ends."],
+    ["vidBell", true, "Notification bell will show.", "Notification bell is hidden."],
+    ["vidSearch", true, "Video search will show.", "Video search is hidden."],
+    ["catMovies", true, "Movies will show in videos.", "Movies is hidden in videos."],
+    ["catWild", true, "Wild Explore will show in videos.", "Wild Explore is hidden in videos."],
+    ["catTurkish", true, "Turkish Drama will show in videos.", "Turkish Drama is hidden in videos."],
+    ["catTrailers", true, "Trailers will show in videos.", "Trailers is hidden in videos."],
+    ["catGym", true, "Gym will show in videos.", "Gym is hidden in videos."],
+    ["catMusic", true, "Music will show in videos.", "Music is hidden in videos."],
+    ["catGames", true, "Games will show in videos.", "Games is hidden in videos."],
+    ["catCartoon", true, "Cartoon will show in videos.", "Cartoon is hidden in videos."]
   ];
   var fg19State = {};
   FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
@@ -3015,7 +3090,22 @@
     peekNext: ["Next product peeks from the bottom.", "No peeking product at the bottom."],
     continuePlace: ["Shop remembers the place and offers Continue.", "Shop does not remember the place."],
     pullOffer: ["Surprise offer opens at the very end.", "No surprise offer at the end."],
-    cartStopSize: ["Buttons stop below the size while scrolling.", "Cart buttons stay as they are."]
+    cartStopSize: ["Buttons stop below the size while scrolling.", "Cart buttons stay as they are."],
+    vidContinue: ["Continue Watching shows in videos.", "Continue Watching is hidden."],
+    vidDaily: ["Today's film shows in videos.", "Today's film is hidden."],
+    vidMyList: ["My List shows in videos.", "My List is hidden."],
+    vidAutoplay: ["Video starts playing by itself.", "Video starts only after a tap."],
+    vidAutoNext: ["Next video starts when one ends.", "Video stops when it ends."],
+    vidBell: ["Notification bell shows in videos.", "Notification bell is hidden."],
+    vidSearch: ["Search button shows in videos.", "Search button is hidden."],
+    catMovies: ["Movies shows in videos.", "Movies is hidden in videos."],
+    catWild: ["Wild Explore shows in videos.", "Wild Explore is hidden in videos."],
+    catTurkish: ["Turkish Drama shows in videos.", "Turkish Drama is hidden in videos."],
+    catTrailers: ["Trailers shows in videos.", "Trailers is hidden in videos."],
+    catGym: ["Gym shows in videos.", "Gym is hidden in videos."],
+    catMusic: ["Music shows in videos.", "Music is hidden in videos."],
+    catGames: ["Games shows in videos.", "Games is hidden in videos."],
+    catCartoon: ["Cartoon shows in videos.", "Cartoon is hidden in videos."]
   };
   function render19() {
     FG19.forEach(function (row) {
@@ -3734,7 +3824,9 @@ var GROUPS=[
  ["Photo",["photoBehind","sideSwipe","turnScroll","wipeScroll","storyScroll"]],
  ["Show or hide",["mixProducts","cardNamePrice","likeComment","showReviews","writeReviews","wishlist","share","categoryBar","search","topVideo","viewAll","hideOut","soldCount"]],
  ["Cart and payment",["cod","onlinePay","couponBox","orderCancel"]],
- ["Sale and offer",["pullOffer"]]
+ ["Sale and offer",["pullOffer"]],
+ ["Video",["vidContinue","vidDaily","vidMyList","vidAutoplay","vidAutoNext","vidBell","vidSearch"]],
+ ["Video categories",["catMovies","catWild","catTurkish","catTrailers","catGym","catMusic","catGames","catCartoon"]]
 ];
 function rowOf(key){
   var b=document.getElementById("sh-set-"+key);

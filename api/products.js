@@ -2135,6 +2135,23 @@ module.exports = async (req, res) => {
         continuePlace: m.continue_place === "1",
         pullOffer: m.pull_offer === "1",
         cartStopSize: m.cart_stop_size === "1",
+        // Video hisse ki setting (Shiva, 2026-12-28):
+        // shuruaat waisi jaisi website abhi hai — sab ON.
+        vidContinue: m.vid_continue !== "0",
+        vidDaily: m.vid_daily !== "0",
+        vidMyList: m.vid_mylist !== "0",
+        vidAutoplay: m.vid_autoplay !== "0",
+        vidAutoNext: m.vid_autonext !== "0",
+        vidBell: m.vid_bell !== "0",
+        vidSearch: m.vid_search !== "0",
+        catMovies: m.cat_movies !== "0",
+        catWild: m.cat_wild !== "0",
+        catTurkish: m.cat_turkish !== "0",
+        catTrailers: m.cat_trailers !== "0",
+        catGym: m.cat_gym !== "0",
+        catMusic: m.cat_music !== "0",
+        catGames: m.cat_games !== "0",
+        catCartoon: m.cat_cartoon !== "0",
       });
       return;
     }
@@ -2239,7 +2256,8 @@ module.exports = async (req, res) => {
           orderCancel: "order_cancel", reelScroll: "reel_scroll",
           photoBarScroll: "photo_bar_scroll3",
           cartHideScroll: "cart_hide_scroll", miniBar: "mini_bar", photoBehind: "photo_behind", sideSwipe: "side_swipe", categoryTop: "category_top", backTop: "back_top", scrollLine: "scroll_line", floatLike: "float_like",
-          autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size"
+          autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size",
+          vidContinue: "vid_continue", vidDaily: "vid_daily", vidMyList: "vid_mylist", vidAutoplay: "vid_autoplay", vidAutoNext: "vid_autonext", vidBell: "vid_bell", vidSearch: "vid_search", catMovies: "cat_movies", catWild: "cat_wild", catTurkish: "cat_turkish", catTrailers: "cat_trailers", catGym: "cat_gym", catMusic: "cat_music", catGames: "cat_games", catCartoon: "cat_cartoon"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);
