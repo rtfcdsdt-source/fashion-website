@@ -456,6 +456,10 @@
       <div class="card">
         <h2>Shop settings</h2>
         <div class="switchRow">
+          <div class="grow"><b>Reel scroll shop</b><span id="sh-set-note-reelScroll">Shop shows normally.</span></div>
+          <button class="fgSwitch" id="sh-set-reelScroll" data-setting="reelScroll" role="switch" aria-checked="false" aria-label="Reel scroll shop"></button>
+        </div>
+        <div class="switchRow" style="margin-top:14px">
           <div class="grow"><b>Keep cart buttons at bottom</b><span id="sh-set-note-cartBottom">Add to Cart and Buy Now stay at the bottom.</span></div>
           <button class="fgSwitch" id="sh-set-cartBottom" data-setting="cartBottom" role="switch" aria-checked="true" aria-label="Keep cart buttons at bottom"></button>
         </div>
@@ -2840,6 +2844,7 @@
      dono ek saath band nahi honge — ek band karne par dusra
      khud chalu ho jayega. */
   var FG19 = [
+    ["reelScroll", false, "Reel scroll shop is on.", "Reel scroll shop is off."],
     ["cartBottom", true, "Cart buttons will stay at the bottom.", "Cart buttons will scroll away."],
     ["topBarTop", false, "Top bar will always show.", "Top bar will hide while scrolling."],
     ["mixProducts", true, "Products will mix every time.", "Products will show in panel order."],
@@ -2863,6 +2868,7 @@
   var fg19State = {};
   FG19.forEach(function (row) { fg19State[row[0]] = row[1]; });
   var FG19_NOTES = {
+    reelScroll: ["Products show one by one, like a reel.", "Shop shows normally."],
     cartBottom: ["Add to Cart and Buy Now stay at the bottom.", "Cart buttons scroll away with the page."],
     topBarTop: ["Menu, logo and search always show.", "Top bar hides while scrolling down."],
     mixProducts: ["Products mix every time the shop opens.", "Products show in panel order."],

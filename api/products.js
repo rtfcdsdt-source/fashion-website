@@ -2105,6 +2105,7 @@ module.exports = async (req, res) => {
         onlinePay: m.online_pay !== "0",
         couponBox: m.coupon_box !== "0",
         orderCancel: m.order_cancel !== "0",
+        reelScroll: m.reel_scroll === "1",
       });
       return;
     }
@@ -2206,7 +2207,7 @@ module.exports = async (req, res) => {
           viewAll: "view_all", hideOut: "hide_out",
           soldCount: "sold_count", cod: "cod",
           onlinePay: "online_pay", couponBox: "coupon_box",
-          orderCancel: "order_cancel"
+          orderCancel: "order_cancel", reelScroll: "reel_scroll"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);

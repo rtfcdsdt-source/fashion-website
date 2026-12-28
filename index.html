@@ -1054,6 +1054,46 @@
       html.fg-nocoupon #fgCouponRow{display:none!important}
       html.fg-nocod #fgCartCod{display:none}
       html.fg-nocancel .fg-cancel-btn{display:none}
+      /* Reel scroll shop (panel setting, Shiva 2026-12-28):
+         ON par ek-ek product poori screen par, snap scroll.
+         Photo/video sirf link se aati hai. */
+      #fgReel{display:none}
+      html.fg-reel-on #fgReel{display:block;position:relative;max-width:560px;margin:0 auto;
+        height:calc(100dvh - 120px);overflow-y:auto;overflow-x:hidden;background:#000;
+        scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      html.fg-reel-on #fgReel::-webkit-scrollbar{display:none}
+      html.fg-reel-on #feedGrid,html.fg-reel-on #prodGrid,html.fg-reel-on #prodMoreWrap,
+      html.fg-reel-on .shop-pewrap,html.fg-reel-on #emptyState,html.fg-reel-on #fgxSort,
+      html.fg-reel-on #fgxSeen,html.fg-reel-on .logo-dock,html.fg-reel-on .fgx-bar{display:none!important}
+      .fg-reel-slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;
+        overflow:hidden;background:#000;color:#fff}
+      .fg-reel-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+      .fg-reel-shade{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;
+        background:linear-gradient(transparent,rgba(0,0,0,.82))}
+      .fg-reel-info{position:absolute;left:14px;right:84px;bottom:86px;z-index:2}
+      .fg-reel-info h3{margin:0 0 6px;font-size:20px;line-height:1.25;font-weight:800;
+        text-shadow:0 1px 8px rgba(0,0,0,.6);cursor:pointer}
+      .fg-reel-price{margin:0;font-size:19px;font-weight:800}
+      .fg-reel-price .mrp{text-decoration:line-through;opacity:.75;font-size:15px;margin-right:8px}
+      .fg-reel-price .off{color:#7CFC9A;font-size:14px;margin-left:8px}
+      .fg-reel-out{margin:6px 0 0;color:#ffb3b3;font-weight:800;font-size:14px}
+      .fg-reel-lc{position:absolute;right:10px;bottom:150px;z-index:2;display:flex;flex-direction:column;gap:18px}
+      .fg-reel-lc button{background:none;border:0;padding:0;cursor:pointer;color:#fff;
+        display:flex;flex-direction:column;align-items:center;gap:3px;
+        -webkit-tap-highlight-color:transparent;font-family:inherit}
+      .fg-reel-lc svg{width:36px;height:36px;display:block;filter:drop-shadow(0 3px 6px rgba(196,0,0,.45))}
+      .fg-reel-lc .lc-count{font-size:13px;font-weight:800;line-height:1;color:#fff;
+        text-shadow:0 1px 6px rgba(0,0,0,.7)}
+      .fg-reel-lc .m-like.on svg path{fill:url(#fgLcGrad)}
+      html.fg-nolike .fg-reel-lc{display:none}
+      .fg-reel-btns{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+        z-index:2;display:flex;gap:10px}
+      .fg-reel-btns button{flex:1;border-radius:12px;padding:15px 8px;font-size:16px;font-weight:700;
+        cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+      .fg-reel-add{background:#fff;color:#d32f2f;border:2px solid #d32f2f}
+      .fg-reel-buy{background:linear-gradient(90deg,#c40000,#ff3b30);color:#fff;border:0;
+        box-shadow:0 6px 18px rgba(196,0,0,.4)}
+      .fg-reel-btns button:disabled{opacity:.55}
       .fg-cardinfo{display:none}
       html.fg-cardinfo-on .fg-cardinfo{display:block;position:absolute;left:0;right:0;bottom:0;z-index:1;
         padding:30px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;pointer-events:none}
@@ -2506,6 +2546,12 @@
       <div id="chips" style="display:contents"></div>
     </div>
 
+    <!-- Reel scroll shop (panel setting, Shiva 2026-12-28):
+         ON ho to product ek-ek karke poori screen par aate
+         hain, upar scroll karne se agla product. OFF par
+         dukaan jaisi hai waisi hi. Shuruaat OFF se hai. -->
+    <section id="fgReel" aria-label="Products" hidden></section>
+
     <!-- the PETER ENGLAND VIDEO: the Shop page opens on the
          owner's Peter England street-market reel, trimmed to
          its last 8 seconds and cropped 16:9 on the face. The
@@ -3208,7 +3254,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         likeComment:true, showReviews:true, writeReviews:true, wishlist:true,
         share:true, categoryBar:true, search:true, topVideo:true, viewAll:true,
         hideOut:false, soldCount:false, cod:true, onlinePay:true,
-        couponBox:true, orderCancel:true };
+        couponBox:true, orderCancel:true, reelScroll:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
       /* ----- filter chips ----- */
@@ -3420,7 +3466,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           cod: data.cod !== false,
           onlinePay: data.onlinePay !== false,
           couponBox: data.couponBox !== false,
-          orderCancel: data.orderCancel !== false
+          orderCancel: data.orderCancel !== false,
+          reelScroll: data.reelScroll === true
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
@@ -3443,6 +3490,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rootCls.toggle("fg-nocoupon", !nextSet.couponBox);
         rootCls.toggle("fg-nocod", !nextSet.cod);
         rootCls.toggle("fg-nocancel", !nextSet.orderCancel);
+        rootCls.toggle("fg-reel-on", nextSet.reelScroll);
+        if (prevSet.reelScroll !== nextSet.reelScroll && typeof fgReelApply === "function") fgReelApply();
         if (!nextSet.topVideo) {
           var peV = document.getElementById("shopPeVideo");
           if (peV && !peV.paused) peV.pause();
@@ -3678,6 +3727,207 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
 
         syncProducts();
         if (typeof fgFillSales === "function") fgFillSales();
+        fgReelSync();
+      }
+
+      /* ----- Reel scroll shop (panel setting, Shiva 2026-12-28) -----
+         Panel me "Reel scroll shop" ON ho to dukaan reel ki
+         tarah chalti hai: upar scroll karne se ek-ek product
+         poori screen par aata hai, photo/video badi, naam-daam,
+         Like-Comment aur Add to Cart / Buy Now dikhte hain.
+         OFF par dukaan jaisi hai waisi hi. Shuruaat OFF se hai.
+         Photo/video sirf link se, direct data kabhi nahi. */
+      var fgReelEl = document.getElementById("fgReel");
+      var fgReelIds = [], fgReelShown = 0, fgReelSig = "", fgReelBoard = "";
+      var FG_REEL_CHUNK = 12;
+      function fgReelOn(){ return !!(window.__fgShop && window.__fgShop.reelScroll); }
+      function fgReelSize(){
+        if (!fgReelEl) return;
+        var fb = document.getElementById("feed");
+        var top = fb ? fb.getBoundingClientRect().bottom : 120;
+        fgReelEl.style.height = Math.max(320, window.innerHeight - top) + "px";
+      }
+      window.addEventListener("resize", function(){ if (fgReelOn()) fgReelSize(); });
+      function fgReelPauseAll(except){
+        if (!fgReelEl) return;
+        fgReelEl.querySelectorAll("video").forEach(function(v){
+          if (v !== except && !v.paused) v.pause();
+        });
+      }
+      function fgReelApply(){
+        if (!fgReelEl) return;
+        if (fgReelOn()){
+          fgReelEl.hidden = false;
+          document.body.style.overflow = "hidden";
+          window.scrollTo(0, 0);
+          fgReelSig = "";
+          fgReelSync();
+          requestAnimationFrame(fgReelSize);
+        } else {
+          fgReelPauseAll(null);
+          fgReelEl.hidden = true;
+          if (!(typeof backdrop !== "undefined" && backdrop && backdrop.classList.contains("open"))) document.body.style.overflow = "";
+        }
+      }
+      function fgReelSlideHTML(it){
+        var isVideo = isVideoLink(it.img);
+        var media = isVideo
+          ? '<video class="fg-reel-media" src="' + escHTML(it.img) + '" poster="' + escHTML(mediaThumb(it.img, it.thumb)) + '" muted loop playsinline preload="metadata" controlslist="nodownload noplaybackrate nofullscreen" disablepictureinpicture oncontextmenu="return false"></video>'
+          : '<img class="fg-reel-media" src="' + escHTML(it.img) + '" alt="' + escHTML(it.alt || it.title) + '" loading="lazy" />';
+        var price = it.price ? '<p class="fg-reel-price">' +
+          (Number(it.mrp) > Number(it.price)
+            ? '<span class="mrp">₹' + Number(it.mrp).toLocaleString("en-IN") + '</span>' : '') +
+          '₹' + Number(it.price).toLocaleString("en-IN") +
+          (Number(it.mrp) > Number(it.price)
+            ? '<span class="off">' + Math.round((1 - Number(it.price) / Number(it.mrp)) * 100) + '% off</span>' : '') +
+          '</p>' : '';
+        var lc = '<div class="fg-reel-lc">' +
+          '<button type="button" class="m-like" aria-pressed="false" aria-label="Like this product">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="url(#fgLcGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>' +
+            '<span class="lc-count">0</span></button>' +
+          '<button type="button" class="m-comment" aria-label="Comment on this product">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="url(#fgLcGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10h7M8.5 13.5h4.5"/></svg>' +
+            '<span class="lc-count">0</span></button></div>';
+        return '<article class="fg-reel-slide" data-item="' + escHTML(it.id) + '">' + media +
+          '<div class="fg-reel-shade"></div>' + lc +
+          '<div class="fg-reel-info"><h3 data-reel-open>' + escHTML(it.title) + '</h3>' + price +
+          (it.out ? '<p class="fg-reel-out">Out of stock</p>' : '') + '</div>' +
+          '<div class="fg-reel-btns">' +
+            '<button type="button" class="fg-reel-add" data-reel-add' + (it.out ? ' disabled' : '') + '>Add to Cart</button>' +
+            '<button type="button" class="fg-reel-buy" data-reel-buy' + (it.out ? ' disabled' : '') + '>Buy Now</button>' +
+          '</div></article>';
+      }
+      function fgReelAppend(){
+        if (!fgReelEl || fgReelShown >= fgReelIds.length) return;
+        var next = fgReelIds.slice(fgReelShown, fgReelShown + FG_REEL_CHUNK);
+        var html = next.map(function(id){
+          var it = itemById(id);
+          return it ? fgReelSlideHTML(it) : "";
+        }).join("");
+        fgReelEl.insertAdjacentHTML("beforeend", html);
+        fgReelShown += next.length;
+        fgReelObserve();
+      }
+      var fgReelObserver = null;
+      function fgReelObserve(){
+        if (!fgReelEl || !("IntersectionObserver" in window)) return;
+        if (!fgReelObserver){
+          fgReelObserver = new IntersectionObserver(function(entries){
+            entries.forEach(function(en){
+              if (!en.isIntersecting || en.intersectionRatio < 0.6) return;
+              var slide = en.target;
+              var v = slide.querySelector("video");
+              fgReelPauseAll(v);
+              if (v && fgReelOn() && !(typeof backdrop !== "undefined" && backdrop && backdrop.classList.contains("open"))){
+                var pp = v.play(); if (pp && pp.catch) pp.catch(function(){});
+              }
+              fgReelLoadCounts(slide);
+            });
+          }, { root: fgReelEl, threshold: [0.6] });
+        }
+        fgReelEl.querySelectorAll(".fg-reel-slide:not([data-seen])").forEach(function(sl){
+          sl.setAttribute("data-seen", "1");
+          fgReelObserver.observe(sl);
+        });
+      }
+      function fgReelLoadCounts(slide){
+        if (!slide || slide._fgCounts) return;
+        slide._fgCounts = true;
+        var id = slide.getAttribute("data-item");
+        loadLikes(slide, id);
+        fetch("/api/orders?action=reviews&productId=" + encodeURIComponent(id), { cache:"no-store" })
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            var c = slide.querySelector(".m-comment .lc-count");
+            if (c && d && d.ok) c.textContent = String(Math.max(0, Number(d.count) || 0));
+          }).catch(function(){});
+      }
+      function fgReelSync(){
+        if (!fgReelEl) return;
+        if (!fgReelOn()){
+          if (!fgReelEl.hidden){ fgReelPauseAll(null); fgReelEl.hidden = true; }
+          return;
+        }
+        fgReelEl.hidden = false;
+        document.body.style.overflow = "hidden";
+        var ids = currentList.slice();
+        var sig = state.board + "|" + state.query + "|" + ids.join(",");
+        if (sig === fgReelSig && fgReelShown) return;
+        var boardChanged = fgReelBoard !== state.board + "|" + state.query;
+        var curId = "";
+        if (!boardChanged && fgReelEl.clientHeight){
+          var cur = fgReelEl.children[Math.round(fgReelEl.scrollTop / fgReelEl.clientHeight)];
+          if (cur) curId = cur.getAttribute("data-item") || "";
+        }
+        fgReelSig = sig;
+        fgReelBoard = state.board + "|" + state.query;
+        fgReelIds = ids;
+        fgReelShown = 0;
+        fgReelEl.innerHTML = "";
+        fgReelAppend();
+        fgReelSize();
+        if (curId){
+          var idx = fgReelIds.indexOf(curId);
+          if (idx > 0){
+            while (fgReelShown <= idx && fgReelShown < fgReelIds.length) fgReelAppend();
+            fgReelEl.scrollTop = idx * fgReelEl.clientHeight;
+          } else fgReelEl.scrollTop = 0;
+        } else fgReelEl.scrollTop = 0;
+        var first = fgReelEl.querySelector(".fg-reel-slide");
+        if (first) fgReelLoadCounts(first);
+      }
+      if (fgReelEl){
+        fgReelEl.addEventListener("scroll", function(){
+          if (fgReelEl.scrollTop + fgReelEl.clientHeight * 2.5 >= fgReelEl.scrollHeight) fgReelAppend();
+        }, { passive:true });
+        fgReelEl.addEventListener("click", function(e){
+          var slide = e.target.closest ? e.target.closest(".fg-reel-slide") : null;
+          if (!slide) return;
+          var id = slide.getAttribute("data-item");
+          var it = itemById(id);
+          var size = it && it.nosize ? "" : "M";
+          var colour = it && it.colours && it.colours.length ? it.colours[0] : "";
+          if (e.target.closest("[data-reel-add]")){ fgCartAdd(id, size, colour); return; }
+          if (e.target.closest("[data-reel-buy]")){
+            if (fgCartAdd(id, size, colour)) fgCartOpen();
+            return;
+          }
+          var likeBtn = e.target.closest(".m-like");
+          if (likeBtn){
+            if (slide._fgLikeBusy) return;
+            var was = likeBtn.classList.contains("on");
+            var cntEl = likeBtn.querySelector(".lc-count");
+            var cur = cntEl ? (parseInt(cntEl.textContent, 10) || 0) : 0;
+            var next = !was;
+            paintLike(slide, Math.max(0, cur + (next ? 1 : -1)), next);
+            slide._fgLikeBusy = true;
+            fetch("/api/orders?action=like", { method:"POST", headers:{ "Content-Type":"application/json" },
+              body:JSON.stringify({ productId:id, voter:fgVoterId(), liked:next }) })
+              .then(function(r){ return r.json(); })
+              .then(function(d){
+                slide._fgLikeBusy = false;
+                if (d && d.ok){
+                  paintLike(slide, d.count, d.liked);
+                  lsSet("fg-likes-" + id, JSON.stringify({ count:d.count, liked:!!d.liked }));
+                } else paintLike(slide, cur, was);
+              })
+              .catch(function(){ slide._fgLikeBusy = false; paintLike(slide, cur, was); });
+            return;
+          }
+          if (e.target.closest(".m-comment") || e.target.closest("[data-reel-open]")){
+            fgReelPauseAll(null);
+            openModal(id);
+            return;
+          }
+          var vid = e.target.closest("video");
+          if (vid){
+            if (vid.muted){ vid.muted = false; var p1 = vid.play(); if (p1 && p1.catch) p1.catch(function(){}); }
+            else if (vid.paused){ var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function(){}); }
+            else vid.pause();
+            return;
+          }
+          if (e.target.closest("img")){ fgReelPauseAll(null); openModal(id); }
+        });
       }
 
       /* ----- the 215 Meesho hoodies, below the featured photos -----
@@ -6786,7 +7036,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         backdrop.classList.remove("open");
         document.body.classList.remove("product-open");
         backdrop.setAttribute("aria-hidden","true");
-        document.body.style.overflow = "";
+        document.body.style.overflow = (window.__fgShop && window.__fgShop.reelScroll) ? "hidden" : "";
         try { if (typeof updateShopPePlayback === "function") updateShopPePlayback(); } catch(e){}
         try { resetModalPayState(); } catch(e){}
         if (lastFocus) lastFocus.focus();
