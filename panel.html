@@ -3283,7 +3283,7 @@ function rs(n){return "₹"+Number(n||0).toLocaleString("en-IN");}
 function code(){return window.__fgCode||localStorage.getItem("fg-admin-token")||"";}
 async function xpost(action,body){
   body=body||{};body.code=code();
-  var r=await fetch("/api/extra?action="+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  var r=await fetch("/api/products?action=x-"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   var d=null;try{d=await r.json();}catch(e){}
   return{ok:r.ok&&d&&d.ok,d:d};
 }
@@ -3376,7 +3376,7 @@ function wireCard(card){
 }
 async function loadSettings(){
   try{
-    var d=await(await fetch("/api/extra?action=settings",{cache:"no-store"})).json();
+    var d=await(await fetch("/api/products?action=x-settings",{cache:"no-store"})).json();
     if(!d.ok)return;
     document.getElementById("fgx-freeAbove").value=d.freeAbove||"";
     document.getElementById("fgx-salePct").value=d.salePct||"";

@@ -18113,7 +18113,7 @@ function rememberPrices(){
 }
 function onProductOpen(id){
   if(!id||id===lastModalId)return;lastModalId=id;
-  fetch("/api/extra?action=view",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:id})}).catch(function(){});
+  fetch("/api/products?action=x-view",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:id})}).catch(function(){});
   var info=productInfo(id);if(!info)return;
   var seen=ls("fgx-seen",[]).filter(function(x){return x.id!==id;});
   seen.unshift({id:id,name:info.name,img:info.img,price:info.price});
@@ -18172,7 +18172,7 @@ function addProductExtras(info,id){
   });
   /* Sawal-jawab */
   function loadQa(){
-    fetch("/api/extra?action=qa&product="+encodeURIComponent(id),{cache:"no-store"})
+    fetch("/api/products?action=x-qa&product="+encodeURIComponent(id),{cache:"no-store"})
       .then(function(r){return r.json();}).then(function(d){
         var box=wrap.querySelector("[data-qa]");
         if(!d.ok||!d.items.length){box.innerHTML='<p style="color:#666;font-size:14px">No questions yet. Ask the first question.</p>';return;}
@@ -18188,7 +18188,7 @@ function addProductExtras(info,id){
     var q=wrap.querySelector("[data-qtext]").value.trim();
     var note=wrap.querySelector("[data-qnote]");
     if(q.length<3){note.style.color="#c40000";note.textContent="Write your question first.";return;}
-    fetch("/api/extra?action=qa-ask",{method:"POST",headers:{"Content-Type":"application/json"},
+    fetch("/api/products?action=x-qa-ask",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({product:id,name:name,question:q})})
       .then(function(r){return r.json();}).then(function(d){
         if(d.ok){note.style.color="#15803d";note.textContent="Question sent. Answer will show here.";
@@ -18289,7 +18289,7 @@ function orderExtras(){
     });
   });
   if(ids.length){
-    fetch("/api/extra?action=order-notes&ids="+encodeURIComponent(ids.join(",")),{cache:"no-store"})
+    fetch("/api/products?action=x-order-notes&ids="+encodeURIComponent(ids.join(",")),{cache:"no-store"})
       .then(function(r){return r.json();}).then(function(d){
         if(!d.ok)return;
         cards.forEach(function(card,i){
@@ -18318,7 +18318,7 @@ function tick(){
   if(sec&&backdrop&&backdrop.classList.contains("open"))onProductOpen(sec.getAttribute("data-item"));
   else lastModalId="";
 }
-fetch("/api/extra?action=settings",{cache:"no-store"})
+fetch("/api/products?action=x-settings",{cache:"no-store"})
   .then(function(r){return r.json();})
   .then(function(d){if(d&&d.ok){X=d;saleBar();tick();openFromLink(0);}})
   .catch(function(){});

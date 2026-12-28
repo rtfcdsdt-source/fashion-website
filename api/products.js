@@ -818,6 +818,11 @@ module.exports = async (req, res) => {
     action = u.searchParams.get("action") || "";
   } catch (e) { /* keep default */ }
 
+  // 25 khaas cheezein (2026-12-28): alag function nahi,
+  // yahi file se — Vercel free limit ke andar rahe.
+  if (action.indexOf("x-") === 0) {
+    return require("../lib/shop-extra")(req, res);
+  }
   // Google SEO pages: table-banane wale kaam se pehle, tez jawab.
   if (req.method === "GET" && action.indexOf("seo-") === 0) {
     try {
