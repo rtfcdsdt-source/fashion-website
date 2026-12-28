@@ -3713,5 +3713,90 @@ setInterval(function(){paintProductRows();paintOrders();},2000);
 })();
 </script>
 
+<script>
+/* Setting saaf — hisso me baantna aur dhoondhna (Shiva, 2026-12-28).
+   Koi setting hati nahi, koi haal badla nahi, sirf jagah aur search. */
+(function(){
+"use strict";
+var GROUPS=[
+ ["Scroll",["reelScroll","cartBottom","topBarTop","cartHideScroll","miniBar","categoryTop","backTop","scrollLine","floatLike","autoScroll","scrubBubble","peekNext","continuePlace"]],
+ ["Photo",["photoBehind","sideSwipe","turnScroll","wipeScroll","storyScroll"]],
+ ["Show or hide",["mixProducts","cardNamePrice","likeComment","showReviews","writeReviews","wishlist","share","categoryBar","search","topVideo","viewAll","hideOut","soldCount"]],
+ ["Cart and payment",["cod","onlinePay","couponBox","orderCancel"]],
+ ["Sale and offer",["pullOffer"]]
+];
+function rowOf(key){
+  var b=document.getElementById("sh-set-"+key);
+  return b?b.closest(".switchRow"):null;
+}
+function organize(){
+  var tab=document.getElementById("tab-shop");
+  if(!tab||document.getElementById("fgSetSearch"))return;
+  var settingsCard=null;
+  tab.querySelectorAll(".card h2").forEach(function(h){if(h.textContent.trim()==="Shop settings")settingsCard=h.parentElement;});
+  if(!settingsCard)return;
+  /* search dabba sabse upar */
+  var searchCard=document.createElement("div");
+  searchCard.className="card";searchCard.id="fgSetSearchCard";
+  searchCard.innerHTML='<h2>Find a setting</h2><input type="search" id="fgSetSearch" placeholder="Search setting, example: reel" autocomplete="off" style="width:100%;box-sizing:border-box"><div id="fgSetNone" style="display:none;color:#667085;font-size:14px;margin-top:10px">No setting found.</div>';
+  tab.insertBefore(searchCard,tab.firstChild);
+  /* photo bar wali do setting Scroll hisse me lao */
+  ["sh-barBtn","sh-barScrollBtn"].forEach(function(id){
+    var b=document.getElementById(id);if(!b)return;
+    var r=b.closest(".switchRow");if(r)settingsCard.appendChild(r);
+  });
+  var err=document.getElementById("sh-19Err"),ok=document.getElementById("sh-19Ok");
+  GROUPS.forEach(function(g){
+    var head=document.createElement("h3");
+    head.className="fgGroupHead";head.textContent=g[0];
+    head.style.cssText="margin:20px 0 4px;font-size:15px;color:#c40000";
+    settingsCard.appendChild(head);
+    g[1].forEach(function(key){
+      var r=rowOf(key);if(r){r.style.marginTop="14px";settingsCard.appendChild(r);}
+    });
+    if(g[0]==="Scroll"){
+      ["sh-barBtn","sh-barScrollBtn"].forEach(function(id){
+        var b=document.getElementById(id);if(!b)return;
+        var r=b.closest(".switchRow");if(r){r.style.marginTop="14px";settingsCard.appendChild(r);}
+      });
+    }
+  });
+  if(err)settingsCard.appendChild(err);
+  if(ok)settingsCard.appendChild(ok);
+  var input=document.getElementById("fgSetSearch");
+  input.addEventListener("input",function(){
+    var q=input.value.trim().toLowerCase();
+    var any=false;
+    tab.querySelectorAll(".card").forEach(function(card){
+      if(card.id==="fgSetSearchCard")return;
+      var rows=card.querySelectorAll(".switchRow");
+      if(!q){card.style.display="";rows.forEach(function(r){r.style.display="";});
+        card.querySelectorAll(".fgGroupHead").forEach(function(h){h.style.display="";});return;}
+      var cardHit=(card.querySelector("h2")&&card.querySelector("h2").textContent.toLowerCase().indexOf(q)>-1);
+      var shown=0;
+      rows.forEach(function(r){
+        var hit=cardHit||r.textContent.toLowerCase().indexOf(q)>-1;
+        r.style.display=hit?"":"none";if(hit)shown++;
+      });
+      /* bina switch wale card: poora text match */
+      if(!rows.length)shown=card.textContent.toLowerCase().indexOf(q)>-1?1:0;
+      card.style.display=shown?"":"none";if(shown)any=true;
+      card.querySelectorAll(".fgGroupHead").forEach(function(h){
+        var n=h.nextElementSibling,vis=false;
+        while(n&&!n.classList.contains("fgGroupHead")){
+          if(n.classList.contains("switchRow")&&n.style.display!=="none")vis=true;
+          n=n.nextElementSibling;
+        }
+        h.style.display=vis?"":"none";
+      });
+    });
+    document.getElementById("fgSetNone").style.display=(q&&!any)?"block":"none";
+  });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",organize);
+else organize();
+})();
+</script>
+
 </body>
 </html>
