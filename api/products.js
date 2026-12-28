@@ -2086,6 +2086,18 @@ module.exports = async (req, res) => {
       // se badalne par yahi chaabiyan save hongi. Dono setting
       // ek dusre ke ulta hain.
       const barScroll = m.photo_bar_scroll3 === "1";
+      // Private pehle se on hai par pehchan (epoch) nahi bani
+      // thi (purana haal) to abhi bana do. Shiva panel kholega
+      // to uske phone par pehchan save ho jayegi; dusre phone
+      // par dukaan band rahegi.
+      if (m.shop_private === "1" && !m.shop_private_epoch) {
+        m.shop_private_epoch = Date.now().toString(36) + "-" +
+          Math.random().toString(36).slice(2, 10) +
+          Math.random().toString(36).slice(2, 10);
+        await neonQuery(connString,
+          "INSERT INTO shop_settings (skey, sval) VALUES ('shop_private_epoch',$1) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval",
+          [m.shop_private_epoch]).catch(function () {});
+      }
       send(res, 200, {
         ok: true,
         logo: m.logo_url || "",
@@ -2093,6 +2105,7 @@ module.exports = async (req, res) => {
         searchWords: m.search_words || "",
         shopOpen: m.shop_open !== "0",
         shopPrivate: m.shop_private === "1",
+        shopPrivateEpoch: m.shop_private_epoch || "",
         delivery: parseInt(m.delivery_charge, 10) || 0,
         topLine: m.top_line || "",
         sizeChart: m.size_chart_url || "",
@@ -2296,11 +2309,22 @@ module.exports = async (req, res) => {
             else sets.push(["cod", "1"]);
           }
         }
+        // Private on karne par nayi pehchan (epoch) banti hai
+        // (Shiva, 2026-12-28): dukaan sirf usi phone par khulegi
+        // jahan se panel me private on kiya gaya. Dusre phone par
+        // purana panel login save ho tab bhi dukaan band rahegi.
+        let privateEpoch = "";
+        if (body.shopPrivate === true) {
+          privateEpoch = Date.now().toString(36) + "-" +
+            Math.random().toString(36).slice(2, 10) +
+            Math.random().toString(36).slice(2, 10);
+          sets.push(["shop_private_epoch", privateEpoch]);
+        }
         for (const kv of sets) {
           await neonQuery(connString,
             "INSERT INTO shop_settings (skey, sval) VALUES ($1,$2) ON CONFLICT (skey) DO UPDATE SET sval = EXCLUDED.sval", kv);
         }
-        send(res, 200, { ok: true });
+        send(res, 200, privateEpoch ? { ok: true, shopPrivateEpoch: privateEpoch } : { ok: true });
         return;
       }
       if (action === "coupon-list") {

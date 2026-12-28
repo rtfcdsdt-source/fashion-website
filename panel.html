@@ -3013,7 +3013,7 @@
     try {
       var r = await post("settings-set", body);
       if (!r.ok) throw new Error("save_failed");
-      return true;
+      return r.d || true;
     } catch (e) {
       showErr(errId, "Not saved. Try again.");
       return false;
@@ -3270,9 +3270,24 @@
       }
       render19();
       var inVideo = !!(btn.closest && btn.closest("#tab-video"));
-      if (!await setSetting(body, inVideo ? "vid-19Err" : "sh-19Err", inVideo ? "vid-19Ok" : "sh-19Ok", okText)) {
+      var saved = await setSetting(body, inVideo ? "vid-19Err" : "sh-19Err", inVideo ? "vid-19Ok" : "sh-19Ok", okText);
+      if (!saved) {
         fg19State = old;
         render19();
+      } else if (k === "shopPrivate") {
+        /* Private on: ye phone malik wala phone hai, pehchan
+           yahi save hogi. Dusre phone par purana panel login
+           ho tab bhi dukaan band rahegi. Off par pehchan hat
+           jayegi. */
+        try {
+          if (fg19State.shopPrivate && saved.shopPrivateEpoch) {
+            localStorage.setItem("fg-private-owner", saved.shopPrivateEpoch);
+            localStorage.setItem("fg-shop-private", "1");
+          } else if (!fg19State.shopPrivate) {
+            localStorage.removeItem("fg-private-owner");
+            localStorage.setItem("fg-shop-private", "0");
+          }
+        } catch (e) {}
       }
     });
   });
@@ -3491,6 +3506,17 @@
         if (typeof settings[row[0]] === "boolean") fg19State[row[0]] = settings[row[0]];
       });
       if (!fg19State.cod && !fg19State.onlinePay) fg19State.onlinePay = true;
+      /* Private pehle se on hai aur panel khula hai matlab ye
+         malik ka phone hai — pehchan yahi save kar do, taaki
+         dukaan is phone par khule aur dusre par band rahe.
+         Epoch na ho (purana haal) to kuch mat karo; Shiva ek
+         baar off-on karega to nayi pehchan ban jayegi. */
+      try {
+        if (settings.shopPrivate && settings.shopPrivateEpoch) {
+          localStorage.setItem("fg-private-owner", settings.shopPrivateEpoch);
+          localStorage.setItem("fg-shop-private", "1");
+        }
+      } catch (e) {}
       render19();
       document.getElementById("sh-topLine").value = settings.topLine || "";
       document.getElementById("sh-delivery").value = settings.delivery || "";

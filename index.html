@@ -2760,10 +2760,19 @@
        to dukaan sirf Shiva ko dikhe — usi phone par jahan panel
        login save hai. Dusre ko sirf private wala page dikhega.
        Password nahi hai, Facebook jaisa private-public hai. */
-    window.fgPrivateApply = function (priv) {
+    window.fgPrivateApply = function (priv, epoch) {
       try { localStorage.setItem("fg-shop-private", priv ? "1" : "0"); } catch (e) {}
+      /* Malik pehchan (Shiva, 2026-12-28): sirf wahi phone
+         jahan se panel me private on kiya gaya. Purana panel
+         login dusre phone par save ho to bhi dukaan band
+         rahegi — pehle wahi dikkat thi, dusre phone par bhi
+         dukaan chal rahi thi. */
       var owner = false;
-      try { owner = !!localStorage.getItem("fg-admin-token"); } catch (e) {}
+      try {
+        var mark = localStorage.getItem("fg-private-owner") || "";
+        owner = !!(epoch && mark && mark === epoch);
+        if (epoch) localStorage.setItem("fg-private-epoch", epoch);
+      } catch (e) {}
       var el = document.getElementById("fgPrivatePage");
       if (priv && !owner) {
         if (!el) {
@@ -2778,13 +2787,28 @@
         el.style.display = "flex";
         document.documentElement.style.overflow = "hidden";
         document.querySelectorAll("video").forEach(function (v) { try { v.pause(); } catch (e) {} });
+        document.querySelectorAll("iframe").forEach(function (f) {
+          try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*"); } catch (e) {}
+        });
       } else if (el) {
         el.style.display = "none";
         document.documentElement.style.overflow = "";
       }
     };
     try {
-      if (localStorage.getItem("fg-shop-private") === "1") window.fgPrivateApply(true);
+      if (localStorage.getItem("fg-shop-private") === "1") {
+        window.fgPrivateApply(true, localStorage.getItem("fg-private-epoch") || "");
+      }
+    } catch (e) {}
+    /* Taaza haal turant jaancho (baki page ke bharose mat
+       raho): private on ho to dusre ko dukaan dikhe hi nahi,
+       chahe page purana khula ho ya naya. */
+    try {
+      fetch("/api/products?action=settings", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.ok) window.fgPrivateApply(d.shopPrivate === true, d.shopPrivateEpoch || "");
+        }).catch(function () {});
     } catch (e) {}
     </script>
     <header class="topbar">
@@ -3827,12 +3851,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           vidUploadOwn: data.vidUploadOwn !== false,
           vidUploadOwnThumb: data.vidUploadOwnThumb !== false,
           vidUploadAutoThumb: data.vidUploadAutoThumb !== false,
-          shopPrivate: data.shopPrivate === true
+          shopPrivate: data.shopPrivate === true,
+          shopPrivateEpoch: data.shopPrivateEpoch || ""
         };
         // Dono payment ek saath band kabhi nahi.
         if (!nextSet.cod && !nextSet.onlinePay) nextSet.onlinePay = true;
         window.__fgShop = nextSet;
-        if (typeof window.fgPrivateApply === "function") window.fgPrivateApply(nextSet.shopPrivate);
+        if (typeof window.fgPrivateApply === "function") window.fgPrivateApply(nextSet.shopPrivate, nextSet.shopPrivateEpoch);
         var rootCls = document.documentElement.classList;
         rootCls.toggle("fg-bar-on", data.photoBarTop === true);
         rootCls.toggle("fg-bar-scroll", data.photoBarScroll === true);
@@ -4786,6 +4811,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             if (fgSig[pair[0]] !== sig) { fgSig[pair[0]] = sig; changed[pair[0]] = pair[1]; any = true; }
           });
           if (!any && !fgFreshPending) return;
+          /* Private badlav turant lage, product/cart khula ho
+             tab bhi — dukaan band hona rukna nahi chahiye. */
+          if (changed.settings && typeof window.fgPrivateApply === "function") {
+            window.fgPrivateApply(changed.settings.shopPrivate === true, changed.settings.shopPrivateEpoch || "");
+          }
           if (fgOverlayOpen()) { fgFreshPending = true; window.__fgFreshData = changed; return; }
           fgFreshPending = false;
           var data = window.__fgFreshData || {};
