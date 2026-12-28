@@ -18170,7 +18170,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
    Nayi cheez band jab tak panel se set na ho. Photo sirf link. */
 (function(){
 "use strict";
-var X={freeAbove:0,saleEnds:"",saleOn:false,salePct:0,alsoIds:[],pinDays:"",stock:{}};
+var X={freeAbove:0,saleEnds:"",saleOn:false,salePct:0,alsoIds:[],pinDays:"",stock:{},sortBar:false,seenRow:false,cartReminder:false,pinCheck:false,questions:false,photoZoom:false,orderAgain:false,wishBadge:false,productLink:false};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function rs(n){return "₹"+Number(n||0).toLocaleString("en-IN");}
 function ls(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
@@ -18269,6 +18269,7 @@ function applyStock(){
 
 /* Daam girne / wapas aane ki khabar (wishlist) */
 function wishWatch(){
+  if(!X.wishBadge)return;
   var wish=ls("fg-wishlist",[]);var seen=ls("fgx-wish-seen",{});
   var notes=[];
   wish.forEach(function(id){
@@ -18288,8 +18289,9 @@ function wishWatch(){
 
 /* Cart chhoda yaad */
 function cartReminder(){
+  if(!X.cartReminder)return;
   var cart=ls("fg-cart",[]);
-  if(!cart.length||sessionStorage.getItem("fgx-cart-seen"))return;
+  if(!cart.length||sessionStorage.getItem("fgx-cart-seen")||document.querySelector(".fgx-bar"))return;
   var bar=document.createElement("div");bar.className="fgx-bar";
   var n=cart.reduce(function(a,c){return a+(c.qty||1);},0);
   bar.innerHTML="<span style='flex:1'>"+n+" product"+(n>1?"s are":" is")+" in your cart</span><button type='button'>View cart</button><button type='button' class='x' aria-label='Close'>✕</button>";
@@ -18304,6 +18306,7 @@ function cartReminder(){
 
 /* Sasta / mehenga pehle */
 function sortBar(){
+  if(!X.sortBar){var old=document.getElementById("fgxSort");if(old)old.remove();return;}
   if(document.getElementById("fgxSort"))return;
   var chips=document.getElementById("chips");if(!chips)return;
   var bar=document.createElement("div");bar.id="fgxSort";bar.className="fgx-sort";
@@ -18384,13 +18387,14 @@ function addProductExtras(info,id){
   if(X.alsoIds.length){
     html+='<div class="fgx-sec"><h4>Customers also bought</h4><div class="fgx-also" data-also></div></div>';
   }
-  html+='<div class="fgx-sec"><h4>Check delivery</h4>'+
+  if(X.pinCheck)html+='<div class="fgx-sec"><h4>Check delivery</h4>'+
     '<input class="fgx-in" inputmode="numeric" maxlength="6" placeholder="Enter pincode" data-pin>'+
     '<button type="button" class="fgx-btn" data-pinbtn>Check</button><div class="fgx-note" data-pinnote></div></div>';
-  html+='<div class="fgx-sec"><h4>Questions &amp; Answers</h4><div data-qa>Loading…</div>'+
+  if(X.questions)html+='<div class="fgx-sec"><h4>Questions &amp; Answers</h4><div data-qa>Loading…</div>'+
     '<input class="fgx-in" placeholder="Your name" data-qname>'+
     '<input class="fgx-in" placeholder="Ask a question" data-qtext>'+
     '<button type="button" class="fgx-btn" data-qbtn>Ask</button><div class="fgx-note" data-qnote></div></div>';
+  if(!html)return;
   wrap.innerHTML=html;
   var more=body.querySelector(".m-moreprod-wrap,.m-more");
   if(more)body.insertBefore(wrap,more);else body.appendChild(wrap);
@@ -18413,7 +18417,7 @@ function addProductExtras(info,id){
     if(!alsoBox.children.length)alsoBox.parentNode.remove();
   }
   /* Pincode jaanch */
-  wrap.querySelector("[data-pinbtn]").addEventListener("click",function(){
+  var pinBtn=wrap.querySelector("[data-pinbtn]");if(pinBtn)pinBtn.addEventListener("click",function(){
     var pin=wrap.querySelector("[data-pin]").value.trim();
     var note=wrap.querySelector("[data-pinnote]");
     if(!/^[1-9]\d{5}$/.test(pin)){note.style.color="#c40000";note.textContent="Enter a correct 6-digit pincode.";return;}
@@ -18432,8 +18436,8 @@ function addProductExtras(info,id){
         }).join("");
       }).catch(function(){});
   }
-  loadQa();
-  wrap.querySelector("[data-qbtn]").addEventListener("click",function(){
+  if(X.questions)loadQa();
+  var qBtn=wrap.querySelector("[data-qbtn]");if(qBtn)qBtn.addEventListener("click",function(){
     var name=wrap.querySelector("[data-qname]").value.trim();
     var q=wrap.querySelector("[data-qtext]").value.trim();
     var note=wrap.querySelector("[data-qnote]");
@@ -18450,6 +18454,7 @@ function addProductExtras(info,id){
 
 /* Photo paas se: do tap / ungli faila kar */
 document.addEventListener("dblclick",function(e){
+  if(!X.photoZoom)return;
   var img=e.target.closest&&e.target.closest(".m-photo img");
   if(!img)return;
   var z=document.createElement("div");z.className="fgx-zoom";
@@ -18477,7 +18482,7 @@ document.addEventListener("dblclick",function(e){
 /* Share: product ka apna link */
 document.addEventListener("click",function(e){
   var btn=e.target.closest&&e.target.closest(".m-share");
-  if(!btn)return;
+  if(!btn||!X.productLink)return;
   var sec=btn.closest(".m-item");if(!sec)return;
   var id=sec.getAttribute("data-item");if(!id)return;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
@@ -18490,6 +18495,7 @@ document.addEventListener("click",function(e){
 
 /* Dekhe hue product + phir se order + bill + order note */
 function seenRow(){
+  if(!X.seenRow){var old=document.getElementById("fgxSeen");if(old)old.remove();return;}
   var seen=ls("fgx-seen",[]);
   if(seen.length<2||document.getElementById("fgxSeen"))return;
   var grid=document.querySelector(".pcard,.scard");
@@ -18508,6 +18514,7 @@ function seenRow(){
   });
 }
 function orderExtras(){
+  if(!X.orderAgain)return;
   var list=document.getElementById("fgOrdersList");
   if(!list||list.__fgx)return;list.__fgx=true;
   var orders=ls("fg-my-orders",[]);
@@ -18553,6 +18560,7 @@ function orderExtras(){
 
 /* Product link se seedha khule */
 function openFromLink(tries){
+  if(!X.productLink)return;
   var p=new URLSearchParams(location.search).get("p");
   if(!p)return;
   var card=document.querySelector('[data-open="'+CSS.escape(p)+'"]');
@@ -18562,7 +18570,7 @@ function openFromLink(tries){
 }
 
 function tick(){
-  patchCart();cartNote();applyStock();wishWatch();sortBar();seenRow();orderExtras();
+  patchCart();cartReminder();cartNote();applyStock();wishWatch();sortBar();seenRow();orderExtras();
   var sec=document.querySelector("#modalCard .m-item[data-item]");
   var backdrop=document.getElementById("modalBackdrop");
   if(sec&&backdrop&&backdrop.classList.contains("open"))onProductOpen(sec.getAttribute("data-item"));

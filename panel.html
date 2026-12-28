@@ -3330,6 +3330,7 @@ function buildCard(){
   '<span class="lbl">Delivery days (pincode check)</span><div class="fgx-row"><input type="text" id="fgx-pinDays" placeholder="Example: 6–8 days"><button id="fgx-pinBtn">Save</button></div>'+
   '<div class="switchRow" style="margin-top:12px"><div class="grow"><b>Open and close by time</b><span id="fgx-schedNote">Shop stays as you set it.</span></div>'+
   '<button class="fgSwitch" id="fgx-schedOn" role="switch" aria-checked="false" aria-label="Open and close by time"></button></div>'+
+  '<div id="fgx-switches"></div>'+
   '<span class="lbl">Open time / Close time</span><div class="fgx-row"><input type="time" id="fgx-openTime"><input type="time" id="fgx-closeTime"><button id="fgx-timeBtn">Save</button></div>'+
   '<div class="fgx-note" id="fgx-ok"></div><div class="fgx-err" id="fgx-err"></div>'+
   "<h2 style='margin-top:22px'>Sales report</h2><div id='fgx-report'>Loading…</div>"+
@@ -3380,6 +3381,32 @@ function wireCard(card){
   on("fgx-posterBtn",makePoster);
   loadSettings();loadReport();loadQa();
 }
+var FGX_SWITCHES=[
+ ["sortBar","Price sort bar","Low to high / high to low bar in shop."],
+ ["seenRow","You saw these","Seen products row in shop."],
+ ["cartReminder","Cart reminder","Bar when cart has products."],
+ ["pinCheck","Pincode delivery check","Check delivery box on product."],
+ ["questions","Questions and answers","Customer questions on product."],
+ ["photoZoom","Photo zoom","Double tap photo to see close."],
+ ["orderAgain","Order again and bill","Buttons in My Orders."],
+ ["wishBadge","Back in stock badge","Badge on wishlist products."],
+ ["productLink","Product link","Share opens the same product."]];
+function buildSwitches(){
+  var box=document.getElementById("fgx-switches");if(!box||box.children.length)return;
+  box.innerHTML=FGX_SWITCHES.map(function(w){
+    return '<div class="switchRow" style="margin-top:12px"><div class="grow"><b>'+w[1]+'</b><span>'+w[2]+'</span></div>'+
+    '<button class="fgSwitch" id="fgx-sw-'+w[0]+'" role="switch" aria-checked="false" aria-label="'+w[1]+'"></button></div>';
+  }).join("");
+  FGX_SWITCHES.forEach(function(w){
+    var btn=document.getElementById("fgx-sw-"+w[0]);
+    btn.addEventListener("click",async function(){
+      var next=btn.getAttribute("aria-checked")!=="true";
+      btn.setAttribute("aria-checked",next?"true":"false");
+      var body={};body[w[0]]=next;
+      if(!await save(body,next?w[1]+" is on.":w[1]+" is off."))btn.setAttribute("aria-checked",next?"false":"true");
+    });
+  });
+}
 async function loadSettings(){
   try{
     var d=await(await fetch("/api/products?action=x-settings",{cache:"no-store"})).json();
@@ -3395,6 +3422,8 @@ async function loadSettings(){
     document.getElementById("fgx-schedOn").setAttribute("aria-checked",d.scheduleOn?"true":"false");
     document.getElementById("fgx-schedNote").textContent=d.scheduleOn?"Shop opens and closes by time.":"Shop stays as you set it.";
     window.__fgxStock=d.stock||{};
+    buildSwitches();
+    FGX_SWITCHES.forEach(function(w){var b=document.getElementById("fgx-sw-"+w[0]);if(b)b.setAttribute("aria-checked",d[w[0]]?"true":"false");});
     /* Saath wala chunav */
     var also=document.getElementById("fgx-also");
     also.innerHTML=[0,1,2].map(function(i){
