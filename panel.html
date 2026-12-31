@@ -420,8 +420,12 @@
       <input type="number" id="ap-priceInput" placeholder="Example: 700" min="1" step="1" inputmode="numeric">
       <label for="ap-catSelect">Category</label>
       <select id="ap-catSelect"><option value="">All</option></select>
-      <label>Size</label>
-      <button type="button" class="ghost small" id="ap-nosizeBtn" aria-pressed="false">No size</button>
+      <label for="ap-sizeType">Size type</label>
+      <select id="ap-sizeType">
+        <option value="letter">Letter size (S, M, L, XL, XXL)</option>
+        <option value="waist">Waist size (28, 30, 32, 34, 36)</option>
+        <option value="none">No size</option>
+      </select>
       <div class="row" style="margin-top:14px">
         <button id="ap-addBtn">Add Product</button>
         <button class="ghost small" id="ap-logoutBtn">Change code</button>
@@ -2011,13 +2015,13 @@
   var photoPreview = document.getElementById("ap-photoPreview");
   var videoPreview = document.getElementById("ap-videoPreview");
   var addBtn = document.getElementById("ap-addBtn");
-  var nosizeBtn = document.getElementById("ap-nosizeBtn");
-  var apNoSize = false;
-  if (nosizeBtn) nosizeBtn.addEventListener("click", function () {
-    apNoSize = !apNoSize;
-    nosizeBtn.textContent = apNoSize ? "No size \u2713" : "No size";
-    nosizeBtn.classList.toggle("nosizeOn", apNoSize);
-    nosizeBtn.setAttribute("aria-pressed", String(apNoSize));
+  var sizeTypeSel = document.getElementById("ap-sizeType");
+  /* Category Jeans chunte hi kamar wala size apne aap aa jaye;
+     Shiva chahe to Size type se badal sakta hai. */
+  var apCatSel = document.getElementById("ap-catSelect");
+  if (apCatSel && sizeTypeSel) apCatSel.addEventListener("change", function () {
+    if (apCatSel.value === "jeans") sizeTypeSel.value = "waist";
+    else if (sizeTypeSel.value === "waist") sizeTypeSel.value = "letter";
   });
   var addErr = document.getElementById("ap-addErr");
   var addOk = document.getElementById("ap-addOk");
@@ -2262,7 +2266,7 @@
       var r = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail, cat: (document.getElementById("ap-catSelect") || {}).value || "", nosize: apNoSize })
+        body: JSON.stringify({ code: code, name: name, price: price, photo: photo, photos: links.slice(1, 20), thumbnail: thumbnail, cat: (document.getElementById("ap-catSelect") || {}).value || "", nosize: sizeTypeSel && sizeTypeSel.value === "none", sizeType: sizeTypeSel ? sizeTypeSel.value : "letter" })
       });
       var d = null; try { d = await r.json(); } catch (e) {}
       if (r.ok && d && d.ok) {
@@ -2272,7 +2276,7 @@
         nameInput.value = "";
         priceInput.value = "";
         apNoSize = false;
-        if (nosizeBtn) { nosizeBtn.textContent = "No size"; nosizeBtn.classList.remove("nosizeOn"); nosizeBtn.setAttribute("aria-pressed", "false"); }
+        if (sizeTypeSel) sizeTypeSel.value = "letter";
         photoPreview.style.display = "none";
         videoPreview.pause();
         videoPreview.removeAttribute("src");
@@ -2783,6 +2787,12 @@
   window.__fgUploadMedia = uploadMedia;
 
   /* ----- Products ----- */
+  function sizeTypeOf(p) {
+    if (p.nosize) return "none";
+    if (p.sizeType === "waist" || p.sizeType === "letter" || p.sizeType === "none") return p.sizeType;
+    if (String(p.cat || "").toLowerCase() === "jeans" || /\bjeans?\b/i.test(p.name || "")) return "waist";
+    return "letter";
+  }
   function renderProducts() {
     var q = (document.getElementById("sh-search").value || "").trim().toLowerCase();
     var list = products.filter(function (p) {
@@ -2809,7 +2819,10 @@
         '<div class="acts" style="flex-wrap:wrap">' +
         '<button class="small sh-save">Save</button>' +
         '<button class="small ghost sh-out' + (p.out ? ' outOn' : '') + '">' + (p.out ? 'Out of stock ✓' : 'Out of stock') + '</button>' +
-        '<button class="small ghost sh-nosize' + (p.nosize ? ' outOn' : '') + '">' + (p.nosize ? 'No size ✓' : 'No size') + '</button>' +
+        '<select class="sh-sizeType" aria-label="Size type">' +
+        '<option value="letter"' + (sizeTypeOf(p) === "letter" ? " selected" : "") + '>Letter size S-XXL</option>' +
+        '<option value="waist"' + (sizeTypeOf(p) === "waist" ? " selected" : "") + '>Waist size 28-36</option>' +
+        '<option value="none"' + (sizeTypeOf(p) === "none" ? " selected" : "") + '>No size</option></select>' +
         '<label class="fileLbl sh-photoLbl">Change photo<input type="file" class="sh-photoInput" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>' +
         '<button class="small del sh-del">Delete</button>' +
         '</div>' +
@@ -2832,16 +2845,16 @@
           showErr("sh-prodErr", "Write the name and price first.");
           return;
         }
-        var oldP = { name: p.name, price: p.price, cat: p.cat, mrp: p.mrp, photo: p.photo, thumbnail: p.thumbnail, newPhoto: p.newPhoto };
+        var oldP = { name: p.name, price: p.price, cat: p.cat, mrp: p.mrp, photo: p.photo, thumbnail: p.thumbnail, newPhoto: p.newPhoto, sizeType: p.sizeType, nosize: p.nosize };
         p.name = name; p.price = price; p.cat = cat; p.mrp = mrp;
         showMsg("Saved. It will show in the shop.");
         try {
-          var r = await post("shop-update", { kind: p.kind, id: p.id, name: name, price: price, cat: cat, mrp: mrp, out: !!p.out, nosize: !!p.nosize, photo: p.newPhoto || "" });
+          var r = await post("shop-update", { kind: p.kind, id: p.id, name: name, price: price, cat: cat, mrp: mrp, out: !!p.out, nosize: p.sizeType === "none", sizeType: p.sizeType || "", photo: p.newPhoto || "" });
           if (r.ok) { p.newPhoto = ""; lastShopSig = ""; }
           else throw new Error("save_failed");
         } catch (e) {
           p.name = oldP.name; p.price = oldP.price; p.cat = oldP.cat; p.mrp = oldP.mrp;
-          p.photo = oldP.photo; p.thumbnail = oldP.thumbnail; p.newPhoto = oldP.newPhoto;
+          p.photo = oldP.photo; p.thumbnail = oldP.thumbnail; p.newPhoto = oldP.newPhoto; p.sizeType = oldP.sizeType; p.nosize = oldP.nosize;
           renderProducts();
           showErr("sh-prodErr", "Not saved. Try again.");
         }
@@ -2852,11 +2865,10 @@
         this.classList.toggle("outOn", !!p.out);
         showMsg(p.out ? "Tap Save to make it out of stock." : "Tap Save to bring it back in stock.");
       });
-      row.querySelector(".sh-nosize").addEventListener("click", function () {
-        p.nosize = !p.nosize;
-        this.textContent = p.nosize ? "No size ✓" : "No size";
-        this.classList.toggle("outOn", !!p.nosize);
-        showMsg(p.nosize ? "Tap Save to remove size from this product." : "Tap Save to show size again.");
+      row.querySelector(".sh-sizeType").addEventListener("change", function () {
+        p.sizeType = this.value;
+        p.nosize = this.value === "none";
+        showMsg("Tap Save to change the size type of this product.");
       });
       row.querySelector(".sh-photoInput").addEventListener("change", function () {
         var f = this.files && this.files[0];
@@ -2981,13 +2993,13 @@
       if (res[2]) renderLogo(res[2].logo || "");
       products = [];
       if (res[3]) (res[3].items || []).forEach(function (it) {
-        products.push({ kind: "featured", id: it.id, name: it.title, price: it.price, photo: it.img, cat: it.cat || "", thumbnail: "", mrp: it.mrp || 0, out: !!it.out, sort: it.sort || 0, nosize: !!it.nosize });
+        products.push({ kind: "featured", id: it.id, name: it.title, price: it.price, photo: it.img, cat: it.cat || "", thumbnail: "", mrp: it.mrp || 0, out: !!it.out, sort: it.sort || 0, nosize: !!it.nosize, sizeType: it.sizeType || "" });
       });
       if (res[5]) (res[5].products || []).forEach(function (u) {
-        products.push({ kind: "user", id: u.id, name: u.name, price: u.price, photo: u.photo, cat: u.cat || "", thumbnail: u.thumbnail || "", mrp: u.mrp || 0, out: !!u.out, sort: u.sort || 0, nosize: !!u.nosize });
+        products.push({ kind: "user", id: u.id, name: u.name, price: u.price, photo: u.photo, cat: u.cat || "", thumbnail: u.thumbnail || "", mrp: u.mrp || 0, out: !!u.out, sort: u.sort || 0, nosize: !!u.nosize, sizeType: u.sizeType || "" });
       });
       if (res[4]) (res[4].products || []).forEach(function (r) {
-        products.push({ kind: "shop", id: "h-" + r[0], name: r[1], price: r[2], photo: r[3], cat: r[7] || "hoodies", thumbnail: "", mrp: r[8] || 0, out: !!r[9], sort: r[10] || 0, nosize: !!r[11] });
+        products.push({ kind: "shop", id: "h-" + r[0], name: r[1], price: r[2], photo: r[3], cat: r[7] || "hoodies", thumbnail: "", mrp: r[8] || 0, out: !!r[9], sort: r[10] || 0, nosize: !!r[11], sizeType: r[12] || "" });
       });
       if (products.some(function (x) { return x.sort > 0; })) {
         products.sort(function (a, b) { return (a.sort || 99999) - (b.sort || 99999); });

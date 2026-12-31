@@ -944,6 +944,11 @@ module.exports = async (req, res) => {
       // matter nahi karta, us par size jabardasti na aaye.
       await neonQuery(connString,
         "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS no_size BOOLEAN NOT NULL DEFAULT FALSE", []);
+      // Size type (2026-12-31, Shiva): jeans par kamar wala
+      // 28-36, shirt/hoodie par S-XXL. Khaali = category/naam
+      // se tay (jeans = waist, baki letter).
+      await neonQuery(connString,
+        "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS size_type TEXT NOT NULL DEFAULT ''", []);
       // 25 khaas cheezein (2026-12-28): stock ginti + chhupana.
       await neonQuery(connString,
         "ALTER TABLE " + t + " ADD COLUMN IF NOT EXISTS stock_qty INT NOT NULL DEFAULT -1", []);
@@ -1792,7 +1797,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "shop") {
       const rows = await neonQuery(
         connString,
-        "SELECT pid, name, price, img, colors, cat, mrp, stock_out, sort_seq, no_size FROM shop_products ORDER BY seq ASC",
+        "SELECT pid, name, price, img, colors, cat, mrp, stock_out, sort_seq, no_size, size_type FROM shop_products ORDER BY seq ASC",
         []
       );
       send(res, 200, {
@@ -1801,7 +1806,7 @@ module.exports = async (req, res) => {
         products: rows.map(function (r) {
           let colors = [];
           try { colors = JSON.parse(r.colors || "[]"); } catch (e) { colors = []; }
-          return [r.pid, r.name, r.price, r.img, colors, [], "", r.cat || "hoodies", r.mrp || 0, r.stock_out ? 1 : 0, r.sort_seq || 0, r.no_size ? 1 : 0];
+          return [r.pid, r.name, r.price, r.img, colors, [], "", r.cat || "hoodies", r.mrp || 0, r.stock_out ? 1 : 0, r.sort_seq || 0, r.no_size ? 1 : 0, r.size_type || ""];
         }),
       });
       return;
@@ -1858,7 +1863,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "featured") {
       const items = await neonQuery(
         connString,
-        "SELECT item_id, title, price, board, cat, img_key, alt, note, descr, mrp, stock_out, sort_seq, no_size FROM featured_items ORDER BY seq ASC",
+        "SELECT item_id, title, price, board, cat, img_key, alt, note, descr, mrp, stock_out, sort_seq, no_size, size_type FROM featured_items ORDER BY seq ASC",
         []
       );
       const gal = await neonQuery(
@@ -1879,7 +1884,7 @@ module.exports = async (req, res) => {
             id: r.item_id, title: r.title, price: r.price, board: r.board, cat: r.cat,
             img: /^https?:\/\//.test(r.img_key || "") ? r.img_key : "/api/photo?feat=" + encodeURIComponent(r.img_key),
             alt: r.alt, note: r.note, desc: r.descr,
-            mrp: r.mrp || 0, out: r.stock_out ? 1 : 0, sort: r.sort_seq || 0, nosize: r.no_size ? 1 : 0,
+            mrp: r.mrp || 0, out: r.stock_out ? 1 : 0, sort: r.sort_seq || 0, nosize: r.no_size ? 1 : 0, sizeType: r.size_type || "",
           };
         }),
         gallery: gallery,
@@ -2013,16 +2018,17 @@ module.exports = async (req, res) => {
         send(res, 400, { ok: false, error: "bad_category" });
         return;
       }
-      const noSize = body.nosize === true || body.nosize === 1;
+      const sizeType = ["letter", "waist", "none"].indexOf(body.sizeType) !== -1 ? body.sizeType : (cat === "jeans" ? "waist" : "letter");
+      const noSize = sizeType === "none";
       const rows = await neonQuery(
         connString,
-        "INSERT INTO user_products (name, price, photo, photos, thumbnail, cat, no_size) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, name, price, photo, photos, thumbnail, cat, no_size, created_at",
-        [name, price, photo, JSON.stringify(extraPhotos), thumbnail, cat, noSize]
+        "INSERT INTO user_products (name, price, photo, photos, thumbnail, cat, no_size, size_type) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, name, price, photo, photos, thumbnail, cat, no_size, size_type, created_at",
+        [name, price, photo, JSON.stringify(extraPhotos), thumbnail, cat, noSize, sizeType]
       );
       const p = rows[0];
       send(res, 200, {
         ok: true,
-        product: { id: "u-" + p.id, name: p.name, price: p.price, photo: p.photo, photos: extraPhotos, thumbnail: p.thumbnail || "", cat: p.cat || "", nosize: p.no_size ? 1 : 0, created_at: p.created_at },
+        product: { id: "u-" + p.id, name: p.name, price: p.price, photo: p.photo, photos: extraPhotos, thumbnail: p.thumbnail || "", cat: p.cat || "", nosize: p.no_size ? 1 : 0, sizeType: p.size_type || "", created_at: p.created_at },
       });
       return;
     }
@@ -2031,14 +2037,14 @@ module.exports = async (req, res) => {
     if (req.method === "GET" && action === "") {
       const rows = await neonQuery(
         connString,
-        "SELECT id, name, price, photo, photos, thumbnail, cat, mrp, stock_out, sort_seq, no_size, created_at FROM user_products ORDER BY id DESC",
+        "SELECT id, name, price, photo, photos, thumbnail, cat, mrp, stock_out, sort_seq, no_size, size_type, created_at FROM user_products ORDER BY id DESC",
         []
       );
       const products = rows.map(function (r) {
         let extra = [];
         try { extra = JSON.parse(r.photos || "[]"); } catch (e) { extra = []; }
         if (!Array.isArray(extra)) extra = [];
-        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), thumbnail: r.thumbnail || "", cat: r.cat || "", mrp: r.mrp || 0, out: r.stock_out ? 1 : 0, sort: r.sort_seq || 0, nosize: r.no_size ? 1 : 0, created_at: r.created_at };
+        return { id: "u-" + r.id, name: r.name, price: r.price, photo: r.photo, photos: extra.slice(0, 19), thumbnail: r.thumbnail || "", cat: r.cat || "", mrp: r.mrp || 0, out: r.stock_out ? 1 : 0, sort: r.sort_seq || 0, nosize: r.no_size ? 1 : 0, sizeType: r.size_type || "", created_at: r.created_at };
       });
       send(res, 200, { ok: true, products: products });
       return;
@@ -2537,7 +2543,8 @@ module.exports = async (req, res) => {
       if (mrp < 0 || mrp > 1000000) mrp = 0;
       if (mrp && mrp <= price) mrp = 0;
       const stockOut = body.out === true || body.out === 1;
-      const noSize = body.nosize === true || body.nosize === 1;
+      const sizeType = ["letter", "waist", "none"].indexOf(body.sizeType) !== -1 ? body.sizeType : "";
+      const noSize = sizeType ? sizeType === "none" : (body.nosize === true || body.nosize === 1);
       const photo = typeof body.photo === "string" ? body.photo.trim().slice(0, 2000) : "";
       if (!name || !price || price <= 0 || price > 1000000) { send(res, 400, { ok: false, error: "bad_product" }); return; }
       if (cat && !/^[a-z0-9][a-z0-9-]*$/.test(cat)) { send(res, 400, { ok: false, error: "bad_category" }); return; }
@@ -2550,27 +2557,27 @@ module.exports = async (req, res) => {
         if (!uid) { send(res, 400, { ok: false, error: "bad_id" }); return; }
         rows = photo
           ? await neonQuery(connString,
-            "UPDATE user_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, photo = $7, thumbnail = '' WHERE id = $8 RETURNING id",
-            [name, price, cat, mrp, stockOut, noSize, photo, uid])
+            "UPDATE user_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, size_type = $7, photo = $8, thumbnail = '' WHERE id = $9 RETURNING id",
+            [name, price, cat, mrp, stockOut, noSize, sizeType, photo, uid])
           : await neonQuery(connString,
-            "UPDATE user_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6 WHERE id = $7 RETURNING id",
-            [name, price, cat, mrp, stockOut, noSize, uid]);
+            "UPDATE user_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, size_type = $7 WHERE id = $8 RETURNING id",
+            [name, price, cat, mrp, stockOut, noSize, sizeType, uid]);
       } else if (kind === "shop") {
         rows = photo
           ? await neonQuery(connString,
-            "UPDATE shop_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, img = $7 WHERE pid = $8 RETURNING pid",
-            [name, price, cat, mrp, stockOut, noSize, photo, pid.replace(/^h-/, "")])
+            "UPDATE shop_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, size_type = $7, img = $8 WHERE pid = $9 RETURNING pid",
+            [name, price, cat, mrp, stockOut, noSize, sizeType, photo, pid.replace(/^h-/, "")])
           : await neonQuery(connString,
-            "UPDATE shop_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6 WHERE pid = $7 RETURNING pid",
-            [name, price, cat, mrp, stockOut, noSize, pid.replace(/^h-/, "")]);
+            "UPDATE shop_products SET name = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, size_type = $7 WHERE pid = $8 RETURNING pid",
+            [name, price, cat, mrp, stockOut, noSize, sizeType, pid.replace(/^h-/, "")]);
       } else {
         rows = photo
           ? await neonQuery(connString,
-            "UPDATE featured_items SET title = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, img_key = $7 WHERE item_id = $8 RETURNING item_id",
-            [name, price, cat, mrp, stockOut, noSize, photo, pid])
+            "UPDATE featured_items SET title = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, size_type = $7, img_key = $8 WHERE item_id = $9 RETURNING item_id",
+            [name, price, cat, mrp, stockOut, noSize, sizeType, photo, pid])
           : await neonQuery(connString,
-            "UPDATE featured_items SET title = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6 WHERE item_id = $7 RETURNING item_id",
-            [name, price, cat, mrp, stockOut, noSize, pid]);
+            "UPDATE featured_items SET title = $1, price = $2, cat = $3, mrp = $4, stock_out = $5, no_size = $6, size_type = $7 WHERE item_id = $8 RETURNING item_id",
+            [name, price, cat, mrp, stockOut, noSize, sizeType, pid]);
       }
       if (!rows.length) { send(res, 404, { ok: false, error: "not_found" }); return; }
       send(res, 200, { ok: true });

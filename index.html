@@ -4436,7 +4436,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (!slide) return;
           var id = slide.getAttribute("data-item");
           var it = itemById(id);
-          var size = it && it.nosize ? "" : "M";
+          var size = fgDefaultSize(it);
           var colour = it && it.colours && it.colours.length ? it.colours[0] : "";
           if (e.target.closest("[data-reel-add]")){ fgCartAdd(id, size, colour); return; }
           if (e.target.closest("[data-reel-buy]")){
@@ -4656,13 +4656,36 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
          products (size, colour when the listing has varieties,
          address, Advance/COD, Razorpay at the hoodie's own price,
          WhatsApp, Congratulations) */
+      /* Size type (Shiva, 2026-12-31): jeans par kamar wala
+         size 28-36, shirt/hoodie par S-XXL, No size par kuch
+         nahi. Panel se har product ka size type badla ja sakta
+         hai; panel me na chuna ho to category/naam se tay. */
+      function fgSizeType(it){
+        if (!it || it.nosize) return "none";
+        var t = String(it.sizeType || it.size_type || "").toLowerCase();
+        if (t === "waist" || t === "letter" || t === "none") return t;
+        var c = String(it.cat || "").toLowerCase();
+        var n = String(it.title || it.name || "").toLowerCase();
+        if (c === "jeans" || /\bjeans?\b/.test(n)) return "waist";
+        return "letter";
+      }
+      function fgSizeList(it){
+        var t = fgSizeType(it);
+        if (t === "waist") return ["28","30","32","34","36"];
+        if (t === "letter") return ["S","M","L","XL","XXL"];
+        return [];
+      }
+      function fgDefaultSize(it){
+        var t = fgSizeType(it);
+        return t === "waist" ? "32" : (t === "letter" ? "M" : "");
+      }
       function prodItem(p){
         var colours = p[4] || [];
         return {
           id:prodIdOf(p), title:p[1], img:p[3], alt:p[1],
           desc:(typeof p[0] === "string" && p[0].indexOf("u-") === 0) ? "" : ("Hoodie" + (colours.length === 1 ? " · " + colours[0] : "")),
           price:p[2], colours:colours, gal:(Array.isArray(p[5]) ? p[5] : []), thumb:(typeof p[6] === "string" ? p[6] : ""),
-          mrp:Number(p[8]) || 0, out:!!p[9], nosize:!!p[11]
+          mrp:Number(p[8]) || 0, out:!!p[9], nosize:!!p[11], cat:p[7] || "", sizeType:p[12] || ""
         };
       }
 
@@ -4774,7 +4797,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               for (var k = 0; k < SHOP_PRODUCTS.length; k++){ if (SHOP_PRODUCTS[k][0] === id) return; }
               var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 19);
               var thumb = String(u.thumbnail || "").trim();
-              rows.push([id, name, price, photo, [], extra, thumb, String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0, u.nosize ? 1 : 0]);
+              rows.push([id, name, price, photo, [], extra, thumb, String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0, u.nosize ? 1 : 0, String(u.sizeType || "")]);
             });
             if (!rows.length) return;
             fgUserRows = rows.slice().reverse();
@@ -4895,7 +4918,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var price = Number(u.price);
         if (id.indexOf("u-") !== 0 || !name || !photo || !(price > 0)) return null;
         var extra = (Array.isArray(u.photos) ? u.photos : []).filter(function(x){ return typeof x === "string" && x.trim(); }).slice(0, 19);
-        return [id, name, price, photo, [], extra, String(u.thumbnail || "").trim(), String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0, u.nosize ? 1 : 0];
+        return [id, name, price, photo, [], extra, String(u.thumbnail || "").trim(), String(u.cat || ""), Number(u.mrp) || 0, u.out ? 1 : 0, Number(u.sort) || 0, u.nosize ? 1 : 0, String(u.sizeType || "")];
       }
       function fgFresh(){
         if (fgFreshBusy || document.hidden) return;
@@ -5864,7 +5887,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (!it) return false;
         if (window.__fgShop && !window.__fgShop.open){ toast("Shop is closed"); return false; }
         if (it.out){ toast("Out of stock"); return false; }
-        if (it.nosize) size = "";
+        if (fgSizeList(it).indexOf(size) === -1) size = fgDefaultSize(it);
         var key = id + "|" + size + "|" + colour;
         var found = null;
         fgCart.forEach(function(c){ if (c.key === key) found = c; });
@@ -6425,7 +6448,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (!sec) return;
           var sizeChip = sec.querySelector(".size-chip.sel");
           var colourChip = sec.querySelector(".colour-chip.sel");
-          fgCartAdd(sec.getAttribute("data-item"), sizeChip ? sizeChip.getAttribute("data-size") : (sec.querySelector(".m-size") ? "M" : ""), colourChip ? colourChip.getAttribute("data-colour") : "");
+          fgCartAdd(sec.getAttribute("data-item"), sizeChip ? sizeChip.getAttribute("data-size") : fgDefaultSize(itemById(sec.getAttribute("data-item"))), colourChip ? colourChip.getAttribute("data-colour") : "");
         }
         if (buyBtn){
           /* Shiva 2026-12-25: product page ka Payment/form hissa hata diya —
@@ -6435,7 +6458,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (!bsec) return;
           var bSize = bsec.querySelector(".size-chip.sel");
           var bColour = bsec.querySelector(".colour-chip.sel");
-          if (fgCartAdd(bsec.getAttribute("data-item"), bSize ? bSize.getAttribute("data-size") : (bsec.querySelector(".m-size") ? "M" : ""), bColour ? bColour.getAttribute("data-colour") : "")) fgCartOpen();
+          if (fgCartAdd(bsec.getAttribute("data-item"), bSize ? bSize.getAttribute("data-size") : fgDefaultSize(itemById(bsec.getAttribute("data-item"))), bColour ? bColour.getAttribute("data-colour") : "")) fgCartOpen();
         }
       });
       var fgCartBtn = document.getElementById("cartBtn");
@@ -6773,7 +6796,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           var rzpBtn = sec.querySelector(".m-rzp");
           var rzpErr = sec.querySelector(".m-rzp-err");
           var titleEl = sec.querySelector("h3");
-          var selSize = sizeRow ? "M" : "";
+          var selSize = fgDefaultSize(itemById(secId));
           /* this section's own price: ₹700 for the 6 featured
              products, the hoodie's own selling price (₹500/550/600)
              for the Meesho hoodies — every amount below (WhatsApp
@@ -6993,7 +7016,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               });
               chip.classList.add("sel");
               chip.setAttribute("aria-pressed", "true");
-              selSize = chip.getAttribute("data-size") || "M";
+              selSize = chip.getAttribute("data-size") || selSize;
             });
           });
           /* colour chips: exactly one selected, like the size
@@ -7428,11 +7451,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                "Pay ₹<price>" and opens the UPI app, then shows a panel
                with the UPI ID and a WhatsApp order button; COD reads
                "Buy Now" and goes straight to WhatsApp. */
-            ((it.nosize ? '' : '<div class="m-size" role="group" aria-label="Choose a size"><span class="m-size-label">Size:</span>' +
-              '<button type="button" class="size-chip" data-size="S" aria-pressed="false">S</button>' +
-              '<button type="button" class="size-chip sel" data-size="M" aria-pressed="true">M</button>' +
-              '<button type="button" class="size-chip" data-size="L" aria-pressed="false">L</button>' +
-              '<button type="button" class="size-chip" data-size="XL" aria-pressed="false">XL</button></div>') +
+            ((fgSizeType(it) === "none" ? '' : '<div class="m-size" role="group" aria-label="Choose a size"><span class="m-size-label">Size:</span>' +
+              fgSizeList(it).map(function(sz){
+                var sel = sz === fgDefaultSize(it);
+                return '<button type="button" class="size-chip' + (sel ? ' sel' : '') + '" data-size="' + sz + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' + sz + '</button>';
+              }).join("") + '</div>') +
               (it.colours && it.colours.length > 1 ? '<div class="m-colour" role="group" aria-label="Choose a colour"><span class="m-colour-label">Colour:</span>' +
                 it.colours.map(function(cn, ci){
                   return '<button type="button" class="colour-chip' + (ci === 0 ? ' sel' : '') + '" data-colour="' + escHTML(cn) + '" aria-pressed="' + (ci === 0 ? 'true' : 'false') + '">' + escHTML(cn) + '</button>';
