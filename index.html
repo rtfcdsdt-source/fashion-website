@@ -2293,11 +2293,14 @@
       #rvCommentsModal{align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.55)}
       .rv-chat-sheet{position:relative;width:100%;max-width:560px;height:95dvh;max-height:95dvh;background:#fff;color:#111;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .38s cubic-bezier(.32,.72,.24,1)}
       #rvCommentsModal.open .rv-chat-sheet{transform:translateY(0)}
-      /* Reel comment panel (Shiva, 2026-12-31): SIRF tall reel
-         video par Comment dabane se video upar chhota ho jata
-         hai aur comment neeche khulta hai, YouTube Shorts
-         jaisa. Video wahi player hai, sirf size chhota hota
-         hai, isliye chalti rehti hai, band nahi hoti. */
+      /* Reel comment panel (Shiva, 2026-12-31): har video par
+         Comment dabane se video upar chhoti ho jati hai aur
+         comment neeche khulta hai, YouTube jaisa — reel bhi,
+         16:9 chaudi bhi, Movies/Trailers/Gym/Music/Wild/
+         Turkish bhi. Video wahi player hai, sirf size chhota
+         hota hai, isliye chalti rehti hai, band nahi hoti.
+         Dukaan/product comment isse alag hai, wahan purana
+         tareeka hi hai. */
       .rv-fit-tall{transition:width .35s cubic-bezier(.32,.72,.24,1)}
       html.rv-reel-comment-open .rv-card.rv-reel-shrink{background:transparent!important;box-shadow:none!important;border:0!important}
       /* size svh par rakha hai, dvh par nahi: keyboard khulne-band
@@ -2308,6 +2311,17 @@
       html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-player,
       html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-facade{margin:0 auto;border-radius:14px;overflow:hidden;transition:width .35s cubic-bezier(.32,.72,.24,1)}
       html.rv-reel-comment-open #rvActionBar{visibility:hidden}
+      /* chhoti video par Rotate/Fit chip, title aur same-artist
+         patti floating lagenge aur jagah bhi gherenge — panel
+         khula ho to chhupe rahen, band hote hi wapas (pin
+         wali haalat me bhi video saaf dikhe, chip na sarake) */
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-rotate,
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-fitbtn,
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-del,
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-card-title,
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-relwrap,
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-pick,
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-selx{display:none!important}
       /* panel khula ho to peeche wala page sarakna nahi chahiye */
       html.rv-reel-comment-open .reels-view{overflow:hidden}
       #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%)}
@@ -18854,30 +18868,51 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvOpenComments(keyOverride){
         var k = (typeof keyOverride === "string" && keyOverride) ? keyOverride : rvActionKey;
         if (!k) return;
-        /* Reel comment panel: sirf tall reel, wahi video jo
-           bade frame me chal rahi hai, aur panel setting on ho */
+        /* Reel comment panel: wahi video jo bade frame me chal
+           rahi hai, aur panel setting on ho. Shiva ka order
+           2026-12-31 shaam: "ab 16.9 wali video per vahi karo"
+           — ab har category ki video chhoti hogi: All, Movies,
+           Cartoon, Wild, Turkish, Trailers, Gym, Music, chaudi
+           (16:9) bhi aur khadi bhi. Games me video comment hai
+           hi nahi, isliye wo bahar hai. Notification se dusri
+           video ka comment khule (keyOverride) to purana
+           tareeka, kyunki upar wali video uski hai hi nahi. */
         var reelCard = (typeof rvActionCard !== "undefined") ? rvActionCard : null;
-        /* All/Cartoon ke bade frame wali har video chhoti hogi,
-           chaudi (wide) bhi: pehle sirf tall par bandha tha, isliye
-           chaudi reel par Comment dabane se video chhoti hi nahi
-           hoti thi (Shiva, 2026-12-31). Movies/Trailers/Gym/Music
-           par purana tareeka hi rahega. */
         var reelCat = (typeof rvCatState !== "undefined") ? rvCatState : "all";
         var reelMode = !!(reelCard &&
-          (reelCat === "all" || reelCat === "cartoon") &&
+          reelCat !== "games" &&
           k === rvActionKey &&
+          reelCard.getClientRects().length > 0 &&
+          (typeof rvFrameCard !== "function" || rvFrameCard() === reelCard) &&
           (!window.__fgShop || window.__fgShop.vidReelCommentPanel !== false));
+        /* Rotate/fullscreen wali haalat me comment khule to
+           pehle video seedhi wapas aaye, phir chhoti ho —
+           ghumi hui video par chhota size lagta to frame toot
+           jata. Pin (chipki hui) haalat waisi hi rahegi. */
+        if (reelMode && (reelCard.classList.contains("rv-rotated") ||
+            (typeof rvFsElement === "function" && rvFsElement() === reelCard))){
+          if (typeof rvRotateExit === "function") rvRotateExit();
+        }
         if (reelMode){
           rvReelCommentCard = reelCard;
           rvReelCommentScroll = (typeof rvView !== "undefined" && rvView) ? rvView.scrollTop : null;
           /* video ka chhota size px me freeze: keyboard khulne
              ya band hone par video bada-chhota hokar uchhalti
              thi (Shiva, 2026-12-31) — ab wahi size, wahi jagah */
-          rvReelCommentFit = reelCard.querySelector(".rv-player, .rv-facade");
+          rvReelCommentFit = reelCard.querySelector(".rv-player, .rv-facade, .rv-igplayer");
           if (rvReelCommentFit){
-            var fw = (reelCard._rvFit === "wide")
-              ? Math.min(window.innerWidth * 0.62, window.innerHeight * 0.24)
-              : Math.min(window.innerWidth * 0.32, window.innerHeight * 0.17);
+            /* chaudi 16:9 upar saaf dikhe (YouTube wale
+               screenshot jaisi) par comment sheet (64dvh) aur
+               upar wali patti ke beech ki jagah me hi rahe;
+               khadi reel pehle jaisi hi chhoti */
+            var fw;
+            if (reelCard._rvFit === "wide")
+              fw = Math.min(window.innerWidth * 0.78, 520,
+                Math.max(180, (window.innerHeight * 0.36 - 84) * 16 / 9));
+            else if (reelCard._rvFit === "portrait" || reelCard._rvFit === "square")
+              fw = Math.min(window.innerWidth * 0.42, window.innerHeight * 0.20);
+            else
+              fw = Math.min(window.innerWidth * 0.32, window.innerHeight * 0.17);
             rvReelCommentFit.style.setProperty("width", fw + "px", "important");
           }
           /* Apni video comment khula hone par chalti rahe
