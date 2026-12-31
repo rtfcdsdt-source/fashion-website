@@ -117,6 +117,9 @@ button:disabled{opacity:.6}
 #spc{flex:1;margin:0;padding:12px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-wrap:break-word;background:var(--bg);display:none}
 .card2{margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
 </style>
+<script>
+function fgToast(msg){var d=document.getElementById("fgToast");if(!d){d=document.createElement("div");d.id="fgToast";d.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:99999;background:#111;color:#fff;border-radius:16px;padding:15px 18px;font:600 15.5px/1.45 system-ui,sans-serif;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.35);opacity:0;transition:opacity .25s";document.body.appendChild(d);}d.textContent=msg;d.style.opacity="1";clearTimeout(d._t);d._t=setTimeout(function(){d.style.opacity="0";},3200);}
+</script>
 </head>
 <body>
 <div id="settings" class="panel"><h3>⚙️ Settings</h3>
@@ -519,7 +522,7 @@ cam.onclick=function(){fp.click()};
 pvx.onclick=clearPhoto;
 fp.onchange=function(){
  var f=fp.files&&fp.files[0];if(!f)return;
- if(!/^image\//.test(f.type||"")){alert("Sirf photo (JPG, PNG, WebP ya GIF) chun sakte ho.");fp.value="";return}
+ if(!/^image\//.test(f.type||"")){fgToast("Choose a photo only (JPG, PNG, WebP or GIF).");fp.value="";return}
  var url=URL.createObjectURL(f);var im=new Image();
  im.onload=function(){
   var s=Math.min(1,1024/Math.max(im.naturalWidth||1,im.naturalHeight||1));
@@ -532,7 +535,7 @@ fp.onchange=function(){
   pvi.style.display="";pv.querySelector("span").textContent="Photo attached";
   pvi.src=d;pv.style.display="flex";
  };
- im.onerror=function(){URL.revokeObjectURL(url);alert("Photo could not open. Try another photo.");fp.value=""};
+ im.onerror=function(){URL.revokeObjectURL(url);fgToast("Photo could not open. Try another photo.");fp.value=""};
  im.src=url;
 };
 // ---- File bhejo (Photo / Text / PDF / Gaana / Video / Zip) ----
@@ -872,7 +875,7 @@ async function draw(tOverride,labelOverride){
  document.getElementById("styles").style.display="flex";
  webEditing=false;q.placeholder="Yahan likho...";
  var t=(tOverride!==undefined)?tOverride:q.value.trim();
- if(!t){alert("First write what kind of image you want.");return}
+ if(!t){fgToast("First write what kind of image you want.");return}
  var h=document.getElementById("hint");if(h)h.remove();
  if(tOverride===undefined)q.value="";
  var st=STYLES[settings.style]||STYLES.simple;
@@ -992,7 +995,7 @@ function renderQuizQ(){
 }
 document.getElementById("quizGo").onclick=async function(){
  var topic=document.getElementById("quizTopic").value.trim();
- if(!topic){alert("First write the topic.");return}
+ if(!topic){fgToast("First write the topic.");return}
  var area=document.getElementById("quizArea");area.innerHTML="";area.textContent="Quiz bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"quiz",messages:[{role:"user",text:topic}]})});
@@ -1025,7 +1028,7 @@ function renderFl(){
 }
 document.getElementById("flGo").onclick=async function(){
  var topic=document.getElementById("flTopic").value.trim();
- if(!topic){alert("First write the topic.");return}
+ if(!topic){fgToast("First write the topic.");return}
  var area=document.getElementById("flArea");area.innerHTML="";area.textContent="Cards bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"flashcards",messages:[{role:"user",text:topic}]})});
@@ -1086,7 +1089,7 @@ function renderKh(){
 }
 document.getElementById("khAdd").onclick=function(){
  var amt=parseFloat(document.getElementById("khAmt").value);
- if(!amt||amt<=0){alert("Sahi rashi likho.");return}
+ if(!amt||amt<=0){fgToast("Write the correct amount.");return}
  var cat=document.getElementById("khCat").value;var note=document.getElementById("khNote").value.trim();
  var a=loadKh();a.unshift({amt:Math.round(amt),cat:cat,note:note,ts:new Date().toISOString()});saveKh(a);
  document.getElementById("khAmt").value="";document.getElementById("khNote").value="";renderKh();
@@ -1094,7 +1097,7 @@ document.getElementById("khAdd").onclick=function(){
 // ---- Kamaai jodna + Bachat suggestion (chat log mein nahi, panel mein dikhega) ----
 document.getElementById("khIncAdd").onclick=function(){
  var amt=parseFloat(document.getElementById("khIncAmt").value);
- if(!amt||amt<=0){alert("Sahi rashi likho.");return}
+ if(!amt||amt<=0){fgToast("Write the correct amount.");return}
  var src=document.getElementById("khIncSrc").value;var note=document.getElementById("khIncNote").value.trim();
  var o=loadKhObj();o.income.unshift({amt:Math.round(amt),src:src,note:note,ts:new Date().toISOString()});saveKhObj(o);
  document.getElementById("khIncAmt").value="";document.getElementById("khIncNote").value="";renderKh();
@@ -1152,13 +1155,13 @@ function renderHb(){
 }
 document.getElementById("hbAdd").onclick=function(){
  var name=document.getElementById("hbName").value.trim();
- if(!name){alert("Write a habit.");return}
+ if(!name){fgToast("Write a habit.");return}
  var o=loadHb();o.habits.push({name:name,days:[]});saveHb(o);
  document.getElementById("hbName").value="";renderHb();
 };
 document.getElementById("tdAdd").onclick=function(){
  var text=document.getElementById("tdName").value.trim();
- if(!text){alert("Write a task.");return}
+ if(!text){fgToast("Write a task.");return}
  var o=loadHb();o.todos.push({text:text,done:false});saveHb(o);
  document.getElementById("tdName").value="";renderHb();
 };
@@ -1237,7 +1240,7 @@ function renderBillRows(){
 }
 document.getElementById("billAddRow").onclick=function(){billRows.push({name:"",qty:1,price:0});renderBillRows()};
 document.getElementById("billGo").onclick=function(){
- if(!billRows.length||!billRows.some(function(r){return r.name.trim()&&r.price>0})){alert("First add at least one item.");return}
+ if(!billRows.length||!billRows.some(function(r){return r.name.trim()&&r.price>0})){fgToast("First add at least one item.");return}
  var shop=document.getElementById("billShop").value.trim()||"Fashion Goals";
  var cust=document.getElementById("billCust").value.trim();
  var no="FG-BILL-"+Date.now();
@@ -1316,7 +1319,7 @@ document.getElementById("faqGo").onclick=function(){
 };
 document.getElementById("faqAdd").onclick=function(){
  var fq=document.getElementById("faqNewQ").value.trim(),fa=document.getElementById("faqNewA").value.trim();
- if(!fq||!fa){alert("Sawal aur jawab dono likho.");return}
+ if(!fq||!fa){fgToast("Write both the question and the answer.");return}
  var ex=loadFaqExtra();ex.push({q:fq,a:fa});saveFaqExtra(ex);
  document.getElementById("faqNewQ").value="";document.getElementById("faqNewA").value="";renderFaqList();
 };
@@ -1414,7 +1417,7 @@ function drawSceneSvg(prompt){
 }
 document.getElementById("comicGo").onclick=async function(){
  var topic=document.getElementById("comicTopic").value.trim();
- if(!topic){alert("First write the story.");return}
+ if(!topic){fgToast("First write the story.");return}
  var area=document.getElementById("comicArea");area.innerHTML="";area.textContent="Comic bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"comic",messages:[{role:"user",text:topic}]})});
@@ -1492,7 +1495,7 @@ function mmFail(area,topic){
 }
 document.getElementById("mmGo").onclick=async function(){
  var topic=document.getElementById("mmTopic").value.trim();
- if(!topic){alert("First write the topic.");return}
+ if(!topic){fgToast("First write the topic.");return}
  var area=document.getElementById("mmArea");area.innerHTML="";area.textContent="Naksha bana raha hun...";
  try{
   var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"mindmap",messages:[{role:"user",text:topic}]})});
@@ -1630,7 +1633,7 @@ function renderDg(){
 }
 document.getElementById("dgAdd").onclick=function(){
  var t=document.getElementById("dgText").value.trim();
- if(!t){alert("First write something.");return}
+ if(!t){fgToast("First write something.");return}
  var dt=document.getElementById("dgDate").value||dayStr();
  var a=loadDg();a.unshift({date:dt,text:t});saveDg(a);
  document.getElementById("dgText").value="";renderDg();
