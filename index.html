@@ -2667,6 +2667,66 @@
         box-shadow:0 8px 22px rgba(228,0,43,.35);
       }
       #rvUploadModal .rv-btn-cancel{background:#f1f1f4;color:#3c3c44}
+      /* Video Size chooser look (2026-12-31): safed dabba,
+         aakar wali chhoti aakriti, chuna hua laal kinara */
+      #rvUploadModal .rv-fitpick{
+        width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+        padding:11px 14px;border-radius:14px;border:1.5px solid #e6e6eb;
+        background:#f7f7f9;color:#16161a;font-size:15px;font-family:inherit;
+        box-sizing:border-box;cursor:pointer;min-height:54px;
+      }
+      #rvUploadModal .rv-fitpick:active{border-color:#e4002b;background:#fff}
+      #rvUploadModal .rv-fitpick-text{flex:1;min-width:0;font-weight:600}
+      #rvUploadModal .rv-fitpick-chev{color:#8a8a94;font-size:15px;flex:0 0 auto}
+      .rv-fitshape{
+        flex:0 0 auto;display:block;border-radius:5px;
+        background:#e9e9ef;border:1.5px solid #c9c9d4;box-sizing:border-box;
+      }
+      .rv-fitshape-auto{width:30px;height:30px;border-style:dashed;background:#fff}
+      .rv-fitshape-tall{width:17px;height:30px;margin:0 6.5px}
+      .rv-fitshape-wide{width:34px;height:19px;margin:5.5px -2px}
+      .rv-fitshape-portrait{width:24px;height:30px;margin:0 3px}
+      .rv-fitshape-square{width:28px;height:28px;margin:1px}
+      .rv-fitsheet-wrap{
+        position:fixed;inset:0;z-index:1300;display:flex;align-items:flex-end;
+        background:rgba(10,10,14,.55);backdrop-filter:blur(3px);
+      }
+      .rv-fitsheet-wrap[hidden]{display:none!important}
+      .rv-fitsheet{
+        width:100%;max-width:480px;margin:0 auto;background:#fff;color:#16161a;
+        border-radius:28px 28px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));
+        box-shadow:0 -12px 44px rgba(0,0,0,.35);box-sizing:border-box;
+        font-family:inherit;animation:rvFitUp .22s ease;
+      }
+      @keyframes rvFitUp{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
+      @media(min-width:600px){
+        .rv-fitsheet-wrap{align-items:center;padding:16px}
+        .rv-fitsheet{border-radius:28px}
+      }
+      .rv-fitsheet .rv-grab{width:44px;height:5px;border-radius:99px;background:#e3e3e8;margin:2px auto 14px}
+      .rv-fitsheet .rv-uphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+      .rv-fitsheet h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#16161a}
+      .rv-fitsheet .rv-upclose{
+        width:34px;height:34px;border-radius:50%;border:0;background:#f1f1f4;
+        color:#444;font-size:15px;cursor:pointer;flex:0 0 auto;
+      }
+      .rv-fitopts{display:flex;flex-direction:column;gap:9px}
+      .rv-fitopt{
+        display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+        padding:12px 14px;border-radius:16px;border:1.5px solid #e6e6eb;
+        background:#f7f7f9;color:#16161a;font-size:15px;font-weight:600;
+        font-family:inherit;cursor:pointer;box-sizing:border-box;min-height:58px;
+      }
+      .rv-fitopt:active{border-color:#e4002b}
+      .rv-fitopt .rv-fitopt-text{flex:1;min-width:0}
+      .rv-fitopt .rv-fitopt-tick{
+        flex:0 0 auto;width:24px;height:24px;border-radius:50%;
+        border:1.5px solid #d5d5de;color:transparent;font-size:13px;font-weight:800;
+        display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+      }
+      .rv-fitopt.on{border-color:#e4002b;background:#fff;box-shadow:0 4px 16px rgba(228,0,43,.12)}
+      .rv-fitopt.on .rv-fitshape{background:#ffe3e9;border-color:#e4002b}
+      .rv-fitopt.on .rv-fitopt-tick{background:linear-gradient(180deg,#ff3b30,#c40000);border-color:#c40000;color:#fff}
       #rvUploadModal [hidden]{display:none!important}
       @media(min-width:600px){
         .rv-feed{padding-top:15px}
@@ -3448,14 +3508,19 @@
             <input id="rvThumbFile" type="file" accept="image/*" hidden>
             <p class="rv-note" id="rvThumbNote">Choose your own thumbnail photo, or leave it — the thumbnail will be made automatically from the video.</p>
 
-            <label class="rv-field-label" for="rvFit">Video Size</label>
-            <select id="rvFit">
+            <label class="rv-field-label" id="rvFitLabel">Video Size</label>
+            <select id="rvFit" hidden aria-hidden="true" tabindex="-1">
               <option value="auto">Auto — detect size from link</option>
               <option value="tall">Vertical 9:16 (Shorts / Reels)</option>
               <option value="wide">Wide 16:9 (normal video)</option>
               <option value="portrait">Portrait 4:5</option>
               <option value="square">Square 1:1</option>
             </select>
+            <button type="button" class="rv-fitpick" id="rvFitPickBtn" aria-haspopup="dialog" aria-labelledby="rvFitLabel rvFitPickText">
+              <span class="rv-fitshape rv-fitshape-auto" id="rvFitPickShape" aria-hidden="true"></span>
+              <span class="rv-fitpick-text" id="rvFitPickText">Auto — detect size from link</span>
+              <span class="rv-fitpick-chev" aria-hidden="true">▾</span>
+            </button>
             <p class="rv-note">The video will fit fully in its own size — no cropping, no squeezing.</p>
 
             <label class="rv-field-label" for="rvChannelName">Channel / Username</label>
@@ -3477,6 +3542,20 @@
               <button type="button" id="rvCancelBtn" class="rv-modal-btn rv-btn-cancel">Cancel</button>
             </div>
           </form>
+        </div>
+      </div>
+      <!-- Video Size chooser (2026-12-31): website ka apna
+           safed bottom-sheet dabba, phone ki purani native
+           list nahi. Chuna size chhupe hue select me jata
+           hai, upload ka kaam waisa hi. -->
+      <div class="rv-fitsheet-wrap" id="rvFitSheetWrap" hidden>
+        <div class="rv-fitsheet" role="dialog" aria-modal="true" aria-label="Video Size">
+          <div class="rv-grab" aria-hidden="true"></div>
+          <div class="rv-uphead">
+            <h2>Video Size</h2>
+            <button type="button" class="rv-upclose" id="rvFitSheetClose" aria-label="Close">✕</button>
+          </div>
+          <div class="rv-fitopts" id="rvFitOpts"></div>
         </div>
       </div>
       <!-- comments sheet for the video in the big top frame:
@@ -8457,7 +8536,76 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvPlatformNote.textContent = "The YouTube video will play with sound when you tap the card.";
         }
         rvThumbPreviewSync();
+        rvFitPickSync();
       });
+
+      /* Video Size chooser (2026-12-31): native list ki jagah
+         website ka safed bottom-sheet dabba. Chuna size
+         chhupe select me jata hai, upload waisa hi. */
+      var rvFitPickBtn = document.getElementById("rvFitPickBtn");
+      var rvFitPickText = document.getElementById("rvFitPickText");
+      var rvFitPickShape = document.getElementById("rvFitPickShape");
+      var rvFitSheetWrap = document.getElementById("rvFitSheetWrap");
+      var rvFitOpts = document.getElementById("rvFitOpts");
+      function rvFitPickSync(){
+        if (!rvFit || !rvFitPickText) return;
+        var opt = rvFit.options[rvFit.selectedIndex] || rvFit.options[0];
+        if (!opt) return;
+        rvFitPickText.textContent = opt.textContent;
+        if (rvFitPickShape) rvFitPickShape.className = "rv-fitshape rv-fitshape-" + opt.value;
+      }
+      function rvFitSheetRender(){
+        if (!rvFit || !rvFitOpts) return;
+        rvFitOpts.innerHTML = "";
+        Array.prototype.forEach.call(rvFit.options, function(opt){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "rv-fitopt" + (opt.value === rvFit.value ? " on" : "");
+          b.setAttribute("aria-pressed", opt.value === rvFit.value ? "true" : "false");
+          var shape = document.createElement("span");
+          shape.className = "rv-fitshape rv-fitshape-" + opt.value;
+          shape.setAttribute("aria-hidden", "true");
+          var text = document.createElement("span");
+          text.className = "rv-fitopt-text";
+          text.textContent = opt.textContent;
+          var tick = document.createElement("span");
+          tick.className = "rv-fitopt-tick";
+          tick.setAttribute("aria-hidden", "true");
+          tick.textContent = "✓";
+          b.appendChild(shape);
+          b.appendChild(text);
+          b.appendChild(tick);
+          b.addEventListener("click", function(){
+            rvFit.value = opt.value;
+            rvFitPickSync();
+            rvFitSheetClose();
+            rvFit.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+          rvFitOpts.appendChild(b);
+        });
+      }
+      function rvFitSheetOpen(){
+        if (!rvFitSheetWrap) return;
+        rvFitSheetRender();
+        rvFitSheetWrap.hidden = false;
+      }
+      function rvFitSheetClose(){
+        if (rvFitSheetWrap) rvFitSheetWrap.hidden = true;
+      }
+      if (rvFitPickBtn) rvFitPickBtn.addEventListener("click", rvFitSheetOpen);
+      var rvFitSheetCloseBtn = document.getElementById("rvFitSheetClose");
+      if (rvFitSheetCloseBtn) rvFitSheetCloseBtn.addEventListener("click", rvFitSheetClose);
+      if (rvFitSheetWrap) rvFitSheetWrap.addEventListener("click", function(e){
+        if (e.target === rvFitSheetWrap) rvFitSheetClose();
+      });
+      document.addEventListener("keydown", function(e){
+        if (e.key === "Escape" && rvFitSheetWrap && !rvFitSheetWrap.hidden){
+          e.stopPropagation();
+          rvFitSheetClose();
+        }
+      }, true);
+      if (rvFit) rvFit.addEventListener("change", rvFitPickSync);
+      rvFitPickSync();
 
       function rvGetYouTubeId(input){
         try{
