@@ -18632,6 +18632,29 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         rvReelCommentScroll = null;
       }
+      /* Send ka teer dabane par keyboard band ho jaye aur
+         haalat dusre screenshot jaisi ho: upar chhoti video,
+         neeche comment panel khula (Shiva, 2026-12-31).
+         Keyboard band hote samay browser page ko sarka sakta
+         hai, isliye jagah wahi pakad kar wapas rakhte hain. */
+      function rvReelCommentSendBlur(){
+        if (!document.documentElement.classList.contains("rv-reel-comment-open")) return;
+        var y = (typeof rvView !== "undefined" && rvView) ? rvView.scrollTop : null;
+        var wx = window.scrollX || 0, wy = window.scrollY || 0;
+        try{ rvCommentText.blur(); }catch(e){}
+        if (document.activeElement && document.activeElement.blur){
+          try{ document.activeElement.blur(); }catch(e){}
+        }
+        [0, 60, 180, 350].forEach(function(ms){
+          setTimeout(function(){
+            if (!document.documentElement.classList.contains("rv-reel-comment-open")) return;
+            if (y !== null && typeof rvView !== "undefined" && rvView && rvView.scrollTop !== y)
+              rvView.scrollTop = y;
+            if ((window.scrollX || 0) !== wx || (window.scrollY || 0) !== wy)
+              window.scrollTo(wx, wy);
+          }, ms);
+        });
+      }
       function rvOpenComments(keyOverride){
         var k = (typeof keyOverride === "string" && keyOverride) ? keyOverride : rvActionKey;
         if (!k) return;
@@ -18709,11 +18732,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       document.getElementById("rvActComment").addEventListener("click", function(){ rvOpenComments(); });
       document.getElementById("rvCommentsClose").addEventListener("click", rvCloseComments);
-      /* reel comment me send dabane par likhne wali jagah se
-         focus nahi hatna chahiye: focus hata to keyboard band,
-         screen ka size badla aur video uchhal gayi (Shiva,
-         2026-12-31). pointerdown par default roko, click phir
-         bhi chalega aur comment bhejega. */
+      /* Send dabate hi keyboard band hoga (Shiva, 2026-12-31),
+         lekin pointerdown par hi focus hataya to button jagah
+         badal kar click chook sakta hai. Isliye pointerdown par
+         default roko taaki send pakka lage, phir submit me
+         rvReelCommentSendBlur keyboard band kar dega. */
       document.getElementById("rvSendBtn").addEventListener("pointerdown", function(e){
         if (document.documentElement.classList.contains("rv-reel-comment-open")) e.preventDefault();
       });
@@ -18888,11 +18911,13 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             });
             allE[editKey] = arrE;
             rvLsSet(RV_LCOMMENTS_KEY, allE);
+            rvReelCommentSendBlur();
             rvCancelEdit();
             rvRenderComments(arrE);
             rvShowSaved("Comment edited ✓");
             return;
           }
+          rvReelCommentSendBlur();
           rvCommentPosting = true;
           rvCommentApi("edit-comment", { id:+editId || editId, text:text, token:rvCommentToken() })
             .then(function(out){
@@ -18932,10 +18957,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           rvCommentText.value = "";
           rvSetReply(null); rvSetPendingPhoto(null);
           rvCommentText.dispatchEvent(new Event("input", { bubbles:true }));
+          rvReelCommentSendBlur();
           rvRenderComments(all[key]);
           if (rvActionKey === key) rvRenderActionBar();
           return;
         }
+        rvReelCommentSendBlur();
         rvCommentPosting = true;
         rvCommentMsg("Posting comment…");
         var payload = { key:key, name:name, text:text, token:rvCommentToken() };
@@ -18968,11 +18995,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvAdjustCounts(key, "comments", 1);
             if (rvActionKey === key) rvRenderActionBar();
             rvLoadComments();
-            /* reel panel me comment bhejne ke baad focus wahi
-               rahe, keyboard band na ho, video na uchhle */
-            if (document.documentElement.classList.contains("rv-reel-comment-open")){
-              try{ rvCommentText.focus({ preventScroll:true }); }catch(e){ rvCommentText.focus(); }
-            }
+            /* send par keyboard band ho chuka hai; focus wapas
+               mat lao, panel dusre screenshot jaisa khula rahe:
+               upar chhoti video, neeche comments (Shiva,
+               2026-12-31) */
           } else {
             rvCommentMsg("Comment not posted — try again.");
           }
