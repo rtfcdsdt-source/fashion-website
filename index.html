@@ -2326,6 +2326,11 @@
       html.rv-reel-comment-open .reels-view{overflow:hidden}
       #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%)}
       #rvCommentsModal.rv-reel-comments .rv-chat-sheet{height:64dvh;max-height:64dvh}
+      /* 16:9 chaudi video comment khulne par bhi poori 16:9 hi
+         rahegi, chhoti nahi hogi (Shiva, 2026-12-31) — isliye
+         sheet ki unchai JS video ke neeche ki bachi jagah ke
+         hisab se deta hai, taaki panel video ko dhake nahi */
+      #rvCommentsModal.rv-reel-comments.rv-wide-comments .rv-chat-sheet{height:var(--rv-wide-sheet,64dvh);max-height:var(--rv-wide-sheet,64dvh)}
       .rv-chat-grab{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:99px;background:#d9d9d9;z-index:2}
       .rv-chat-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #eee;background:#fff}
       .rv-chat-head h2{font-size:19px;margin:6px 0 0;font-weight:800;color:#111}
@@ -18836,6 +18841,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvReelCommentCard = null;
         document.documentElement.classList.remove("rv-reel-comment-open");
         rvCommentsModal.classList.remove("rv-reel-comments");
+        rvCommentsModal.classList.remove("rv-wide-comments");
+        rvCommentsModal.style.removeProperty("--rv-wide-sheet");
         if (rvReelCommentScroll !== null && typeof rvView !== "undefined" && rvView){
           var y = rvReelCommentScroll;
           requestAnimationFrame(function(){ rvView.scrollTop = y; });
@@ -18901,14 +18908,23 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
              thi (Shiva, 2026-12-31) — ab wahi size, wahi jagah */
           rvReelCommentFit = reelCard.querySelector(".rv-player, .rv-facade, .rv-igplayer");
           if (rvReelCommentFit){
-            /* chaudi 16:9 upar saaf dikhe (YouTube wale
-               screenshot jaisi) par comment sheet (64dvh) aur
-               upar wali patti ke beech ki jagah me hi rahe;
-               khadi reel pehle jaisi hi chhoti */
+            /* Chaudi 16:9 comment khulne par bhi poori 16:9 hi
+               rahegi, aur chhoti nahi hogi (Shiva, 2026-12-31:
+               "16.9 hi Rahe") — isliye uski maujud chaudai hi
+               px me freeze karte hain, size bilkul wahi.
+               Sheet ki unchai video ke neeche ki bachi jagah
+               jitni, taaki panel video ko dhake nahi.
+               Khadi reel pehle jaisi hi chhoti hogi. */
             var fw;
-            if (reelCard._rvFit === "wide")
-              fw = Math.min(window.innerWidth * 0.78, 520,
-                Math.max(180, (window.innerHeight * 0.36 - 84) * 16 / 9));
+            if (reelCard._rvFit === "wide"){
+              fw = rvReelCommentFit.getBoundingClientRect().width;
+              if (!fw) fw = Math.min(window.innerWidth, 720);
+              var wideH = fw * 9 / 16;
+              var sheetH = Math.max(window.innerHeight * 0.38,
+                window.innerHeight - 72 - wideH - 6);
+              rvCommentsModal.style.setProperty("--rv-wide-sheet", sheetH + "px");
+              rvCommentsModal.classList.add("rv-wide-comments");
+            }
             else if (reelCard._rvFit === "portrait" || reelCard._rvFit === "square")
               fw = Math.min(window.innerWidth * 0.42, window.innerHeight * 0.20);
             else
