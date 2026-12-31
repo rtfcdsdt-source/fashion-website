@@ -2293,6 +2293,17 @@
       #rvCommentsModal{align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.55)}
       .rv-chat-sheet{position:relative;width:100%;max-width:560px;height:95dvh;max-height:95dvh;background:#fff;color:#111;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .38s cubic-bezier(.32,.72,.24,1)}
       #rvCommentsModal.open .rv-chat-sheet{transform:translateY(0)}
+      /* Reel comment panel (Shiva, 2026-12-31): SIRF tall reel
+         video par Comment dabane se video upar chhota ho jata
+         hai aur comment neeche khulta hai, YouTube Shorts
+         jaisa. Video wahi player hai, sirf size chhota hota
+         hai, isliye chalti rehti hai, band nahi hoti. */
+      .rv-fit-tall{transition:width .35s cubic-bezier(.32,.72,.24,1)}
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink{background:transparent!important;box-shadow:none!important;border:0!important}
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-fit-tall{width:min(32vw,17dvh)!important;border-radius:14px;overflow:hidden}
+      html.rv-reel-comment-open #rvActionBar{visibility:hidden}
+      #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%)}
+      #rvCommentsModal.rv-reel-comments .rv-chat-sheet{height:64dvh;max-height:64dvh}
       .rv-chat-grab{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:99px;background:#d9d9d9;z-index:2}
       .rv-chat-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #eee;background:#fff}
       .rv-chat-head h2{font-size:19px;margin:6px 0 0;font-weight:800;color:#111}
@@ -3688,7 +3699,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         couponBox:true, orderCancel:true, reelScroll:false,
         cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false,
         autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false, cartStopSize:false,
-        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true, vidUploadYoutube:true, vidUploadInstagram:true, vidUploadOwn:true, vidUploadOwnThumb:true, vidUploadAutoThumb:true,
+        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidReelCommentPanel:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true, vidUploadYoutube:true, vidUploadInstagram:true, vidUploadOwn:true, vidUploadOwnThumb:true, vidUploadAutoThumb:true,
         lookTheme:false, lookThemeColour:"red", lookFestival:false, lookStories:false, lookSlider:false, lookDark:false, lookRoundCats:false, lookShopLook:false, lookWelcome:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
@@ -3943,6 +3954,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           vidLike: data.vidLike !== false,
           vidViews: data.vidViews !== false,
           vidComments: data.vidComments !== false,
+          vidReelCommentPanel: data.vidReelCommentPanel !== false,
           vidShare: data.vidShare !== false,
           vidSave: data.vidSave !== false,
           vidFriends: data.vidFriends !== false,
@@ -18586,9 +18598,42 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvRenderComments(Array.isArray(cache[key]) ? cache[key] : []);
           });
       }
+      var rvReelCommentCard = null;
+      var rvReelCommentScroll = null;
+      function rvReelCommentOff(){
+        if (rvReelCommentCard) rvReelCommentCard.classList.remove("rv-reel-shrink");
+        rvReelCommentCard = null;
+        document.documentElement.classList.remove("rv-reel-comment-open");
+        rvCommentsModal.classList.remove("rv-reel-comments");
+        if (rvReelCommentScroll !== null && typeof rvView !== "undefined" && rvView){
+          var y = rvReelCommentScroll;
+          requestAnimationFrame(function(){ rvView.scrollTop = y; });
+        }
+        rvReelCommentScroll = null;
+      }
       function rvOpenComments(keyOverride){
         var k = (typeof keyOverride === "string" && keyOverride) ? keyOverride : rvActionKey;
         if (!k) return;
+        /* Reel comment panel: sirf tall reel, wahi video jo
+           bade frame me chal rahi hai, aur panel setting on ho */
+        var reelCard = (typeof rvActionCard !== "undefined") ? rvActionCard : null;
+        var reelMode = !!(reelCard && reelCard._rvFit === "tall" &&
+          k === rvActionKey &&
+          (!window.__fgShop || window.__fgShop.vidReelCommentPanel !== false));
+        if (reelMode){
+          rvReelCommentCard = reelCard;
+          rvReelCommentScroll = (typeof rvView !== "undefined" && rvView) ? rvView.scrollTop : null;
+          reelCard.classList.add("rv-reel-shrink");
+          document.documentElement.classList.add("rv-reel-comment-open");
+          rvCommentsModal.classList.add("rv-reel-comments");
+          if (typeof rvView !== "undefined" && rvView){
+            var cr = reelCard.getBoundingClientRect();
+            var vr = rvView.getBoundingClientRect();
+            rvView.scrollTop += (cr.top - vr.top) - 72;
+          }
+        } else {
+          rvReelCommentOff();
+        }
         rvCommentsKey = k;
         rvCommentMessage.style.display = "none";
         rvSearchQ = "";
@@ -18606,6 +18651,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvTypingStop("comment");
         rvTypingPaint("comment", 0);
         rvCommentsModal.classList.remove("open");
+        rvReelCommentOff();
         rvTypingPollSync();
         rvCommentsKey = null;
         rvSetReply(null);
