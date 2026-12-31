@@ -10039,6 +10039,16 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* Panel setting (Shiva, 2026-12-28): band ho to
            agla video apne aap nahi chalega. */
         if (window.__fgShop && window.__fgShop.vidAutoNext === false) return;
+        /* Reel comment panel khula ho to TV mode agli video
+           NAHI chalaye (Shiva, 2026-12-31): comment purani
+           video ka khula rahta tha aur upar nayi video aa
+           jati thi. Jab tak panel khula hai wahi reel
+           dobara chalti rahe; panel band karte hi TV mode
+           pehle jaisa — agli video apne aap. */
+        if (document.documentElement.classList.contains("rv-reel-comment-open")){
+          try{ rvTvPlayer.seekTo(0); rvTvPlayer.playVideo(); }catch(_){}
+          return;
+        }
         if (!rvView.classList.contains("open")) return;
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
         if (!frame || frame !== rvTvCard) return;
