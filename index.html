@@ -2451,7 +2451,18 @@
       .rv-friend-pill.big{margin:8px 0 0;font-size:13px;padding:5px 14px}
       .rv-profile-sheet{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
       .rv-profile-sheet.open{display:flex}
-      /* sync 374: profile page safed, comment page jaisa (Shiva order) */
+      .rv-ask-sheet{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+      .rv-ask-sheet.open{display:flex}
+      .rv-ask-box{width:100%;max-width:520px;background:#fff;color:#111;border-radius:26px 26px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 34px rgba(0,0,0,.3);font-family:inherit}
+      .rv-ask-handle{width:44px;height:5px;border-radius:99px;background:#ddd;margin:0 auto 16px}
+      .rv-ask-box h3{margin:0;font-size:20px;font-weight:800}
+      .rv-ask-box p{margin:8px 0 16px;color:#666;font-size:15px;line-height:1.55}
+      .rv-ask-input{width:100%;box-sizing:border-box;min-height:54px;border:1.5px solid #e3e3e3;border-radius:16px;padding:0 16px;font-size:17px;font-family:inherit;color:#111;background:#f7f7f7;outline:none}
+      .rv-ask-input:focus{border-color:#e7000c;background:#fff}
+      .rv-ask-row{display:flex;gap:10px;margin-top:16px}
+      .rv-ask-btn{flex:1;min-height:52px;border-radius:999px;border:0;background:#f1f1f1;color:#111;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit}
+      .rv-ask-btn.primary{background:linear-gradient(180deg,#ff2a35,#e7000c);color:#fff}
+            /* sync 374: profile page safed, comment page jaisa (Shiva order) */
       .rv-profile-box{position:relative;width:100%;max-height:92%;overflow-y:auto;background:#fff;color:#111;border-radius:26px 26px 0 0;padding:26px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;box-shadow:0 -10px 34px rgba(0,0,0,.3)}
       .rv-profile-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:#f1f1f1;color:#111;font-size:17px;cursor:pointer}
       .rv-profile-bio{margin:6px auto 0;max-width:300px;color:#666;font-size:14.5px;line-height:1.55}
@@ -3668,7 +3679,19 @@
           <div class="rv-profile-sheet" id="rvProfileSheet" role="dialog" aria-label="Profile">
             <div class="rv-profile-box" id="rvProfileBox"></div>
           </div>
-          <!-- sync 373: kitne log aaye; sync 377 se sabke liye khula -->
+          <div class="rv-ask-sheet" id="rvAskSheet" role="dialog" aria-modal="true">
+            <div class="rv-ask-box">
+              <div class="rv-ask-handle"></div>
+              <h3 id="rvAskTitle"></h3>
+              <p id="rvAskSub"></p>
+              <input class="rv-ask-input" id="rvAskInput" type="text" autocomplete="off">
+              <div class="rv-ask-row">
+                <button class="rv-ask-btn" id="rvAskCancel" type="button">Cancel</button>
+                <button class="rv-ask-btn primary" id="rvAskSave" type="button">Save</button>
+              </div>
+            </div>
+          </div>
+                    <!-- sync 373: kitne log aaye; sync 377 se sabke liye khula -->
           <div class="rv-visitors-panel" id="rvVisitorsPanel" role="dialog" aria-label="Visitors">
             <div class="rv-friends-top"><h3>Visitors</h3><button class="rv-friends-close" id="rvVisitorsClose" type="button" aria-label="Close visitors">✕</button></div>
             <div class="rv-visitors-body" id="rvVisitorsBody"></div>
@@ -17035,21 +17058,53 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           }
         }).catch(function(){});
       }
-      function rvEnsureFriendName(){
-        if (rvCommenterName() !== "Guest") return true;
-        var name = "";
-        try{ name = window.prompt("Write your name for friends:", "") || ""; }catch(e){}
-        name = name.trim().slice(0, 40);
-        if (!name || name === "Guest") return false;
-        try{
-          var prof = JSON.parse(window.localStorage.getItem("fgProfile") || "null") || {};
-          prof.name = name;
-          if (!prof.id) prof.id = name;
-          window.localStorage.setItem("fgProfile", JSON.stringify(prof));
-        }catch(e){}
-        rvPaintHeadAvatar();
-        rvFriendSync();
-        return true;
+      var rvAskCb = null;
+      function rvAskText(title, sub, value, max, placeholder, cb){
+        var sh = document.getElementById("rvAskSheet");
+        var inp = document.getElementById("rvAskInput");
+        if (!sh || !inp){ cb(null); return; }
+        document.getElementById("rvAskTitle").textContent = title;
+        document.getElementById("rvAskSub").textContent = sub;
+        inp.value = value || "";
+        inp.maxLength = max || 40;
+        inp.placeholder = placeholder || "";
+        rvAskCb = cb;
+        sh.classList.add("open");
+        setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
+      }
+      function rvAskClose(val){
+        var sh = document.getElementById("rvAskSheet");
+        if (sh) sh.classList.remove("open");
+        var cb = rvAskCb; rvAskCb = null;
+        if (cb) cb(val);
+      }
+      document.getElementById("rvAskSave").addEventListener("click", function(){
+        rvAskClose(document.getElementById("rvAskInput").value);
+      });
+      document.getElementById("rvAskCancel").addEventListener("click", function(){ rvAskClose(null); });
+      document.getElementById("rvAskSheet").addEventListener("click", function(ev){
+        if (ev.target === this) rvAskClose(null);
+      });
+      document.getElementById("rvAskInput").addEventListener("keydown", function(ev){
+        if (ev.key === "Enter"){ ev.preventDefault(); rvAskClose(this.value); }
+      });
+      function rvEnsureFriendName(done){
+        if (rvCommenterName() !== "Guest"){ if (done) done(true); return; }
+        rvAskText("Your name",
+          "Friends and people in comments will see this name. Write the name you want to show.",
+          "", 40, "Write your name", function(raw){
+          var name = (raw || "").trim().slice(0, 40);
+          if (!name || name === "Guest"){ if (done) done(false); return; }
+          try{
+            var prof = JSON.parse(window.localStorage.getItem("fgProfile") || "null") || {};
+            prof.name = name;
+            if (!prof.id) prof.id = name;
+            window.localStorage.setItem("fgProfile", JSON.stringify(prof));
+          }catch(e){}
+          rvPaintHeadAvatar();
+          rvFriendSync();
+          if (done) done(true);
+        });
       }
       /* sync 373: online hai ya kitni der pehle tha */
       function rvFriendStatusText(u){
@@ -17184,9 +17239,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         if (rel === "me"){
           actBtn(u.bio ? "Edit bio" : "Add bio", "primary", function(){
-            var text = "";
-            try{ text = window.prompt("Write a short bio (120 letters):", u.bio || "") || ""; }catch(e){}
-            text = text.trim().slice(0, 120);
+            rvAskText("Your bio",
+              "This short line will show on your profile for friends to see.",
+              u.bio || "", 120, "Write a short bio", function(raw){
+            if (raw == null) return;
+            var text = raw.trim().slice(0, 120);
             rvCommentApi("profile-bio", rvFriendPayload({ bio: text })).then(function(out){
               if (out.data && out.data.ok){
                 u.bio = out.data.bio;
@@ -17194,6 +17251,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
                 rvOpenProfile(u);
               } else rvShowSaved("Could not save — try again");
             }).catch(function(){ rvShowSaved("Could not save — try again"); });
+            });
           });
         } else if (rel === "friend"){
           var pill = document.createElement("div");
@@ -17229,13 +17287,15 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           });
         } else {
           actBtn("Add Friend", "primary", function(){
-            if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
-            rvFriendAction("friend-request", { to: u.id }, function(ok){
-              if (ok){
-                rvShowSaved(rvRelationOf(u.id) === "friend" ?
-                  "You are friends now ✓" : "Friend request sent ✓");
-                rvOpenProfile(u);
-              }
+            rvEnsureFriendName(function(okName){
+              if (!okName) return;
+              rvFriendAction("friend-request", { to: u.id }, function(ok){
+                if (ok){
+                  rvShowSaved(rvRelationOf(u.id) === "friend" ?
+                    "You are friends now ✓" : "Friend request sent ✓");
+                  rvOpenProfile(u);
+                }
+              });
             });
           });
           actBtn("Message", "", function(){
@@ -17999,10 +18059,12 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* sync 373: My Profile + Visitors button, visit ginti */
         var mp = document.getElementById("rvMyProfileBtn");
         if (mp) mp.addEventListener("click", function(){
-          if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
-          rvFriendSync().then(function(){
-            if (rvFriendState && rvFriendState.me) rvOpenProfile(rvFriendState.me);
-            else rvShowSaved("Profile nahi khula — try again");
+          rvEnsureFriendName(function(okName){
+            if (!okName) return;
+            rvFriendSync().then(function(){
+              if (rvFriendState && rvFriendState.me) rvOpenProfile(rvFriendState.me);
+              else rvShowSaved("Profile could not open — try again");
+            });
           });
         });
         var vb = document.getElementById("rvVisitorsBtn");
@@ -18151,8 +18213,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       function rvOpenNotifs(){
         if (rvCommenterName() === "Guest"){
-          if (!rvEnsureFriendName()){ rvShowSaved("Write your name first"); return; }
-          rvFriendSync();
+          rvEnsureFriendName(function(okName){ if (okName) rvOpenNotifs(); });
+          return;
         }
         var m = document.getElementById("rvNotifModal");
         if (m){ m.classList.add("open"); fgBackOpen("notifs", rvCloseNotifs); }
