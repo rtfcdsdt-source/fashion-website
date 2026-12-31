@@ -2308,8 +2308,13 @@
       html.rv-reel-comment-open #rvActionBar{visibility:hidden}
       /* panel khula ho to peeche wala page sarakna nahi chahiye */
       html.rv-reel-comment-open .reels-view{overflow:hidden}
-      #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%)}
-      #rvCommentsModal.rv-reel-comments .rv-chat-sheet{height:64dvh;max-height:64dvh}
+      /* keyboard khulne par browser screen ko neeche dhakel
+         deta tha aur comment poora frame ban jata tha, video
+         gayab (Shiva, 2026-12-31). Ab modal dikhai dene wali
+         screen (visual viewport) ke barabar rehta hai: upar
+         chhoti video, neeche comment, likhte samay bhi. */
+      #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%);top:var(--rv-vv-top,0px);bottom:auto;height:var(--rv-vv-h,100dvh)}
+      #rvCommentsModal.rv-reel-comments .rv-chat-sheet{height:min(64dvh,calc(var(--rv-vv-h,100dvh)*.64));max-height:min(64dvh,calc(var(--rv-vv-h,100dvh)*.64))}
       .rv-chat-grab{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:99px;background:#d9d9d9;z-index:2}
       .rv-chat-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #eee;background:#fff}
       .rv-chat-head h2{font-size:19px;margin:6px 0 0;font-weight:800;color:#111}
@@ -18617,7 +18622,24 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       var rvReelCommentCard = null;
       var rvReelCommentScroll = null;
       var rvReelCommentFit = null;
+      /* keyboard khule to modal ko dikhai dene wali screen ke
+         barabar rakho, warna browser comment ko poora frame
+         bana deta tha aur video chhup jati thi (Shiva,
+         2026-12-31). Send ke baad bhi wahi haalat rehti hai. */
+      function rvReelVvSync(){
+        if (!document.documentElement.classList.contains("rv-reel-comment-open")) return;
+        var vv = window.visualViewport;
+        if (!vv) return;
+        rvCommentsModal.style.setProperty("--rv-vv-top", vv.offsetTop + "px");
+        rvCommentsModal.style.setProperty("--rv-vv-h", vv.height + "px");
+      }
+      if (window.visualViewport){
+        window.visualViewport.addEventListener("resize", rvReelVvSync);
+        window.visualViewport.addEventListener("scroll", rvReelVvSync);
+      }
       function rvReelCommentOff(){
+        rvCommentsModal.style.removeProperty("--rv-vv-top");
+        rvCommentsModal.style.removeProperty("--rv-vv-h");
         if (rvReelCommentFit) rvReelCommentFit.style.removeProperty("width");
         rvReelCommentFit = null;
         if (rvReelCommentCard) rvReelCommentCard.classList.remove("rv-reel-shrink");
@@ -18653,6 +18675,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           reelCard.classList.add("rv-reel-shrink");
           document.documentElement.classList.add("rv-reel-comment-open");
           rvCommentsModal.classList.add("rv-reel-comments");
+          rvReelVvSync();
           if (typeof rvView !== "undefined" && rvView){
             var cr = reelCard.getBoundingClientRect();
             var vr = rvView.getBoundingClientRect();
