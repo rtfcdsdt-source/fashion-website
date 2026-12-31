@@ -2300,8 +2300,14 @@
          hai, isliye chalti rehti hai, band nahi hoti. */
       .rv-fit-tall{transition:width .35s cubic-bezier(.32,.72,.24,1)}
       html.rv-reel-comment-open .rv-card.rv-reel-shrink{background:transparent!important;box-shadow:none!important;border:0!important}
-      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-fit-tall{width:min(32vw,17dvh)!important;border-radius:14px;overflow:hidden}
+      /* size svh par rakha hai, dvh par nahi: keyboard khulne-band
+         hone par dvh badal jata tha aur video uchhal jati thi
+         (Shiva ka bug, 2026-12-31). JS khulte hi px me bhi
+         freeze kar deta hai, taaki video ek jagah tiki rahe. */
+      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-fit-tall{width:min(32vw,17svh)!important;border-radius:14px;overflow:hidden}
       html.rv-reel-comment-open #rvActionBar{visibility:hidden}
+      /* panel khula ho to peeche wala page sarakna nahi chahiye */
+      html.rv-reel-comment-open .reels-view{overflow:hidden}
       #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%)}
       #rvCommentsModal.rv-reel-comments .rv-chat-sheet{height:64dvh;max-height:64dvh}
       .rv-chat-grab{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:99px;background:#d9d9d9;z-index:2}
@@ -18600,7 +18606,10 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       var rvReelCommentCard = null;
       var rvReelCommentScroll = null;
+      var rvReelCommentFit = null;
       function rvReelCommentOff(){
+        if (rvReelCommentFit) rvReelCommentFit.style.removeProperty("width");
+        rvReelCommentFit = null;
         if (rvReelCommentCard) rvReelCommentCard.classList.remove("rv-reel-shrink");
         rvReelCommentCard = null;
         document.documentElement.classList.remove("rv-reel-comment-open");
@@ -18623,6 +18632,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         if (reelMode){
           rvReelCommentCard = reelCard;
           rvReelCommentScroll = (typeof rvView !== "undefined" && rvView) ? rvView.scrollTop : null;
+          /* video ka chhota size px me freeze: keyboard khulne
+             ya band hone par video bada-chhota hokar uchhalti
+             thi (Shiva, 2026-12-31) — ab wahi size, wahi jagah */
+          rvReelCommentFit = reelCard.querySelector(".rv-fit-tall");
+          if (rvReelCommentFit){
+            var fw = Math.min(window.innerWidth * 0.32, window.innerHeight * 0.17);
+            rvReelCommentFit.style.setProperty("width", fw + "px", "important");
+          }
           reelCard.classList.add("rv-reel-shrink");
           document.documentElement.classList.add("rv-reel-comment-open");
           rvCommentsModal.classList.add("rv-reel-comments");
@@ -18671,6 +18688,14 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       document.getElementById("rvActComment").addEventListener("click", function(){ rvOpenComments(); });
       document.getElementById("rvCommentsClose").addEventListener("click", rvCloseComments);
+      /* reel comment me send dabane par likhne wali jagah se
+         focus nahi hatna chahiye: focus hata to keyboard band,
+         screen ka size badla aur video uchhal gayi (Shiva,
+         2026-12-31). pointerdown par default roko, click phir
+         bhi chalega aur comment bhejega. */
+      document.getElementById("rvSendBtn").addEventListener("pointerdown", function(e){
+        if (document.documentElement.classList.contains("rv-reel-comment-open")) e.preventDefault();
+      });
       rvInitFriendship();
       rvInitNotifications();
       /* composer: emoji row, mic (speech recognition when the
@@ -18922,6 +18947,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvAdjustCounts(key, "comments", 1);
             if (rvActionKey === key) rvRenderActionBar();
             rvLoadComments();
+            /* reel panel me comment bhejne ke baad focus wahi
+               rahe, keyboard band na ho, video na uchhle */
+            if (document.documentElement.classList.contains("rv-reel-comment-open")){
+              try{ rvCommentText.focus({ preventScroll:true }); }catch(e){ rvCommentText.focus(); }
+            }
           } else {
             rvCommentMsg("Comment not posted — try again.");
           }
