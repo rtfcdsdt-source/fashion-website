@@ -2214,7 +2214,6 @@ module.exports = async (req, res) => {
         vidLike: m.vid_like !== "0",
         vidViews: m.vid_views !== "0",
         vidComments: m.vid_comments !== "0",
-        vidReelCommentPanel: m.vid_reel_comment_panel !== "0",
         vidShare: m.vid_share !== "0",
         vidSave: m.vid_save !== "0",
         vidFriends: m.vid_friends !== "0",
@@ -2331,7 +2330,7 @@ module.exports = async (req, res) => {
           autoScroll: "auto_scroll", turnScroll: "turn_scroll", wipeScroll: "wipe_scroll", storyScroll: "story_scroll", scrubBubble: "scrub_bubble", peekNext: "peek_next", continuePlace: "continue_place", pullOffer: "pull_offer", cartStopSize: "cart_stop_size", shopPrivate: "shop_private",
           lookTheme: "look_theme", lookFestival: "look_festival", lookStories: "look_stories", lookSlider: "look_slider", lookDark: "look_dark", lookRoundCats: "look_round_cats", lookShopLook: "look_shop_look", lookWelcome: "look_welcome",
           vidContinue: "vid_continue", vidDaily: "vid_daily", vidMyList: "vid_mylist", vidAutoplay: "vid_autoplay", vidAutoNext: "vid_autonext", vidBell: "vid_bell", vidSearch: "vid_search", catMovies: "cat_movies", catWild: "cat_wild", catTurkish: "cat_turkish", catTrailers: "cat_trailers", catGym: "cat_gym", catMusic: "cat_music", catGames: "cat_games", catCartoon: "cat_cartoon",
-          vidHistory: "vid_history", vidRotate: "vid_rotate", vidPin: "vid_pin", vidSameArtist: "vid_same_artist", vidAddVideo: "vid_add_video", vidLike: "vid_like", vidViews: "vid_views", vidComments: "vid_comments", vidReelCommentPanel: "vid_reel_comment_panel", vidShare: "vid_share", vidSave: "vid_save", vidFriends: "vid_friends", vidVisitors: "vid_visitors", vidUploadYoutube: "vid_upload_youtube", vidUploadInstagram: "vid_upload_instagram", vidUploadOwn: "vid_upload_own", vidUploadOwnThumb: "vid_upload_own_thumb", vidUploadAutoThumb: "vid_upload_auto_thumb"
+          vidHistory: "vid_history", vidRotate: "vid_rotate", vidPin: "vid_pin", vidSameArtist: "vid_same_artist", vidAddVideo: "vid_add_video", vidLike: "vid_like", vidViews: "vid_views", vidComments: "vid_comments", vidShare: "vid_share", vidSave: "vid_save", vidFriends: "vid_friends", vidVisitors: "vid_visitors", vidUploadYoutube: "vid_upload_youtube", vidUploadInstagram: "vid_upload_instagram", vidUploadOwn: "vid_upload_own", vidUploadOwnThumb: "vid_upload_own_thumb", vidUploadAutoThumb: "vid_upload_auto_thumb"
         };
         Object.keys(boolKeys).forEach(function (k) {
           if (typeof body[k] === "boolean") sets.push([boolKeys[k], body[k] ? "1" : "0"]);

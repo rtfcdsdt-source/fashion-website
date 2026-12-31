@@ -2293,28 +2293,6 @@
       #rvCommentsModal{align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.55)}
       .rv-chat-sheet{position:relative;width:100%;max-width:560px;height:95dvh;max-height:95dvh;background:#fff;color:#111;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .38s cubic-bezier(.32,.72,.24,1)}
       #rvCommentsModal.open .rv-chat-sheet{transform:translateY(0)}
-      /* Reel comment panel (Shiva, 2026-12-31): SIRF tall reel
-         video par Comment dabane se video upar chhota ho jata
-         hai aur comment neeche khulta hai, YouTube Shorts
-         jaisa. Video wahi player hai, sirf size chhota hota
-         hai, isliye chalti rehti hai, band nahi hoti. */
-      .rv-fit-tall{transition:width .35s cubic-bezier(.32,.72,.24,1)}
-      html.rv-reel-comment-open .rv-card.rv-reel-shrink{background:transparent!important;box-shadow:none!important;border:0!important}
-      /* size svh par rakha hai, dvh par nahi: keyboard khulne-band
-         hone par dvh badal jata tha aur video uchhal jati thi
-         (Shiva ka bug, 2026-12-31). JS khulte hi px me bhi
-         freeze kar deta hai, taaki video ek jagah tiki rahe. */
-      html.rv-reel-comment-open .rv-card.rv-reel-shrink .rv-fit-tall{width:min(32vw,17svh)!important;border-radius:14px;overflow:hidden}
-      html.rv-reel-comment-open #rvActionBar{visibility:hidden}
-      /* panel khula ho to peeche wala page sarakna nahi chahiye */
-      html.rv-reel-comment-open .reels-view{overflow:hidden}
-      /* keyboard khulne par browser screen ko neeche dhakel
-         deta tha aur comment poora frame ban jata tha, video
-         gayab (Shiva, 2026-12-31). Ab modal dikhai dene wali
-         screen (visual viewport) ke barabar rehta hai: upar
-         chhoti video, neeche comment, likhte samay bhi. */
-      #rvCommentsModal.rv-reel-comments{background:linear-gradient(to bottom,rgba(0,0,0,.25),rgba(0,0,0,0) 34%);top:var(--rv-vv-top,0px);bottom:auto;height:var(--rv-vv-h,100dvh)}
-      #rvCommentsModal.rv-reel-comments .rv-chat-sheet{height:min(64dvh,calc(var(--rv-vv-h,100dvh)*.64));max-height:min(64dvh,calc(var(--rv-vv-h,100dvh)*.64))}
       .rv-chat-grab{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:99px;background:#d9d9d9;z-index:2}
       .rv-chat-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #eee;background:#fff}
       .rv-chat-head h2{font-size:19px;margin:6px 0 0;font-weight:800;color:#111}
@@ -3710,7 +3688,7 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         couponBox:true, orderCancel:true, reelScroll:false,
         cartHideScroll:false, miniBar:false, photoBehind:false, sideSwipe:false, categoryTop:false, backTop:false, scrollLine:false, floatLike:false,
         autoScroll:false, turnScroll:false, wipeScroll:false, storyScroll:false, scrubBubble:false, peekNext:false, continuePlace:false, pullOffer:false, cartStopSize:false,
-        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidReelCommentPanel:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true, vidUploadYoutube:true, vidUploadInstagram:true, vidUploadOwn:true, vidUploadOwnThumb:true, vidUploadAutoThumb:true,
+        vidContinue:true, vidDaily:true, vidMyList:true, vidAutoplay:true, vidAutoNext:true, vidBell:true, vidSearch:true, catMovies:true, catWild:true, catTurkish:true, catTrailers:true, catGym:true, catMusic:true, catGames:true, catCartoon:true, vidHistory:true, vidRotate:true, vidPin:true, vidSameArtist:true, vidAddVideo:true, vidLike:true, vidViews:true, vidComments:true, vidShare:true, vidSave:true, vidFriends:true, vidVisitors:true, vidUploadYoutube:true, vidUploadInstagram:true, vidUploadOwn:true, vidUploadOwnThumb:true, vidUploadAutoThumb:true,
         lookTheme:false, lookThemeColour:"red", lookFestival:false, lookStories:false, lookSlider:false, lookDark:false, lookRoundCats:false, lookShopLook:false, lookWelcome:false };
       function catName(id){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===id) return CATS[i].name; return ""; }
 
@@ -3965,7 +3943,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           vidLike: data.vidLike !== false,
           vidViews: data.vidViews !== false,
           vidComments: data.vidComments !== false,
-          vidReelCommentPanel: data.vidReelCommentPanel !== false,
           vidShare: data.vidShare !== false,
           vidSave: data.vidSave !== false,
           vidFriends: data.vidFriends !== false,
@@ -10044,16 +10021,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         /* Panel setting (Shiva, 2026-12-28): band ho to
            agla video apne aap nahi chalega. */
         if (window.__fgShop && window.__fgShop.vidAutoNext === false) return;
-        /* Reel comment panel khula ho to TV mode agli video
-           NAHI chalaye (Shiva, 2026-12-31): comment purani
-           video ka khula rahta tha aur upar nayi video aa
-           jati thi. Jab tak panel khula hai wahi reel
-           dobara chalti rahe; panel band karte hi TV mode
-           pehle jaisa — agli video apne aap. */
-        if (document.documentElement.classList.contains("rv-reel-comment-open")){
-          try{ rvTvPlayer.seekTo(0); rvTvPlayer.playVideo(); }catch(_){}
-          return;
-        }
         if (!rvView.classList.contains("open")) return;
         var frame = (typeof rvFrameCard === "function") ? rvFrameCard() : null;
         if (!frame || frame !== rvTvCard) return;
@@ -18619,71 +18586,9 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvRenderComments(Array.isArray(cache[key]) ? cache[key] : []);
           });
       }
-      var rvReelCommentCard = null;
-      var rvReelCommentScroll = null;
-      var rvReelCommentFit = null;
-      /* keyboard khule to modal ko dikhai dene wali screen ke
-         barabar rakho, warna browser comment ko poora frame
-         bana deta tha aur video chhup jati thi (Shiva,
-         2026-12-31). Send ke baad bhi wahi haalat rehti hai. */
-      function rvReelVvSync(){
-        if (!document.documentElement.classList.contains("rv-reel-comment-open")) return;
-        var vv = window.visualViewport;
-        if (!vv) return;
-        rvCommentsModal.style.setProperty("--rv-vv-top", vv.offsetTop + "px");
-        rvCommentsModal.style.setProperty("--rv-vv-h", vv.height + "px");
-      }
-      if (window.visualViewport){
-        window.visualViewport.addEventListener("resize", rvReelVvSync);
-        window.visualViewport.addEventListener("scroll", rvReelVvSync);
-      }
-      function rvReelCommentOff(){
-        rvCommentsModal.style.removeProperty("--rv-vv-top");
-        rvCommentsModal.style.removeProperty("--rv-vv-h");
-        if (rvReelCommentFit) rvReelCommentFit.style.removeProperty("width");
-        rvReelCommentFit = null;
-        if (rvReelCommentCard) rvReelCommentCard.classList.remove("rv-reel-shrink");
-        rvReelCommentCard = null;
-        document.documentElement.classList.remove("rv-reel-comment-open");
-        rvCommentsModal.classList.remove("rv-reel-comments");
-        if (rvReelCommentScroll !== null && typeof rvView !== "undefined" && rvView){
-          var y = rvReelCommentScroll;
-          requestAnimationFrame(function(){ rvView.scrollTop = y; });
-        }
-        rvReelCommentScroll = null;
-      }
       function rvOpenComments(keyOverride){
         var k = (typeof keyOverride === "string" && keyOverride) ? keyOverride : rvActionKey;
         if (!k) return;
-        /* Reel comment panel: sirf tall reel, wahi video jo
-           bade frame me chal rahi hai, aur panel setting on ho */
-        var reelCard = (typeof rvActionCard !== "undefined") ? rvActionCard : null;
-        var reelMode = !!(reelCard && reelCard._rvFit === "tall" &&
-          k === rvActionKey &&
-          (!window.__fgShop || window.__fgShop.vidReelCommentPanel !== false));
-        if (reelMode){
-          rvReelCommentCard = reelCard;
-          rvReelCommentScroll = (typeof rvView !== "undefined" && rvView) ? rvView.scrollTop : null;
-          /* video ka chhota size px me freeze: keyboard khulne
-             ya band hone par video bada-chhota hokar uchhalti
-             thi (Shiva, 2026-12-31) — ab wahi size, wahi jagah */
-          rvReelCommentFit = reelCard.querySelector(".rv-fit-tall");
-          if (rvReelCommentFit){
-            var fw = Math.min(window.innerWidth * 0.32, window.innerHeight * 0.17);
-            rvReelCommentFit.style.setProperty("width", fw + "px", "important");
-          }
-          reelCard.classList.add("rv-reel-shrink");
-          document.documentElement.classList.add("rv-reel-comment-open");
-          rvCommentsModal.classList.add("rv-reel-comments");
-          rvReelVvSync();
-          if (typeof rvView !== "undefined" && rvView){
-            var cr = reelCard.getBoundingClientRect();
-            var vr = rvView.getBoundingClientRect();
-            rvView.scrollTop += (cr.top - vr.top) - 72;
-          }
-        } else {
-          rvReelCommentOff();
-        }
         rvCommentsKey = k;
         rvCommentMessage.style.display = "none";
         rvSearchQ = "";
@@ -18701,7 +18606,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         rvTypingStop("comment");
         rvTypingPaint("comment", 0);
         rvCommentsModal.classList.remove("open");
-        rvReelCommentOff();
         rvTypingPollSync();
         rvCommentsKey = null;
         rvSetReply(null);
@@ -18721,14 +18625,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       }
       document.getElementById("rvActComment").addEventListener("click", function(){ rvOpenComments(); });
       document.getElementById("rvCommentsClose").addEventListener("click", rvCloseComments);
-      /* reel comment me send dabane par likhne wali jagah se
-         focus nahi hatna chahiye: focus hata to keyboard band,
-         screen ka size badla aur video uchhal gayi (Shiva,
-         2026-12-31). pointerdown par default roko, click phir
-         bhi chalega aur comment bhejega. */
-      document.getElementById("rvSendBtn").addEventListener("pointerdown", function(e){
-        if (document.documentElement.classList.contains("rv-reel-comment-open")) e.preventDefault();
-      });
       rvInitFriendship();
       rvInitNotifications();
       /* composer: emoji row, mic (speech recognition when the
@@ -18980,11 +18876,6 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
             rvAdjustCounts(key, "comments", 1);
             if (rvActionKey === key) rvRenderActionBar();
             rvLoadComments();
-            /* reel panel me comment bhejne ke baad focus wahi
-               rahe, keyboard band na ho, video na uchhle */
-            if (document.documentElement.classList.contains("rv-reel-comment-open")){
-              try{ rvCommentText.focus({ preventScroll:true }); }catch(e){ rvCommentText.focus(); }
-            }
           } else {
             rvCommentMsg("Comment not posted — try again.");
           }
