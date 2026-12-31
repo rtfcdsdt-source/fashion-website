@@ -8800,6 +8800,40 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
           if (poster === "none") poster = "";
           if (poster) frame.poster = poster;
           frame.title = card._rvTitle || "My video";
+          /* Apni video khatm ho to YouTube wali ki tarah
+             regular chalti rahe (Shiva, 2026-12-31): comment
+             panel khula ho to wahi dobara, band ho to TV mode
+             me agli video. Pehle khatm hote hi ruk jati thi
+             aur bada play button aa jata tha. */
+          frame.addEventListener("ended", function(){
+            if (document.documentElement.classList.contains("rv-reel-comment-open")){
+              try{ frame.currentTime = 0; }catch(e){}
+              var rp = frame.play(); if (rp && rp.catch) rp.catch(function(){});
+              return;
+            }
+            if (typeof rvTvOn !== "undefined" && !rvTvOn) return;
+            if (window.__fgShop && window.__fgShop.vidAutoNext === false) return;
+            if (!rvView.classList.contains("open")) return;
+            if (typeof rvStickOn !== "undefined" && rvStickOn && card._rvFit !== "wide") return;
+            var nodes = rvFeed.querySelectorAll(".rv-card, .rv-ph");
+            var fromIdx = -1;
+            for (var j = 0; j < nodes.length; j++){
+              if (nodes[j].classList.contains("rv-ph")) fromIdx = j;
+              else if (nodes[j] === card && fromIdx === -1) fromIdx = j;
+            }
+            for (var pass = 0; pass < 2; pass++){
+              for (var step = 1; step <= nodes.length; step++){
+                var c = nodes[(fromIdx + step) % nodes.length];
+                if (!c.classList.contains("rv-card") || c === card) continue;
+                if (typeof rvCardInCat === "function" && !rvCardInCat(c)) continue;
+                if (c.getClientRects().length === 0) continue;
+                if (pass === 0 && c._rvFit !== card._rvFit) continue;
+                rvTapPromote(c);
+                if (typeof rvTvToast === "function") rvTvToast(c, c._rvTitle);
+                return;
+              }
+            }
+          });
         } else if (card._rvType === "instagram"){
           frame = rvMakeIframe(null, card._rvSrc, "instagram", card._rvTitle, card._rvFit);
         } else {
@@ -18780,7 +18814,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
       function rvReelCommentOff(){
         if (rvReelCommentFit) rvReelCommentFit.style.removeProperty("width");
         rvReelCommentFit = null;
-        if (rvReelCommentCard) rvReelCommentCard.classList.remove("rv-reel-shrink");
+        if (rvReelCommentCard){
+          var ov = rvReelCommentCard.querySelector("video.rv-player");
+          if (ov) ov.loop = false;
+          rvReelCommentCard.classList.remove("rv-reel-shrink");
+        }
         rvReelCommentCard = null;
         document.documentElement.classList.remove("rv-reel-comment-open");
         rvCommentsModal.classList.remove("rv-reel-comments");
@@ -18841,6 +18879,26 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
               ? Math.min(window.innerWidth * 0.62, window.innerHeight * 0.24)
               : Math.min(window.innerWidth * 0.32, window.innerHeight * 0.17);
             rvReelCommentFit.style.setProperty("width", fw + "px", "important");
+          }
+          /* Apni video comment khula hone par chalti rahe
+             (Shiva, 2026-12-31): khatm ho to wahi dobara
+             (loop), aur chhota hone par ruk gayi ho ya pehle
+             hi khatm ho chuki ho to wapas chalao. Haath se
+             roki hui video zabardasti nahi chalegi. */
+          var ownVid = reelCard.querySelector("video.rv-player");
+          if (ownVid){
+            ownVid.loop = true;
+            if (ownVid.ended){
+              try{ ownVid.currentTime = 0; }catch(e){}
+              var op = ownVid.play(); if (op && op.catch) op.catch(function(){});
+            } else if (!ownVid.paused){
+              setTimeout(function(){
+                if (ownVid.paused && !ownVid.ended &&
+                    document.documentElement.classList.contains("rv-reel-comment-open")){
+                  var op2 = ownVid.play(); if (op2 && op2.catch) op2.catch(function(){});
+                }
+              }, 120);
+            }
           }
           reelCard.classList.add("rv-reel-shrink");
           document.documentElement.classList.add("rv-reel-comment-open");
