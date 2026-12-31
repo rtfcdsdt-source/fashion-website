@@ -3523,11 +3523,16 @@
             </button>
             <p class="rv-note">The video will fit fully in its own size — no cropping, no squeezing.</p>
 
-            <label class="rv-field-label" for="rvChannelName">Channel / Username</label>
-            <input id="rvChannelName" type="text" placeholder="Channel name" maxlength="80">
+            <!-- Channel/Title sirf My video par (2026-12-31):
+                 YouTube/Instagram par naam link se apne aap
+                 aata hai, wahan ye dabbe nahi dikhte -->
+            <div id="rvNameWrap" hidden>
+              <label class="rv-field-label" for="rvChannelName">Channel / Username</label>
+              <input id="rvChannelName" type="text" placeholder="Channel name" maxlength="80">
 
-            <label class="rv-field-label" for="rvVideoTitle">Video Title</label>
-            <input id="rvVideoTitle" type="text" placeholder="Write the video name" maxlength="180">
+              <label class="rv-field-label" for="rvVideoTitle">Video Title</label>
+              <input id="rvVideoTitle" type="text" placeholder="Write the video name" maxlength="180">
+            </div>
 
             <label class="rv-field-label" for="rvAdminCode">Secret Code</label>
             <input id="rvAdminCode" type="password" placeholder="Secret code (owner only)" autocomplete="off">
@@ -8518,6 +8523,8 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         var isFile = rvPlatform.value === "file";
         if (rvUrlWrap) rvUrlWrap.hidden = isFile;
         if (rvFileWrap) rvFileWrap.hidden = !isFile;
+        var rvNameWrap = document.getElementById("rvNameWrap");
+        if (rvNameWrap) rvNameWrap.hidden = !isFile;
         rvVideoUrl.required = !isFile;
         if (rvFit && rvFit.options[0]){
           rvFit.options[0].textContent = isFile
@@ -12119,8 +12126,11 @@ var SHOP_PRODUCTS = []; /* sync 294: database se aata hai (loadShopCatalogue) */
         }
         if (!upSet.ownThumb) rvOwnThumb = null;
         var url = rvVideoUrl.value.trim();
-        var channel = rvChannelName.value.trim();
-        var title = rvVideoTitle.value.trim();
+        /* Channel/Title sirf My video ke hain; YouTube/
+           Instagram par khaali jayega taaki naam link se
+           apne aap bhare, purana likha na chipke */
+        var channel = selected === "file" ? rvChannelName.value.trim() : "";
+        var title = selected === "file" ? rvVideoTitle.value.trim() : "";
         var code = (rvCodeInput ? rvCodeInput.value.trim() : "") || rvAdminCode();
         /* the size picked in the form wins; "Auto" reads the
            shape from the link itself (Shorts/Reels tall, a
